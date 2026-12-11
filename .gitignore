@@ -6,7 +6,9 @@ build/
 
 # IntelliJ / Android Studio
 .idea/
-.claude/
+# Claude Code: local state stays out, the generated project agents are shared (see .agents/README.md)
+.claude/*
+!.claude/agents/
 *.iml
 *.iws
 *.ipr

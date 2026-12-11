@@ -40,6 +40,9 @@ consumes as a Git submodule through a Gradle composite build (`includeBuild("../
   `mobiai brain search "<topic>"` before proposing architecture, DI, persistence, navigation, or
   integration changes; save new decisions there, not in the docs.
 - **Per-module `CLAUDE.md`** files under `frnk/**` — module-specific rules.
+- **`.agents/`** — the project's agent team (orchestrator, planner, implementer, tester, validator,
+  reviewer). `.agents/agents/` is the source; `.claude/agents/` is generated from it. See
+  `.agents/README.md`.
 
 ## Task Management & Plans
 
