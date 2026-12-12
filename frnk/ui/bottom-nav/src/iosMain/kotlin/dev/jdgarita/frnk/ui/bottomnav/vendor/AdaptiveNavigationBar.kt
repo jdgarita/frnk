@@ -63,7 +63,7 @@ import platform.objc.objc_setAssociatedObject
  * re-application — without a recreate.
  *
  * **Named for VoiceOver.** Upstream gave an icon-only item (`showLabel = false`) no accessible name. Here
- * both bars name each item with `contentDescription ?: title`.
+ * both bars name such an item with `contentDescription ?: title`. When the label is visible, its title is read.
  *
  * The bar is **full-width and static** (no FAB). iOS-26+ renders the native glass `UITabBar`; older iOS
  * falls back to [ComposeNavigationBar].
