@@ -31,6 +31,10 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
 - `FrnkTheme` installs the press ripple, so do not pass an `indication` unless you want a different one.
 - Interactive atoms call `LocalFrnkHaptics.current.perform(...)`: `HapticType.Click` for buttons,
   `HapticType.Selection` for toggles and selectors. Components built from those atoms add nothing.
+- **Every control has a name, a role and its state for screen readers.** Never show state by color alone.
+  Use `toggleable`, or `selectable` inside a `selectableGroup()`. In a labelled row, make the whole row the
+  control: the row fires the haptic, and the atom inside is display-only
+  (`FrnkSwitch(onCheckedChange = null)`).
 - Composables are `internal` by default, including stateless renderers. Make one public only when another
   module or a host needs it.
 - Previews live in `src/commonDebug/…/previews/` and use `PreviewSurface(appearance = …)`.

@@ -31,9 +31,27 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   A hand-built `SettingsScreenState.topBar` now shows too, including a placeholder title.
   `SettingsModelState` gains a last `topBar` parameter, and its default `title` is now "Frnk". Swift code
   that constructs `SettingsModelState` directly must pass the new `topBar` argument.
+- **Tapping anywhere on a Settings toggle row now toggles it** (`:ui-scaffolds`). Only the switch reacted
+  before. The row sends one `SettingsIntent.ToggleChanged` and fires one Selection haptic per tap, as the
+  switch did. **What hosts see:** a UI test that looks for a separate switch node must target the row.
+- **`FrnkSwitch` can be display-only** (`:ui-components`). `onCheckedChange` is now nullable. `null` draws
+  the same switch with no tap target, haptic or semantics, for a row that handles the toggle itself.
+  Existing calls compile unchanged. A standalone `FrnkSwitch` still needs a name from its caller, for
+  example `Modifier.semantics { contentDescription = … }`.
 
 ### Fixed
 
+- **Tabs, Settings toggles and segments are readable by TalkBack and VoiceOver.** There is no visual
+  change and no host code to write.
+  - **Tab bar** (`:ui-bottom-nav`): on iOS 26 and later, each icon-only tab now has its label as its
+    VoiceOver name. Before iOS 26, the selected tab had lost its name and has it back. On Android, each
+    item is now a tab that reports whether it is selected. It was a plain button.
+    TalkBack does not offer to activate a tab that is already selected, so use back to return to its root.
+    A normal re-tap still works.
+  - **Settings toggle row** (`:ui-scaffolds`): the row is one switch named by its title and subtitle. The
+    switch had no name.
+  - **`FrnkSegmentedControl`** (`:ui-components`): each segment is a radio button that reports whether it
+    is selected. Selection was shown only by color.
 - **`scripts/doctor.sh` (`make doctor`) checks what the build and demos need today.** It fails when
   `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`
   for either demo or a missing `Secrets.xcconfig`. It also accepts a key set as a Gradle
