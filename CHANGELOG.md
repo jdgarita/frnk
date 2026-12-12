@@ -49,8 +49,11 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   framework as its output. Release builds of the demo also linked the debug framework; they now link the
   release one. **iOS hosts that followed `docs/HOST_INTEGRATION.md` have the first problem and must change
   their Xcode project:** move the script from the app target to an aggregate target, declare the XCFramework
-  as its output, and make the app depend on that target. Also check that the app's XCFramework path is not
-  fixed to `debug`. The steps are in "Xcode build phases".
+  as its output, and make the app depend on that target. Turn User Script Sandboxing off on the new target,
+  and check that the app's XCFramework path is not fixed to `debug`. **CI and release jobs that build or
+  archive Release from a clean checkout must first run the `assemble<Name>ReleaseXCFramework` task**
+  (`:demo-shared:assembleDemoKitReleaseXCFramework` for the demo). Building only the debug framework first is
+  no longer enough. The steps are in "Xcode build phases".
 
 ## [0.14.1] - 2026-11-20
 

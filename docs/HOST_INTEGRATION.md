@@ -584,19 +584,27 @@ copies the XCFramework (`ProcessXCFramework`) before it runs any phase of the ap
 link the framework from the previous build.
 
 1. Add a target of type **Other > Aggregate**, for example `BuildYourAppKit`.
-2. Give that target one Run Script phase with the script below.
-3. Add the XCFramework to the phase's **Output Files**. This is required: without it Xcode does not wait for
-   the script, even with the target dependency. Adjust the path to your layout:
+2. In that target's **Build Settings**, set **User Script Sandboxing** (`ENABLE_USER_SCRIPT_SANDBOXING`) to
+   **No**. Gradle reads and writes files that the phase does not declare. Xcode's project template sets this
+   to Yes for the whole project, and a No on the app target does not apply to the aggregate target.
+3. Give the target one Run Script phase with the script below.
+4. Add the XCFramework to the phase's **Output Files**. This is required, even with the target dependency:
+   without it Xcode does not know that the script changes the framework, and links the old copy. Adjust the
+   path to your layout:
 
    ```text
    $(SRCROOT)/../your-shared/build/XCFrameworks/$(CONFIGURATION:lower)/YourAppKit.xcframework
    ```
 
-4. In the app target, under **Build Phases > Target Dependencies**, add `BuildYourAppKit`. Do the same for
+5. In the app target, under **Build Phases > Target Dependencies**, add `BuildYourAppKit`. Do the same for
    every other target that links the framework.
-5. Make the app's reference to the XCFramework follow the configuration. A path fixed to `debug` links the
-   debug framework in Release builds too. Xcode's file inspector cannot do this, so edit the
-   `PBXFileReference` in `project.pbxproj`. It must point to the same file as the output in step 3:
+6. If the app does not have the XCFramework yet, build it once (see "On a clean checkout" below) and add it
+   to the app target under **General > Frameworks, Libraries, and Embedded Content** with **Embed & Sign**,
+   as the demo does.
+7. Make the app's reference to the XCFramework follow the configuration. A path fixed to `debug` links the
+   debug framework in Release builds too. Xcode's file inspector cannot do this. Close the project in Xcode
+   first, then edit the `PBXFileReference` in `project.pbxproj` by hand. It must point to the same file as the
+   output in step 4:
 
    ```text
    path = "../your-shared/build/XCFrameworks/$(CONFIGURATION:lower)/YourAppKit.xcframework"; sourceTree = SOURCE_ROOT;
@@ -618,19 +626,41 @@ env -u ACTION -u ARCHS -u BUILT_PRODUCTS_DIR -u CONFIGURATION -u DWARF_DSYM_FOLD
 `env -u` hides Xcode's variables from Gradle, because with them the Kotlin plugin switches to its own
 embed-and-sign integration and tries to link the Swift packages itself.
 
-`$(CONFIGURATION:lower)` fits configurations named `Debug` and `Release`. If you have others, the script
-builds the debug framework for them, but the path looks for a folder with their name. Make the script and
-both paths agree on `debug` or `release` for each configuration.
+**If you have other configurations, such as Staging,** do not use `$(CONFIGURATION:lower)`: it points to a
+`staging` folder that Gradle never creates. Let one setting drive the script and both paths:
+
+1. In the **project's** Build Settings (not a target's), add a user-defined setting, for example
+   `XCFRAMEWORK_VARIANT`. Set it to `debug` or `release` for each configuration.
+2. Replace `$(CONFIGURATION:lower)` with `$(XCFRAMEWORK_VARIANT)` in the output file (step 4) and in the file
+   reference (step 7).
+3. In the script, replace the two lines that set `TASK` with:
+
+   ```sh
+   case "$XCFRAMEWORK_VARIANT" in
+     debug) TASK=:your-shared:assembleYourAppKitDebugXCFramework ;;
+     release) TASK=:your-shared:assembleYourAppKitReleaseXCFramework ;;
+     *) echo "error: set XCFRAMEWORK_VARIANT to debug or release" >&2; exit 1 ;;
+   esac
+   ```
+
+Do not only point the paths at `release` for such a configuration. The original script builds the debug
+framework for everything except `Release`, so the app would link whatever old release framework is there, with
+no error.
 
 **On a clean checkout, build the framework once from the terminal** with
 `./gradlew :your-shared:assembleYourAppKitDebugXCFramework`, or with the `Release` task before a Release
-build or an archive. Xcode reads the XCFramework when it plans the build, before any script runs, and stops with "There is no
-XCFramework found at ..." when it is missing. Xcode can keep reporting that error after the framework exists.
-Delete the project's DerivedData folder if it does.
+build or an archive. Xcode reads the XCFramework when it plans the build, before any script runs, and stops
+with "There is no XCFramework found at ..." when it is missing. Xcode can keep reporting that error after the
+framework exists. Delete the project's DerivedData folder if it does.
 
-**If your app already has the script in the app target,** move it to an aggregate target with the five steps
-above and remove the old phase. Declaring the output on the old phase does not work: Xcode fails with
-"Cycle inside YourApp".
+**If your app already has the script in the app target,** move it to an aggregate target with the steps above
+and remove the old phase. Declaring the output on the old phase does not work: Xcode fails with "Cycle inside
+YourApp". Check two more things:
+
+- If you turned User Script Sandboxing off only on the app target, turn it off on the aggregate target too.
+- CI and release jobs that build or archive Release from a clean checkout must first run
+  `./gradlew :your-shared:assembleYourAppKitReleaseXCFramework`. Building only the debug framework first is
+  no longer enough, because Release builds now read the release one.
 
 **2. Upload dSYMs to Sentry.** This is the last phase of the app target. It uploads the app dSYM (which,
 because the framework is static, already carries frnk's Kotlin frames) so crashes symbolicate. See
