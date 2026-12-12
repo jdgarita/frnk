@@ -44,7 +44,8 @@ enum class FrnkSwipeDirection { Left, Right, Both }
  * @property containerColor the button/background fill token; defaults to [colorError] (destructive).
  * @property contentColor the icon tint token; defaults to [colorOnError].
  * @property autoClose [FrnkSwipeBehavior.Reveal] only — close the panel after this action is tapped.
- * @property label optional accessibility / catalogue label; also the default [key].
+ * @property label the action's name for screen readers, and the default [key]. When it is `null` the
+ *   [icon]'s content description is the name. An action with neither is not offered to screen readers.
  * @property key stable identifier the host switches on in `onAction`. Defaults to [label] then the
  *   icon's content description.
  */

@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import com.composeunstyled.theme.ThemeToken
@@ -23,6 +24,7 @@ import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
+import dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActionTarget
 import dev.jdgarita.frnk.ui.theme.colorBackground
 import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.shapeMedium
@@ -60,6 +62,17 @@ sealed interface FrnkListRowState {
  * reported through [onSwipeAction]. While swiping, the sliding row paints an opaque [surfaceColor] so
  * the action panel only shows once dragged aside; set [surfaceColor] to the host's backdrop when the
  * row sits on a non-default surface (e.g. a `colorSurface` card) — it defaults to [colorBackground].
+ * A screen reader gets the same actions on the row itself, so give each one a name (see [FrnkSwipeable]).
+ *
+ * **A switch in [trailing] needs a name.** The row's title does not name it, because the switch is a
+ * control of its own. Choose one:
+ * - Name the switch: `FrnkSwitch(…, modifier = Modifier.semantics { contentDescription = title })`. The
+ *   row can keep its own [onClick].
+ * - Make the row the switch, so a tap anywhere on it toggles. Pass
+ *   `Modifier.toggleable(value, role = Role.Switch) { … }` as [modifier] and a display-only
+ *   `FrnkSwitch(onCheckedChange = null)` as [trailing]. Leave [onClick] and [swipe] `null`, and perform
+ *   `HapticType.Selection` in the callback, because neither the row nor the switch does it then. Do not use
+ *   [onClick] for this: it makes the row a button that never says whether it is on.
  */
 @Composable
 fun FrnkListRow(
@@ -93,6 +106,8 @@ private fun FrnkListRowContent(
     trailing: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier
 ) {
+    // Called for the skeleton too, so a wrapping FrnkSwipeable does not offer actions on an empty block.
+    val swipeActionTarget = Modifier.frnkSwipeActionTarget()
     val content =
         when (state) {
             is FrnkListRowState.Content -> state
@@ -112,14 +127,15 @@ private fun FrnkListRowContent(
                 .clip(Theme[shapes][shapeMedium])
                 .let {
                     if (interactive) {
-                        it.clickable {
+                        it.clickable(role = Role.Button) {
                             haptics.perform(HapticType.Click)
                             onClick()
                         }
                     } else {
                         it
                     }
-                }.padding(horizontal = Theme[spacing][spacingMd], vertical = Theme[spacing][spacingSm]),
+                }.then(swipeActionTarget)
+                .padding(horizontal = Theme[spacing][spacingMd], vertical = Theme[spacing][spacingSm]),
         horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingMd]),
         verticalAlignment = Alignment.CenterVertically
     ) {
