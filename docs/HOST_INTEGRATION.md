@@ -893,9 +893,33 @@ Two plugins are host-facing (`frnk.kmp.library` for host-owned KMP modules, `frn
 > Rules: `navigator.back()` at the start route is a no-op; a non-dismissible sheet swallows back, the
 > swipe and the outside tap, and only `navigator.dismiss(key)` lowers it; sheet keys must be unique; and
 > the shell's ViewModel is keyed by class, so use **one `FrnkStackShell` per `ViewModelStoreOwner`**.
-> Sheet presentation is not saved across process death, and sheet-content ViewModels are rebuilt on an
-> Android configuration change (see the 0.10.0 changelog's known limitations). Pick
+> An open sheet and its ViewModels survive an Android configuration change, but plain `remember` state in the
+> sheet does not. Neither sheet presentation nor its ViewModels survive process death. Pick
 > `frnkTabbedRootModule` for `Home · <custom> · Settings` with a bottom bar, `FrnkStackShell` otherwise.
+
+> **Calling `FrnkPresentationViewModelStore` yourself?** Wrap it in `key(presentation)`. The key **and any state
+> that decides when it changes** must survive a configuration change, in a ViewModel or `rememberSaveable`:
+>
+> ```kotlin
+> var presentation by rememberSaveable { mutableIntStateOf(0) }
+> var raised by rememberSaveable { mutableStateOf(false) } // the last seen `visible`; save this one too
+> if (visible != raised) {
+>     raised = visible
+>     if (visible) presentation++
+> }
+> FrnkModalSheet(visible = visible, onDismiss = onDismiss) {
+>     key(presentation) { FrnkPresentationViewModelStore { SheetContent() } }
+> }
+> ```
+>
+> `visible` itself comes from a ViewModel. If only `presentation` is saved, every rotation looks like a new
+> presentation and the ViewModels are always lost. If `presentation` is in plain `remember`, it restarts: after
+> a second or later opening a rotation gives new ViewModels, and a configuration change during the exit
+> animation can hand the next opening the earlier ones.
+>
+> This is a requirement, not a tip. When a configuration change makes the key change, nothing clears the old
+> ViewModels: they stay in memory, with their `viewModelScope` work running, until the enclosing owner
+> (normally the Activity) is cleared. Each further change can leave another set behind.
 
 After `initializeFrnk(...)` (§4), **`FrnkApp`** (`:ui-app`) is the app root. It owns only the app chrome —
 `FrnkTheme` + the `AppearanceController`-driven light/dark + system-bar appearance + a single root

@@ -205,6 +205,31 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
     and a `FrnkListRow` with `swipe` has its title and subtitle as its content description.
     `onNodeWithContentDescription` finds a swipe button by its `label` first. It now finds the search field by
     its placeholder when it has text.
+- **ViewModels inside a sheet survive Android configuration changes** (`:ui-scaffolds`, `:ui-app`): rotation,
+  dark mode, locale and font scale. `FrnkPresentationViewModelStore`, and so every `FrnkStackShell` sheet,
+  rebuilt them before. Each new presentation still starts fresh, and the old one's ViewModels are cleared.
+  **What hosts see:**
+  - Nothing to change with `FrnkStackShell`.
+  - **Required when upgrading, if you call `FrnkPresentationViewModelStore` yourself:** if the presentation
+    key, **or any state that decides when the key changes**, is in plain `remember`, move it to a ViewModel or
+    `rememberSaveable`. Before, every configuration change cleared the old ViewModels. Now, if the key changes
+    with it, they stay in memory, with their `viewModelScope` work running, until the enclosing owner (normally
+    the Activity) is cleared, so each configuration change can leave one more live ViewModel behind.
+    If only the key is saved, every configuration change looks like a new presentation and the ViewModels are
+    always lost. If the key is a count in plain `remember`, it restarts: after a second or later opening a
+    change gives new ViewModels, and a change during the exit animation can hand the next opening the earlier
+    ones. `docs/HOST_INTEGRATION.md` §8 has a correct example.
+  - `remember` state in a sheet is still lost on a configuration change, and ViewModel state still does not
+    survive process death.
+  - ViewModels in a sheet now get the host owner's default factory and creation extras, so an
+    `AndroidViewModel` or a `SavedStateHandle` resolves there. The handle's values are not restored after
+    process death.
+  - A `FrnkPresentationViewModelStore` composed directly in a nav3 destination keeps its ViewModels while
+    another destination covers it, and clears them when the destination is popped. Before, covering it cleared
+    them. Inside a `FrnkModalSheet` in a destination, covering still clears them, as before.
+  - A sheet dismissed while the configuration change is under way, or whose exit animation it cuts short,
+    keeps its ViewModels in memory until the enclosing owner (normally the Activity) is cleared. Their
+    `viewModelScope` work keeps running until then.
 - **Android: a possible main-thread hang or ANR in Sentry** (`:crash-sentry`), at startup or on return to
   the foreground, when Android is slow to register network callbacks. It affects sentry-android 8.60.0 to
   8.63.0 (frnk shipped 8.61.0) and is fixed in 8.64.0.

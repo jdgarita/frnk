@@ -113,6 +113,11 @@ old entry instead of stacking a new one on top.
   does not show it again. `OnboardingGate` stores the flag. (2026-06-15)
 - **Hosts brand the app through `FrnkApp(themeConfig = ...)`.** It is one app-wide configuration; there
   is no per-screen override. (2026-06-25)
+- **Sheet ViewModels live in lifecycle's retained store.** `FrnkPresentationViewModelStore` uses
+  `rememberViewModelStoreProvider` and `rememberViewModelStoreOwner` (lifecycle 2.11), so they survive a
+  configuration change. The store is keyed by a saved random id, not by the library's default position hash:
+  Compose folds only the `hashCode` of a `key` into that hash, so `key(0, 31)` and `key(1, 0)` shared a
+  store. (2026-12-11)
 
 ### Components and theme
 
@@ -348,9 +353,16 @@ old entry instead of stacking a new one on top.
   bar pins `expandedShadowElevation` to the value of the overload with a button. (2026-06-12)
 - **Swift does not see a changed `DemoKit` API** ("cannot find ... in scope" while the header is right).
   Xcode kept a stale module cache. Clean the build folder or use a new DerivedData path. (2026-09-22)
-- **ViewModels inside a sheet are rebuilt on rotation and other Android configuration changes.**
-  `FrnkPresentationViewModelStore` is not retained. A host should save user input in a sheet itself.
-  (2026-09-29)
+- **A sheet dismissed while an Android configuration change is under way keeps its ViewModels until the
+  enclosing owner (normally the Activity) is cleared.** Their `viewModelScope` work keeps running until then.
+  The content is never composed again, so `rememberViewModelStoreProvider` gets no signal to clear them. A
+  later presentation does not receive them if the host's presentation key survives the change, as
+  `FrnkStackShell`'s does. (2026-12-11)
+- **A sheet may close by itself after a configuration change cut its previous exit animation short.** Found
+  by reading the source, not reproduced. compose-unstyled 2.10.2 restores the `FrnkModalSheet`'s expanded
+  detent while its modal is saved as hidden, and the hide that follows waits for anchors, which arrive only
+  with the next presentation. A non-dismissible `FrnkStackShell` sheet ignores `onDismiss`, so the shell may
+  believe the sheet is still up and swallow back. (2026-12-12)
 - **Onboarding buttons did not respond when onboarding was pushed onto a tab's stack.** Seen on Android
   on 2026-06-10, with no known cause. Unconfirmed today: onboarding is now a root destination and its
   ViewModel was rewritten, but no fix was ever recorded.
