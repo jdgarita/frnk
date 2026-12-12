@@ -119,7 +119,8 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
   SDK. Follow `PostHogGateway` and `SentryGateway`.
 - Compose UI tests extend `RobolectricComposeTest`, set content with `setFrnkContent { }`, use
   `runComposeUiTest`, and assert on the semantics tree. Write them for atoms and scaffolds with real
-  behaviour. Molecules and organisms have previews only.
+  behaviour, and for a molecule or organism that has semantics or gestures of its own. The others have
+  previews only.
 - The bundled SQLite driver does not run in host tests. `NoteStoreRoundTripTest` in `demo/shared` shows a
   Room test with the Android framework driver.
 

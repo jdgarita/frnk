@@ -120,6 +120,15 @@ old entry instead of stacking a new one on top.
   `PersistentHapticFeedback`, so no effect has to keep two copies in sync. The storage key is required
   and owned by the host. `FrnkApp` reads it from the global Koin, because Compose's `getKoin()` can
   return a stale graph after Koin restarts in one process, as in Robolectric suites. (2026-09-30)
+- **An open swipe panel hands the row's place to its "Close" control.** Compose on Android leaves out every
+  node that a later control covers, so TalkBack does not reach the row until the panel closes. Keeping the
+  row reachable is worse: a panel on the right moves the title off the screen, where it is dropped too, and a
+  button without a name is left. (2026-12-11)
+- **`Modifier.frnkSwipeActionTarget()` is public.** Compose has no public way to see whether content has a
+  control of its own, and screen readers ignore custom actions on anything but the focused element. The
+  content has to say which element that is. (2026-12-11)
+- **The search field's name is a child of the field once it has text.** A `contentDescription` on the field
+  itself is read instead of the typed text on Android. (2026-12-11)
 
 ## MVI
 
