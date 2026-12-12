@@ -200,6 +200,14 @@ old entry instead of stacking a new one on top.
   RevenueCat says the customer is `ELIGIBLE`; an unknown status shows the regular price. (2026-09-30)
 - **`proDetails` is a separate flow next to `isPro`.** Existing providers and fakes kept compiling.
   Providers publish details before turning `isPro` on, and after turning it off. (2026-11-17)
+- **A failed entitlement verification is reported, not acted on.** `:monetization-impl` sends one handled
+  error through `CrashReporter`, and `isPro` does not change. A failure alone does not prove that the
+  customer tampered with anything. Both native SDKs compare the signing key's expiry with the device
+  clock, so an honest customer whose clock is far enough ahead can fail. RevenueCat's docs describe
+  `VerificationResult.FAILED` as "possibly due to a MiTM attack". Their entry for the related error code
+  `SIGNATURE_VERIFICATION_FAILED` says it indicates a tampered request, and also says to check that a proxy
+  is not modifying the API's responses. Blocking could lock out someone who paid, and would be a separate
+  decision. (2026-12-11)
 - **God mode reports no trial, expiry or renewal**, so a forced-Pro session never schedules a reminder.
   (2026-11-17)
 - **RevenueCat Test Store products have no trial phase.** A device test there always shows

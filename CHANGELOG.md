@@ -15,6 +15,26 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ## [Unreleased]
 
+### Added
+
+- **A failed RevenueCat entitlement verification is reported to Sentry** (`:monetization-impl`). When the
+  SDK returns `VerificationResult.FAILED`, frnk sends one handled error,
+  `EntitlementVerificationFailedException`, through `CrashReporter`. Its extras are the verification
+  result, the Pro entitlement id and whether the user is Pro. They add nothing else about the customer or
+  the purchase, but the event carries the usual Sentry user id (set when the app identifies the user) and
+  breadcrumbs. `isPro` and the result of a purchase or restore do not change.
+  **What hosts see:**
+  - At most one report per app launch, and nothing to set up. It counts the session as errored in Sentry,
+    on iOS too since sentry-cocoa 9.35.0 (see the Sentry entry below). A graph without a `CrashReporter`
+    sends nothing.
+  - The SDK keeps the result with its cached customer info, so one failure can be reported again on later
+    launches until a fresh response replaces the cache. The Sentry event count is not the number of failed
+    checks.
+  - With `verificationMode` set to `DISABLED` the SDK verifies nothing new, but an earlier failure can
+    still be reported from the cache until customer info is refreshed.
+  - Only customer info that reaches frnk is checked. A host that set its own `PurchasesDelegate` gets no
+    reports for background updates, only for frnk's own calls such as `refresh()`.
+
 ### Changed
 
 - **The docs are consolidated.** `docs/ARCHITECTURE.md` is the only architecture document,
@@ -54,10 +74,11 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
     must handle them to compile. frnk's own API does not expose `Store`.
   - RevenueCat now checks the signature of entitlement responses by default: `verificationMode` is
     `INFORMATIONAL`, it was `DISABLED`. A failed check is reported in the SDK's `VerificationResult` and
-    blocks nothing. frnk does not read it, so `isPro` is decided as before. To keep the old behaviour, set
-    `verificationMode` to `DISABLED` in `Purchases.configure`. The first launch after the upgrade clears
-    RevenueCat's cached HTTP responses. From reading the SDK source, the stored customer info is kept,
-    although the SDK's docs say that cache is cleared; this was not tested on a device.
+    blocks nothing. frnk reports it to Sentry (see Added) but does not act on it, so `isPro` is decided as
+    before. To keep the old behaviour, set `verificationMode` to `DISABLED` in `Purchases.configure`. The
+    first launch after the upgrade clears RevenueCat's cached HTTP responses. From reading the SDK source,
+    the stored customer info is kept, although the SDK's docs say that cache is cleared; this was not
+    tested on a device.
   - Promotional entitlements now end at their expiry date by the device clock, with no offline grace period.
     Before, cached customer info fetched less than 3 days earlier kept them active. Store subscriptions keep
     their grace period.
