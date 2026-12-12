@@ -218,9 +218,15 @@ internal class RevenueCatEntitlementProvider(
             sdkCall { Purchases.sharedInstance.awaitCustomerInfoResult() }
                 ?: return AppResult.Failure(MonetizationError.StoreUnavailable)
         return result.fold(
-            onSuccess = { AppResult.Success(it.managementUrlString) },
+            onSuccess = { AppResult.Success(managementUrlFrom(it)) },
             onFailure = { AppResult.Failure(MonetizationError.Unknown) }
         )
+    }
+
+    /** Checks the verification too, but publishes nothing: looking up the URL never changes the Pro state. */
+    internal fun managementUrlFrom(customerInfo: CustomerInfo): String? {
+        reportVerification(customerInfo)
+        return customerInfo.managementUrlString
     }
 
     override suspend fun fetchMetadata(): AppResult<ProMetadata, MonetizationError> {
@@ -268,10 +274,10 @@ internal class RevenueCatEntitlementProvider(
     }
 
     /**
-     * The single path every CustomerInfo (refresh, purchase, restore, sync, login, web redemption,
-     * delegate push) flows through. Details are published before Pro turns on and after it turns
-     * off, so `DefaultEntitlementManager`'s combine never pairs Pro with stale details. A failed
-     * entitlement verification is reported last and changes neither.
+     * The single path every CustomerInfo that updates the Pro state (refresh, purchase, restore, sync,
+     * login, web redemption, delegate push) flows through. Details are published before Pro turns on
+     * and after it turns off, so `DefaultEntitlementManager`'s combine never pairs Pro with stale
+     * details. A failed entitlement verification is reported last and changes neither.
      */
     internal fun updateFrom(customerInfo: CustomerInfo) {
         val active = customerInfo.entitlements.active
@@ -284,10 +290,14 @@ internal class RevenueCatEntitlementProvider(
             _isPro.value = false
             _proDetails.value = details
         }
+        reportVerification(customerInfo)
+    }
+
+    private fun reportVerification(customerInfo: CustomerInfo) {
         verificationReporter.onVerification(
             result = customerInfo.entitlements.verification,
             proEntitlementId = config.proEntitlementId,
-            isPro = pro
+            isPro = isProFor(customerInfo.entitlements.active.keys, config.proEntitlementId)
         )
     }
 

@@ -21,8 +21,8 @@ RevenueCat implementation of `:monetization-api`. Installed at runtime by passin
   `DefaultEntitlementManager` (`:monetization-api`), which wraps this provider.
 - `EntitlementVerificationReporter.kt` — sends one handled error (`EntitlementVerificationFailedException`)
   through `CrashReporter` when a `CustomerInfo` arrives with `entitlements.verification == FAILED`. Called
-  last in `updateFrom`, so it **never changes `isPro`, `proDetails` or a returned result**, even if the
-  reporter throws. At most one report per instance, so one per app launch. The SDK caches the result with
+  last in `updateFrom`, and by `managementUrl()`, which publishes no state, so it **never changes
+  `isPro`, `proDetails` or a returned result**, even if the reporter throws. At most one report per instance, so one per app launch. The SDK caches the result with
   the customer info, so one failure can be reported again on later launches, even with `verificationMode`
   `DISABLED`, until a fresh response replaces the cache. Only customer info that reaches frnk is checked: a
   host with its own `PurchasesDelegate` gets no reports for background updates, only for frnk's own calls

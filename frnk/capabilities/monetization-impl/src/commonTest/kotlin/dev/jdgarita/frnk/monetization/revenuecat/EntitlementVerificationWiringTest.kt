@@ -170,6 +170,25 @@ class EntitlementVerificationWiringTest {
     }
 
     @Test
+    fun management_url_lookup_reports_failed_once_and_does_not_change_pro_state() {
+        val reporter = WiringCrashReporter()
+        withProvider(crashReporter = reporter, config = null) { provider ->
+            val failed =
+                customerInfo(mapOf("pro" to proEntitlement()), VerificationResult.FAILED, managementUrl = MANAGEMENT_URL)
+
+            assertEquals(MANAGEMENT_URL, provider.managementUrlFrom(failed))
+            assertEquals(MANAGEMENT_URL, provider.managementUrlFrom(failed))
+
+            assertEquals(
+                mapOf("verification_result" to "FAILED", "entitlement_id" to "pro", "is_pro" to "true"),
+                reporter.reports.single().extras
+            )
+            assertFalse(provider.isPro.value)
+            assertEquals(ProEntitlementDetails.None, provider.proDetails.value)
+        }
+    }
+
+    @Test
     fun custom_pro_entitlement_id_is_used_for_pro_state_and_the_report_extras() {
         val reporter = WiringCrashReporter()
         withProvider(crashReporter = reporter, config = RevenueCatConfig(proEntitlementId = "premium")) { provider ->
@@ -215,7 +234,8 @@ class EntitlementVerificationWiringTest {
 
     private fun customerInfo(
         entitlements: Map<String, EntitlementInfo>,
-        verification: VerificationResult
+        verification: VerificationResult,
+        managementUrl: String? = null
     ) = CustomerInfo(
         activeSubscriptions = emptySet(),
         allExpirationDateMillis = emptyMap(),
@@ -224,7 +244,7 @@ class EntitlementVerificationWiringTest {
         entitlements = EntitlementInfos(all = entitlements, verification = verification),
         firstSeenMillis = 0L,
         latestExpirationDateMillis = null,
-        managementUrlString = null,
+        managementUrlString = managementUrl,
         subscriptionsByProductIdentifier = emptyMap(),
         nonSubscriptionTransactions = emptyList(),
         originalAppUserId = "test-user",
@@ -256,6 +276,7 @@ class EntitlementVerificationWiringTest {
 
     private companion object {
         const val PURCHASED = 1_700_000_000_000L
+        const val MANAGEMENT_URL = "https://example.com/manage"
         const val EXPIRY = 1_800_000_000_000L
     }
 }
