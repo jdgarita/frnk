@@ -453,7 +453,7 @@ initializeFrnk(
 - **`frnkModules { }`** assembles the list. `observability(sentry = …)` is mandatory and installs the toolkit's
   PostHog + Sentry pair (you never import a provider module or hold a PostHog key): the `postHog` parameter is
   optional and defaults to `PostHogAnalyticsConfig(environment = sentry.environment)` on the toolkit-wide project —
-  pass it only to tune a flag (`debug`, `optOut`, …); `identity` is a single slot (unset until you
+  pass it only to tune a flag (`debug`, `optOut`, …), or `host` for [a reverse proxy](#42-sending-posthog-events-through-a-reverse-proxy); `identity` is a single slot (unset until you
   choose), so installing two identity bindings — the silent-shadowing footgun — is **unrepresentable**; `monetization(provider)` also installs `monetizationModule` and
   `paywallScaffoldModule`, so you can't forget them (you still add `prefsModule` yourself); `frnkUiModules()` is always included. The other impl
   `val`s (`revenueCatModule`, `revenueCatIdentityModule`, …) you still import yourself and assign to a slot.
@@ -466,6 +466,24 @@ initializeFrnk(
   `KeyValueStore`, so install `prefsModule` with it: a definition that exists but cannot be built counts as
   bound, so validation passes and the app crashes when a screen first resolves the stack. A missing
   `EntitlementProvider` is hidden in the same way.
+
+### 4.2 Sending PostHog events through a reverse proxy
+
+Skip this if events go straight to PostHog Cloud. PostHog's managed reverse proxy needs no change either.
+If `PostHogAnalyticsConfig.host` (or `POSTHOG_HOST`) is your own proxy, it must:
+
+- **Serve `/i/v1/analytics/events`.** The SDKs do not fall back to the old `/batch`. On a 404 they keep
+  retrying, and events stay queued until a full queue (1000 events) evicts the oldest.
+- **Forward these request headers unchanged:** `Authorization`, every `PostHog-*` header, `Content-Type`,
+  `Content-Encoding` and `User-Agent`. Without `Authorization` PostHog answers 401, without the others 400,
+  and the events are lost. A proxy built from PostHog's guides before 2026-10-29 strips `Authorization`, so
+  update it from the [current guide](https://posthog.com/docs/advanced/proxy).
+- **Send the client's IP in `X-Forwarded-For`.** Otherwise PostHog geolocates every event to the proxy.
+- **Return PostHog's status, body and `Retry-After` unchanged.** A 2xx response with another body loses the
+  events.
+- **Not redirect,** except with a 307 or 308 to the same scheme, host and port. Any other redirect loses the
+  events.
+- **Accept request bodies up to 20 MB,** as PostHog asks.
 
 ## 5. Custom analytics
 
@@ -565,7 +583,9 @@ kotlin {
 Keep the **common** surface free of *optional* `*-impl` modules so the framework links no native
 cinterop it doesn't need. PostHog + Sentry are the exception by design — `:ui-app` carries them, so
 every umbrella framework references posthog-ios + sentry-cocoa and the Xcode project links the
-`PostHog` + `Sentry` SPM products. RevenueCat goes **only** in `iosMain` (the demo adds
+`PostHog` + `Sentry` SPM products. Add `https://github.com/PostHog/posthog-ios.git` "Up to Next Major"
+from **4.2.0**, the version posthog-kmp 1.3.1 is built against; it needs **Xcode 26 or later**. If a later 4.x
+causes problems, pin 4.2.0. The `sentry-cocoa` version is under [Sentry setup](#sentry-setup-the-crash-reporter). RevenueCat goes **only** in `iosMain` (the demo adds
 `:monetization-impl` + purchases-kmp's core artifact there). purchases-kmp 4.x carries purchases-ios inside the klib,
 so the framework is self-contained for RevenueCat and the Xcode project must **not** add it again.
 

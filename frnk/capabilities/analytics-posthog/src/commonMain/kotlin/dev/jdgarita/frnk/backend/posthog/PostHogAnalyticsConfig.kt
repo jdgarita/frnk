@@ -15,7 +15,9 @@ import com.posthog.kmp.PostHogConfig
  *   than degrading to a tracker that silently drops every event — there is no no-op to fall back to.
  * @property host The ingestion host of the project's region ([PostHogConfig.HOST_US] / `HOST_EU`).
  * @property debug SDK diagnostics to the console.
- * @property optOut Start opted out (nothing is sent until the host calls the SDK's `optIn`).
+ * @property optOut Start opted out: no events are captured until the host calls the SDK's `optIn`. The
+ *   SDK still makes its `/config` request and, when `identify` changes the user or on a reset, a `/flags`
+ *   request that carries the user's ids.
  * @property captureApplicationLifecycleEvents The SDK's `Application Installed / Updated / Opened /
  *   Backgrounded` events.
  */
