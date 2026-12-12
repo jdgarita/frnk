@@ -40,10 +40,11 @@ hosts never bind their own `AnalyticsTracker`; they inject this one for their ow
   screens come through `AnalyticsTracker.screen` — and
   `personProfiles = IDENTIFIED_ONLY` (anonymous events create no person until `identify`, which the
   toolkit calls with the app's anonymous id at bootstrap and which merges them in).
-  The module has two `expect/actual`s. `Scope.platformPostHogContext()`: Android reads the
+  `Scope.platformPostHogContext()` is the module's only `expect/actual`: Android reads the
   `Application` from Koin's `androidContext()` (the Android `initializeFrnk` overload registers it),
-  iOS needs nothing. `platformBeforeSend`: empty on Android; on iOS it drops
-  `$push_notification_opened`, which posthog-ios captures by default and posthog-kmp cannot turn off.
+  iOS needs nothing.
+  Both native SDKs capture `$push_notification_opened` when a user opens a remote push. frnk does not
+  filter it; it matters only to a host with remote push (see `docs/DECISIONS.md`).
 - `PostHogAnalyticsTracker.kt` — the binding, behind the `PostHogGateway` seam so
   `PostHogAnalyticsTrackerTest` covers the mapping without an SDK: `track`/`trackCustom` →
   `capture`; `screen` → `PostHog.screen` (the `$screen` event PostHog's navigation insights read);

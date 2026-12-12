@@ -178,9 +178,10 @@ old entry instead of stacking a new one on top.
   SDK's own group and flag-property functions, so the values can be old. When the PostHog project has no
   flags, the `/config` response clears the cache and events carry none. frnk's shared project has no flags,
   confirmed 2026-12-11. Before using flags there, turn loading back on in frnk. (2026-12-11)
-- **iOS drops PostHog's `$push_notification_opened` in `beforeSend`.** posthog-ios captures it by default
-  since 3.69.0, and posthog-kmp 1.3.1 passes its push options to Android only. Replace the filter with
-  the option when posthog-kmp passes it to iOS. Android captures the event unfiltered, as before. (2026-12-11)
+- **frnk does not filter PostHog's `$push_notification_opened`.** posthog-ios captures it by default since
+  3.69.0 when a user opens a remote push, as Android already did, and posthog-kmp 1.3.1 passes its push
+  options to Android only. A `beforeSend` filter on iOS was rejected: no app uses remote push, it was only
+  partial protection, and host tests cannot run it. It matters only to a host with remote push. (2026-12-11)
 - **frnk cannot turn off posthog-ios's push token registration.** posthog-kmp 1.3.1 does not pass that option
   to iOS either. Unless the user is opted out, the SDK swizzles the app delegate's two remote-notification
   registration callbacks and the notification-center delegate, which can matter to a host with another push

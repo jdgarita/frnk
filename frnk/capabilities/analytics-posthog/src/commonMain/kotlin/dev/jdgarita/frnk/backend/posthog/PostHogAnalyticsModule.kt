@@ -1,7 +1,6 @@
 package dev.jdgarita.frnk.backend.posthog
 
 import com.posthog.kmp.PostHog
-import com.posthog.kmp.PostHogBeforeSend
 import com.posthog.kmp.PostHogContext
 import dev.jdgarita.frnk.backend.AnalyticsTracker
 import dev.jdgarita.frnk.backend.posthog.ext.toPostHogConfig
@@ -32,9 +31,6 @@ fun postHogAnalyticsModule(config: PostHogAnalyticsConfig): Module =
 
 /** The platform half of `PostHog.setup`: Android needs the `Application` (from Koin's `androidContext`), iOS nothing. */
 internal expect fun Scope.platformPostHogContext(): PostHogContext
-
-/** Filters for what a native SDK captures by default and posthog-kmp has no option to turn off there. */
-internal expect val platformBeforeSend: List<PostHogBeforeSend>
 
 private var started = false
 

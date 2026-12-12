@@ -127,8 +127,8 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
     remote config that does not name the app, or is empty, blocks the token. frnk cannot turn this off.
   - iOS push hooks: unless the user is opted out, the SDK swizzles the app delegate's remote-notification
     registration callbacks and the notification-center delegate. Check this if you use another push SDK.
-  - iOS push opens: frnk drops the `$push_notification_opened` event that posthog-ios now captures, also when
-    the app calls `capturePushNotificationOpened` itself. Android still captures it, as before.
+  - iOS push opens: posthog-ios now captures `$push_notification_opened` when a user opens a remote push, as
+    Android already did. frnk does not filter it. This matters only to a host with remote push.
 
   From reading the SDK sources and PostHog's migration guides, the stored identity is kept and events still
   queued on the device are sent to the new path after the update. This was not tested on a device.

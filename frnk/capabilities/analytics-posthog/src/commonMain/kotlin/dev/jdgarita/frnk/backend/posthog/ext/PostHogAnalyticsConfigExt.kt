@@ -3,7 +3,6 @@ package dev.jdgarita.frnk.backend.posthog.ext
 import com.posthog.kmp.PersonProfiles
 import com.posthog.kmp.PostHogConfig
 import dev.jdgarita.frnk.backend.posthog.PostHogAnalyticsConfig
-import dev.jdgarita.frnk.backend.posthog.platformBeforeSend
 
 /** The SDK setup for this config: the host's values, plus the SDK choices frnk makes for every app. */
 internal fun PostHogAnalyticsConfig.toPostHogConfig(): PostHogConfig {
@@ -29,6 +28,5 @@ internal fun PostHogAnalyticsConfig.toPostHogConfig(): PostHogConfig {
         surveys = false
         // Off: frnk reads no feature flags, so loading them at every launch is a wasted request.
         preloadFeatureFlags = false
-        beforeSend = platformBeforeSend
     }
 }

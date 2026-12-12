@@ -2,7 +2,6 @@ package dev.jdgarita.frnk.backend.posthog.ext
 
 import com.posthog.kmp.PersonProfiles
 import dev.jdgarita.frnk.backend.posthog.PostHogAnalyticsConfig
-import dev.jdgarita.frnk.backend.posthog.platformBeforeSend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,6 +46,5 @@ class PostHogAnalyticsConfigExtTest {
         assertFalse(config.surveys)
         assertFalse(config.preloadFeatureFlags)
         assertEquals(PersonProfiles.IDENTIFIED_ONLY, config.personProfiles)
-        assertEquals(platformBeforeSend, config.beforeSend)
     }
 }
