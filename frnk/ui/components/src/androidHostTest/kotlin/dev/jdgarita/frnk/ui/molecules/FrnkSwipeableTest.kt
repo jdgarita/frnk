@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
@@ -30,10 +32,12 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -48,6 +52,8 @@ import com.composables.icons.lucide.House
 import com.composables.icons.lucide.Lucide
 import dev.jdgarita.frnk.ui.atoms.AndroidStop
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
+import dev.jdgarita.frnk.ui.atoms.FrnkSwitch
+import dev.jdgarita.frnk.ui.atoms.FrnkSwitchState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.atoms.RecordingHaptics
@@ -129,7 +135,8 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
         swipe: FrnkSwipeableState,
         state: FrnkListRowState = FrnkListRowState.Content(title = "Apollo", subtitle = "Launch notes"),
         onClick: (() -> Unit)? = { rowClicks++ },
-        modifier: Modifier = Modifier
+        modifier: Modifier = Modifier,
+        trailing: (@Composable () -> Unit)? = null
     ) = setFrnkContent {
         view = LocalView.current
         CompositionLocalProvider(LocalFrnkHaptics provides haptics) {
@@ -137,6 +144,7 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
                 state = state,
                 onClick = onClick,
                 modifier = modifier.testTag(ROW_TAG),
+                trailing = trailing,
                 swipe = swipe,
                 onSwipeAction = { performed += it.key }
             )
@@ -145,6 +153,16 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
 
     private fun ComposeUiTest.dragRowOpen() {
         onNodeWithTag(ROW_TAG).performTouchInput { swipeLeft() }
+        waitForIdle()
+    }
+
+    /** Drags the row without letting go, less than it takes to open the panel. */
+    private fun ComposeUiTest.dragRowPartly() {
+        onNodeWithTag(ROW_TAG).performTouchInput {
+            down(centerRight)
+            moveBy(Offset(-viewConfiguration.touchSlop - 1f, 0f))
+            moveBy(Offset(-24.dp.toPx(), 0f))
+        }
         waitForIdle()
     }
 
@@ -248,6 +266,103 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
 
                 assertEquals(
                     listOf(AndroidStop("Apollo, Launch notes", clickable, listOf("Delete"))),
+                    androidStops()
+                )
+            }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun toggleableRow_isOneNamedSwitchWithTheActions_andSwipingDoesNotToggleIt() =
+        runComposeUiTest {
+            val toggles = mutableListOf<Boolean>()
+            setListRow(
+                FrnkSwipeableState(rightActions = listOf(delete)),
+                onClick = null,
+                modifier = Modifier.toggleable(value = true, role = Role.Switch) { toggles += it },
+                trailing = { FrnkSwitch(state = FrnkSwitchState.Content(checked = true), onCheckedChange = null) }
+            )
+
+            onAllNodes(isMergingNode).assertCountEquals(1)
+            onNode(isToggleable())
+                .assert(hasCustomActions)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+                .assertIsOn()
+                .assertTextEquals("Apollo", "Launch notes")
+            val row = AndroidStop("Apollo, Launch notes", true, listOf("Delete"))
+            assertEquals(listOf(row), androidStops())
+
+            onNodeWithTag(ROW_TAG).performClick()
+            runOnIdle { assertEquals(listOf(false), toggles) }
+
+            dragRowOpen()
+            assertEquals(
+                listOf(row, AndroidStop("Delete", true, emptyList()), AndroidStop("Close", true, emptyList())),
+                androidStops()
+            )
+            onNodeWithContentDescription("Delete").performClick()
+            dragRowOpen()
+            onNodeWithContentDescription("Close").performClick()
+            runAction("Delete")
+
+            runOnIdle {
+                assertEquals(listOf("Delete", "Delete"), performed)
+                assertEquals(listOf(false), toggles)
+            }
+        }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun switchInTrailing_staysAStopOfItsOwnNextToTheRow() {
+        listOf<Pair<(() -> Unit)?, Boolean>>({} to true, null to false).forEach { (onClick, clickable) ->
+            runComposeUiTest {
+                var received: Boolean? = null
+                setListRow(
+                    FrnkSwipeableState(rightActions = listOf(delete)),
+                    onClick = onClick,
+                    trailing = {
+                        FrnkSwitch(
+                            state = FrnkSwitchState.Content(checked = true),
+                            onCheckedChange = { received = it },
+                            modifier = Modifier.semantics { contentDescription = "Pinned" }
+                        )
+                    }
+                )
+
+                assertEquals(
+                    listOf(
+                        AndroidStop("Apollo, Launch notes", clickable, listOf("Delete")),
+                        AndroidStop("Pinned", true, emptyList())
+                    ),
+                    androidStops()
+                )
+                onNode(isToggleable()).performClick()
+                runOnIdle { assertEquals(false, received) }
+            }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun rowWithoutOnClickThatOffersNoAction_isReadTextByText() {
+        val unnamed = action(label = " ", iconDescription = null, key = "unnamed")
+        val swipes =
+            listOf(
+                FrnkSwipeableState(rightActions = listOf(delete), enabled = false),
+                FrnkSwipeableState(rightActions = listOf(unnamed))
+            )
+        swipes.forEach { swipe ->
+            runComposeUiTest {
+                setListRow(swipe, onClick = null)
+
+                assertNoActions()
+                onNode(isMergingNode).assertDoesNotExist()
+                assertEquals(
+                    listOf(
+                        AndroidStop("Apollo", false, emptyList()),
+                        AndroidStop("Launch notes", false, emptyList())
+                    ),
                     androidStops()
                 )
             }
@@ -486,12 +601,14 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
                         listOf(
                             action(label = "Archive", iconDescription = "Box"),
                             action(label = null, iconDescription = "Trash"),
-                            action(label = null, iconDescription = null, key = "unnamed")
+                            action(label = " ", iconDescription = "Pin"),
+                            action(label = null, iconDescription = null, key = "unnamed"),
+                            action(label = "", iconDescription = " ", key = "blank")
                         )
                 )
             )
 
-            assertEquals(listOf("Archive", "Trash"), onNode(hasCustomActions).actionLabels())
+            assertEquals(listOf("Archive", "Trash", "Pin"), onNode(hasCustomActions).actionLabels())
         }
 
     // endregion
@@ -582,6 +699,48 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
         }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun revealedButton_isReadOnceByTheNameOfItsAction() {
+        listOf("Archive" to "Archive", " " to "Box", null to "Box").forEach { (label, name) ->
+            runComposeUiTest {
+                setListRow(
+                    FrnkSwipeableState(rightActions = listOf(action(label = label, iconDescription = "Box"))),
+                    onClick = null
+                )
+
+                assertEquals(listOf(name), onNode(hasCustomActions).actionLabels())
+
+                dragRowOpen()
+
+                assertEquals(
+                    listOf(
+                        AndroidStop("Apollo, Launch notes", false, listOf(name)),
+                        AndroidStop(name, true, emptyList()),
+                        AndroidStop("Close", true, emptyList())
+                    ),
+                    androidStops()
+                )
+            }
+        }
+    }
+
+    @Test
+    fun dismissIcon_hasTheNameOfItsActionDuringADrag() =
+        runComposeUiTest {
+            setListRow(
+                FrnkSwipeableState(
+                    behavior = FrnkSwipeBehavior.Dismiss,
+                    rightActions = listOf(action(label = "Archive", iconDescription = "Box"))
+                )
+            )
+
+            dragRowPartly()
+
+            onNodeWithContentDescription("Archive").assertExists()
+            onNodeWithContentDescription("Box").assertDoesNotExist()
+        }
+
+    @Test
     fun openPanel_hasANamedCloseButtonThatClosesIt() =
         runComposeUiTest {
             setSwipeable(FrnkSwipeableState(rightActions = listOf(delete)), revealed = FrnkSwipeDirection.Right)
@@ -629,6 +788,7 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
     fun openPanel_replacesAClickableRowWithTheCloseButton_onAndroid() =
         runComposeUiTest {
             setListRow(FrnkSwipeableState(rightActions = listOf(delete)))
+            onNode(hasCustomActions).assert(hasNoDescription)
 
             dragRowOpen()
 
@@ -636,6 +796,18 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
                 listOf(AndroidStop("Delete", true, emptyList()), AndroidStop("Close", true, emptyList())),
                 androidStops()
             )
+            // A platform that still reaches the covered row gets its name. Android reaches neither the row nor
+            // the child node that Compose adds for the name.
+            onNode(hasCustomActions).assertContentDescriptionEquals("Apollo, Launch notes")
+            val rowId = onNode(hasCustomActions).fetchSemanticsNode().id
+            runOnIdle {
+                val name = view.accessibilityNodeProvider.createAccessibilityNodeInfo(rowId + DESCRIPTION_NODE_OFFSET)
+                assertNull(name?.contentDescription)
+            }
+
+            onNodeWithContentDescription("Close").performClick()
+
+            onNode(hasCustomActions).assert(hasNoDescription)
         }
 
     /** The text is off the screen or covered, so Android drops it. The row must still not lose its name. */
@@ -669,17 +841,16 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
     }
 
     @Test
-    fun draggingARowWithoutOnClick_doesNotAddThePanelIconsToItsName() =
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun draggingARowWithoutOnClick_keepsItNamedByItsTextAlone() =
         runComposeUiTest {
             setListRow(FrnkSwipeableState(rightActions = listOf(delete)), onClick = null)
 
-            onNodeWithTag(ROW_TAG).performTouchInput {
-                down(centerRight)
-                moveBy(Offset(-width / 4f, 0f))
-                moveBy(Offset(-width / 8f, 0f))
-            }
+            dragRowPartly()
 
-            onNodeWithTag(ROW_TAG).assertContentDescriptionEquals("Apollo, Launch notes")
+            onNodeWithContentDescription("Delete").assertDoesNotExist()
+            onNodeWithTag(ROW_TAG).assert(hasNoDescription).assertTextEquals("Apollo", "Launch notes")
+            assertEquals(listOf(AndroidStop("Apollo, Launch notes", false, listOf("Delete"))), androidStops())
         }
 
     @Test

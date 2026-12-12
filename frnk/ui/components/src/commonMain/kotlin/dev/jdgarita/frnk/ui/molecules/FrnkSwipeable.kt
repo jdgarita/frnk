@@ -107,9 +107,10 @@ private const val DISMISS_TRIGGER_FRACTION = 0.9f
  * loading skeleton, and callers disable the gesture (via [FrnkSwipeableState.enabled]) while it shows.
  *
  * **Screen readers.** A drag is not available to them, so each action the state allows is also offered
- * as a custom accessibility action, named by its label or its icon's content description. **An action
- * with neither is not offered.** Running one behaves like the touch path: one haptic, one [onAction], and
- * an open panel closes unless the action opts out of `autoClose`.
+ * as a custom accessibility action, named by its label, or by its icon's content description when the label
+ * is missing or blank. Its revealed button has the same name. **An action with neither is not offered.**
+ * Running one behaves like the touch path: one haptic, one [onAction], and an open panel closes unless the
+ * action opts out of `autoClose`.
  *
  * **The content must say which element offers the actions.** Mark it with
  * [frnkSwipeActionTarget][dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActionTarget]: the clickable card, or
@@ -431,7 +432,7 @@ private fun FrnkSwipeActionPanel(
                         state =
                             action.icon.copy(
                                 tint = action.contentColor,
-                                contentDescription = action.icon.contentDescription.takeIf { described }
+                                contentDescription = swipeActionName(action).takeIf { described }
                             )
                     )
                 }
@@ -479,8 +480,7 @@ private fun FrnkSwipeActionPanel(
                                 state =
                                     action.icon.copy(
                                         tint = action.contentColor,
-                                        contentDescription =
-                                            (action.icon.contentDescription ?: action.label).takeIf { described }
+                                        contentDescription = swipeActionName(action).takeIf { described }
                                     )
                             )
                         }

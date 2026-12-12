@@ -68,9 +68,14 @@ sealed interface FrnkListRowState {
  * row sits on a non-default surface (e.g. a `colorSurface` card) — it defaults to [colorBackground].
  * A screen reader gets the same actions on the row itself, so give each one a different name (see
  * [FrnkSwipeable]). They sit on the row's button, or without [onClick] on the element that takes
- * [modifier], together with the row's text and a control the modifier adds, such as `combinedClickable`.
- * `customActions` set in [modifier] then replace them. Do not wrap the row in a clickable parent: the row
- * is a stop of its own, so the parent would have no name.
+ * [modifier], together with the row's text and a control the modifier adds, such as `combinedClickable` or
+ * `toggleable`. `customActions` set in [modifier] then replace them. While the panel is open, a tap between
+ * its buttons still reaches a control in [modifier].
+ *
+ * A row that offers actions is one stop for a screen reader, and a control in [trailing] stays a stop of its
+ * own. Do not wrap the row in a clickable parent: the parent would have no name. A row without [onClick] that
+ * offers no action, because [swipe] is disabled or no action has a name, is read text by text, as without
+ * [swipe].
  *
  * **A switch in [trailing] needs a name.** The row's title does not name it, because the switch is a
  * control of its own. Choose one:
@@ -78,9 +83,9 @@ sealed interface FrnkListRowState {
  *   row can keep its own [onClick].
  * - Make the row the switch, so a tap anywhere on it toggles. Pass
  *   `Modifier.toggleable(value, role = Role.Switch) { … }` as [modifier] and a display-only
- *   `FrnkSwitch(onCheckedChange = null)` as [trailing]. Leave [onClick] and [swipe] `null`, and perform
+ *   `FrnkSwitch(onCheckedChange = null)` as [trailing]. Leave [onClick] `null`, and perform
  *   `HapticType.Selection` in the callback, because neither the row nor the switch does it then. Do not use
- *   [onClick] for this: it makes the row a button that never says whether it is on.
+ *   [onClick] for this: it makes the row a button that never says whether it is on. This works with [swipe].
  */
 @Composable
 fun FrnkListRow(
@@ -100,6 +105,7 @@ fun FrnkListRow(
         // The actions sit on the row's control. Without onClick that is the caller's modifier, which may hold
         // a combinedClickable of its own, so the text and the actions join that node.
         val clickable = onClick != null
+        val openName = rememberNameWhileOpen(state, controller)
         FrnkSwipeableLayout(
             state = swipe,
             onAction = onSwipeAction,
@@ -107,7 +113,7 @@ fun FrnkListRow(
                 if (clickable) {
                     modifier
                 } else {
-                    modifier.frnkSwipeActions(swipeActions, rememberNameWhileAside(state, controller))
+                    modifier.frnkSwipeActions(swipeActions, openName)
                 },
             controller = controller,
             contentBackground = surfaceColor,
@@ -117,24 +123,26 @@ fun FrnkListRow(
                 state = state,
                 onClick = onClick,
                 trailing = trailing,
-                swipeActions = if (clickable) swipeActions else emptyList()
+                swipeActions = if (clickable) swipeActions else emptyList(),
+                openName = openName
             )
         }
     }
 }
 
 /**
- * The row's text while its content is dragged aside, `null` at rest. Android then drops the text that is
- * covered or off the screen, and a row that stays in place would lose its name.
+ * The row's text while its panel is open or settling open, `null` otherwise. The text is then covered or off
+ * the screen, so a screen reader can drop it, and a row it still reaches would lose its name. During a drag
+ * the text is still there, and a name would make it read twice.
  */
 @Composable
-private fun rememberNameWhileAside(
+private fun rememberNameWhileOpen(
     state: FrnkListRowState.Content,
     controller: FrnkSwipeController
 ): State<String?> =
     remember(state, controller) {
         derivedStateOf {
-            if (controller.isRevealed || controller.offsetX.value != 0f) {
+            if (controller.isRevealed) {
                 listOfNotNull(state.title, state.subtitle).joinToString()
             } else {
                 null
@@ -149,7 +157,8 @@ private fun FrnkListRowContent(
     onClick: (() -> Unit)?,
     trailing: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
-    swipeActions: List<CustomAccessibilityAction> = emptyList()
+    swipeActions: List<CustomAccessibilityAction> = emptyList(),
+    openName: State<String?>? = null
 ) {
     val content =
         when (state) {
@@ -177,7 +186,7 @@ private fun FrnkListRowContent(
                     } else {
                         it
                     }
-                }.frnkSwipeActions(swipeActions)
+                }.frnkSwipeActions(swipeActions, openName)
                 .padding(horizontal = Theme[spacing][spacingMd], vertical = Theme[spacing][spacingSm]),
         horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingMd]),
         verticalAlignment = Alignment.CenterVertically

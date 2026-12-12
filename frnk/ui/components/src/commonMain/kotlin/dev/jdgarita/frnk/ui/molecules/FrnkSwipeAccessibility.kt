@@ -58,4 +58,6 @@ private fun offeredSwipeActions(state: FrnkSwipeableState): List<Pair<String, Fr
         .distinctBy { (name, _) -> name }
 }
 
-private fun swipeActionName(action: FrnkSwipeAction): String? = (action.label ?: action.icon.contentDescription)?.takeIf { it.isNotBlank() }
+/** What a screen reader calls [action] everywhere: its label, else its icon's description. A blank one counts as missing. */
+internal fun swipeActionName(action: FrnkSwipeAction): String? =
+    action.label?.takeIf { it.isNotBlank() } ?: action.icon.contentDescription?.takeIf { it.isNotBlank() }
