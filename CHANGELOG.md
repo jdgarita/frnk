@@ -91,29 +91,43 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   **What hosts must do:**
   - iOS: move the `posthog-ios` Swift package to 4.2.0 ("Up to Next Major") and build with Xcode 26 or later.
   - Only if you send events through a reverse proxy (`PostHogAnalyticsConfig.host` or `POSTHOG_HOST`): events
-    now go to `/i/v1/analytics/events`. The proxy must serve that path, forward the `Authorization`,
-    `PostHog-*`, `Content-Type`, `Content-Encoding` and `User-Agent` headers, and return PostHog's status,
-    body and `Retry-After` unchanged. Without `Authorization` PostHog answers 401 and the events are lost.
+    now go to `/i/v1/analytics/events`, and a proxy that does not pass the `Authorization` header loses them.
+    Check yours against
+    [the proxy requirements](docs/HOST_INTEGRATION.md#42-sending-posthog-events-through-a-reverse-proxy).
     PostHog Cloud needs no change.
   - Code that calls posthog-kmp, posthog-android or posthog-ios directly must follow PostHog's own
     migration guides.
 
-  **What hosts see:**
+  **What dashboards see:**
   - iOS: `Application Installed`, `Application Updated` and `Application Opened` no longer have `version`
     and `build`. Use `$app_version` and `$app_build`, which every event has.
   - `$locale` is now the device's preferred language with its region. On iOS it was the language only, so
-    `de` becomes `de-CH`. On Android it keeps the script, such as `zh-Hant-TW`, and the old codes `iw`, `in`
-    and `ji` become `he`, `id` and `yi`.
-  - New event properties that the SDKs add themselves: `$app_language` (iOS, and Android 13+ when the app
-    declares its languages or the user picks one), `$is_sideloaded` on Android and `$hinge_status` on iOS
-    devices that report one.
+    `de` becomes `de-CH`. On Android it keeps the script, such as `zh-Hant-TW`, the old codes `iw`, `in` and
+    `ji` become `he`, `id` and `yi`, and it is absent when the device reports no language.
+  - New properties on every event: `$app_language` (iOS, and Android 13+ when the app declares its languages
+    or the user picks one), `$is_sideloaded` on Android, and on iOS `$recording_status` and, on devices that
+    report one, `$hinge_status`.
+  - iOS: `Application Installed` and `Application Updated` gain `$app_build_xcode` and `$app_build_sdk`.
+  - `$process_person_profile` is no longer an event property, so insights cannot filter on it.
+  - PostHog drops an event whose name or distinct id is longer than 200 bytes.
+  - A super property now overrides an SDK property with the same name.
+
+  **What else changes:**
   - Surveys are off. On iOS they were on by default, so a survey set up in PostHog could show in the app.
   - Feature flags are not loaded at launch any more. frnk does not use them. A host that reads flags through
     the PostHog SDK must call `reloadFeatureFlags()` itself.
-  - iOS: posthog-ios now registers the app's push token with PostHog when the app registers for remote
-    notifications, unless PostHog's remote config lists push apps and this one is not among them. frnk cannot
-    turn this off. It also captures `$push_notification_opened` by default, which frnk drops, so a call to
-    posthog-ios's own `capturePushNotificationOpened` sends nothing either.
+  - Events still carry the cached flag values, refreshed only when `identify` changes the user, on a reset, on a
+    manual reload or when the app calls the SDK's own group and flag-property functions. If the PostHog
+    project has no flags, they carry none. frnk assumes that its shared project has none; this is not verified.
+  - iOS, opted-out users: `identify` now saves the new id and sends a `/flags` request with the user's ids.
+    Before, it did nothing while opted out. Android already did this. Events are still not captured.
+  - iOS push tokens: when the app registers for remote notifications, posthog-ios now sends the push token to
+    PostHog. After `optIn()` from an opted-out state, the SDK registers by itself. A push app list in PostHog's
+    remote config that does not name the app, or is empty, blocks the token. frnk cannot turn this off.
+  - iOS push hooks: unless the user is opted out, the SDK swizzles the app delegate's remote-notification
+    registration callbacks and the notification-center delegate. Check this if you use another push SDK.
+  - iOS push opens: frnk drops the `$push_notification_opened` event that posthog-ios now captures, also when
+    the app calls `capturePushNotificationOpened` itself. Android still captures it, as before.
 
   From reading the SDK sources and PostHog's migration guides, the stored identity is kept and events still
   queued on the device are sent to the new path after the update. This was not tested on a device.

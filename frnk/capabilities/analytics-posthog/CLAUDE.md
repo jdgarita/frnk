@@ -32,10 +32,12 @@ hosts never bind their own `AnalyticsTracker`; they inject this one for their ow
   `IllegalArgumentException` in `init`** — never silently dropped events.
 - `PostHogAnalyticsModule.kt` — `postHogAnalyticsModule(config)`. The `AnalyticsTracker` single is
   `createdAtStart`, so `PostHog.setup` runs inside `startKoin` and the SDK's lifecycle events see
-  the launch. Setup is once-per-process and `runCatching`-wrapped. These SDK choices are made here on
-  purpose: `surveys = false` and `preloadFeatureFlags = false` (frnk uses neither; see
-  `docs/DECISIONS.md`), `captureDeepLinks = false`, `captureScreenViews = false` (the SDK's Activity-based capture sees one Activity in a
-  Compose app) — screens come through `AnalyticsTracker.screen` — and
+  the launch. Setup is once-per-process and `runCatching`-wrapped.
+- `ext/PostHogAnalyticsConfigExt.kt` — `toPostHogConfig()` builds the SDK's config, pinned by
+  `PostHogAnalyticsConfigExtTest`. These SDK choices are made here on purpose: `surveys = false` and
+  `preloadFeatureFlags = false` (frnk uses neither; see `docs/DECISIONS.md`), `captureDeepLinks = false`,
+  `captureScreenViews = false` (the SDK's Activity-based capture sees one Activity in a Compose app) —
+  screens come through `AnalyticsTracker.screen` — and
   `personProfiles = IDENTIFIED_ONLY` (anonymous events create no person until `identify`, which the
   toolkit calls with the app's anonymous id at bootstrap and which merges them in).
   The module has two `expect/actual`s. `Scope.platformPostHogContext()`: Android reads the

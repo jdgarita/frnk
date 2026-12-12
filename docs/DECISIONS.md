@@ -173,13 +173,19 @@ old entry instead of stacking a new one on top.
   web-purchase redemption token. (2026-09-25)
 - **PostHog surveys and feature-flag preloading are off.** Both default to on in the SDK. A survey is UI
   that PostHog shows over a host's screens, and frnk offers none. frnk reads no feature flags, so loading
-  them at launch is a wasted request. The SDK still loads flags when `identify` changes the user; it has no
-  option for that. (2026-12-11)
+  them at launch is a wasted request. Both SDKs still attach cached flag values to every event, and now
+  refresh them only when `identify` changes the user, on a reset, on a manual reload or when a host calls the
+  SDK's own group and flag-property functions, so the values can be old. When the PostHog project has no
+  flags, the `/config` response clears the cache and events carry none. frnk assumes that its shared project uses no flags; this is not verified. (2026-12-11)
 - **iOS drops PostHog's `$push_notification_opened` in `beforeSend`.** posthog-ios captures it by default
-  since 3.69.0, and posthog-kmp 1.3.1 passes its push options to Android only. For the same reason frnk
-  cannot turn off posthog-ios's APNs token registration. It acts only in a host that registers for remote
-  notifications, and PostHog's remote config can limit it to app ids with a push integration. Replace the
-  filter with the options when posthog-kmp passes them to iOS. (2026-12-11)
+  since 3.69.0, and posthog-kmp 1.3.1 passes its push options to Android only. Replace the filter with
+  the option when posthog-kmp passes it to iOS. Android captures the event unfiltered, as before. (2026-12-11)
+- **frnk cannot turn off posthog-ios's push token registration.** posthog-kmp 1.3.1 does not pass that option
+  to iOS either. Unless the user is opted out, the SDK swizzles the app delegate's two remote-notification
+  registration callbacks and the notification-center delegate, which can matter to a host with another push
+  SDK. It normally sends a token only if the host registers for remote notifications, but `optIn()` from an
+  opted-out state makes the SDK register by itself. If PostHog's remote config has a list of push apps, only
+  the apps on it send a token; an empty list blocks all. (2026-12-11)
 - **No Firebase.** No app uses it: PostHog, Sentry and RevenueCat cover analytics, crashes and identity.
   (2026-09-22)
 - **`IdentitySource` is the one contract for every identity consumer.** It lives in `:identity-api`,
