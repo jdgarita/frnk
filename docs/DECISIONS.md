@@ -256,8 +256,8 @@ old entry instead of stacking a new one on top.
   app must supply an SDK. The bundled purchases-ios needs Swift compatibility libraries
   (`swiftCompatibility56` and others) that a Kotlin/Native test executable does not find, so its link fails
   with undefined symbols. (2026-12-11)
-- **sentry-cocoa must match the sentry-kmp in the catalog.** Version 0.29.0 needs 9.30.x. An older
-  version fails the app link with undefined `Sentry*` symbols. (2026-11-17)
+- **sentry-cocoa must match the sentry-kmp in the catalog.** Version 0.30.0 is built against 9.35.0,
+  so hosts link 9.35.x. An 8.x version fails the app link with undefined `Sentry*` symbols. (2026-12-11)
 - **`kotlin.disableSwiftPMImport=true`, in frnk and in hosts.** posthog-kmp declares Swift packages, so
   Kotlin 2.4 tries to link them itself, and that fails on Xcode 27. (2026-09-25)
 - **The demo's Xcode script hides Xcode's variables from Gradle** (`env -u ...`). With them, the Kotlin
