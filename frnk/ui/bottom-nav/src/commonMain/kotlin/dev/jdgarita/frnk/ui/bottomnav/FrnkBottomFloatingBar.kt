@@ -28,6 +28,18 @@ expect fun FrnkBottomFloatingBar(
     modifier: Modifier = Modifier
 )
 
+/**
+ * The least space content must leave at the bottom of the screen on this platform, system inset included.
+ * `0.dp` where [FrnkNavBarDefaults.BarHeight] plus the system inset is always enough.
+ */
+internal expect val MinReservedBarHeight: Dp
+
+/** [FrnkNavBarDefaults.reservedHeight] without the composition, so that it can be tested. */
+internal fun reservedBarHeight(
+    bottomSystemInset: Dp,
+    minReservedHeight: Dp
+): Dp = maxOf(FrnkNavBarDefaults.BarHeight + bottomSystemInset, minReservedHeight)
+
 /** Shared layout metrics for the toolkit's adaptive bottom bar ([FrnkBottomFloatingBar]). */
 object FrnkNavBarDefaults {
     /**
@@ -40,10 +52,11 @@ object FrnkNavBarDefaults {
 
     /**
      * The bar's **full** reserved height = [BarHeight] + the bottom system-bar inset the bar floats above.
+     * On iOS 26 and later it is at least 88 dp, the top of the native bar, also without a home indicator.
      * Hosts that overlay the bar over scrollable content (as `FrnkNestedNavScaffold` does) reserve this much
      * as the content's bottom inset so the last item clears the bar.
      */
     val reservedHeight: Dp
         @Composable
-        get() = BarHeight + frnkBottomSystemBarInset()
+        get() = reservedBarHeight(frnkBottomSystemBarInset(), MinReservedBarHeight)
 }

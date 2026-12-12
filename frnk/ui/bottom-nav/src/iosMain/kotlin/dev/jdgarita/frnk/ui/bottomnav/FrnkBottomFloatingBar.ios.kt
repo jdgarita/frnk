@@ -4,18 +4,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.bottomnav.generated.resources.Res
 import dev.jdgarita.frnk.ui.bottomnav.generated.resources.frnk_nav_placeholder
 import dev.jdgarita.frnk.ui.bottomnav.vendor.AdaptiveNavigationBar
 import dev.jdgarita.frnk.ui.bottomnav.vendor.AdaptiveNavigationBarDefaults
+import dev.jdgarita.frnk.ui.bottomnav.vendor.NativeBarMinReservedHeight
 import dev.jdgarita.frnk.ui.bottomnav.vendor.NavigationItem
+import dev.jdgarita.frnk.ui.bottomnav.vendor.isNativeTabBarAvailable
 import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.colorPrimary
 import dev.jdgarita.frnk.ui.theme.colorPrimaryContainer
 import dev.jdgarita.frnk.ui.theme.colorSurface
 import dev.jdgarita.frnk.ui.theme.colors
 import dev.jdgarita.frnk.ui.theme.ext.resolve
+
+internal actual val MinReservedBarHeight: Dp =
+    if (isNativeTabBarAvailable()) NativeBarMinReservedHeight else 0.dp
 
 /**
  * **iOS** [FrnkBottomFloatingBar] — the toolkit's **vendored** `AdaptiveNavigationBar` (a native glassy

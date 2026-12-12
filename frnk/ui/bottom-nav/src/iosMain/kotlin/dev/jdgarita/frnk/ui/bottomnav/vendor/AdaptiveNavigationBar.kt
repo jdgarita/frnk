@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -20,6 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -64,8 +66,10 @@ import platform.objc.objc_setAssociatedObject
  *
  * **Reachable and named for VoiceOver.** Compose hides a native view from assistive technology by default, so
  * VoiceOver could not reach the tabs of the native bar at all. `isNativeAccessibilityEnabled = true` exposes
- * them. Upstream also gave an icon-only item (`showLabel = false`) no accessible name. Here both bars name
- * such an item with `contentDescription ?: title`. When the label is visible, its title is read.
+ * them. Compose then treats what the `UIKitView` covers as hidden, so the view is only as tall as the bar, and
+ * the empty margins around it are Compose padding. Upstream also gave an icon-only item (`showLabel = false`)
+ * no accessible name. Here both bars name such an item with `contentDescription ?: title`. When the label is
+ * visible, its title is read.
  *
  * The bar is **full-width and static** (no FAB). iOS-26+ renders the native glass `UITabBar`; older iOS
  * falls back to [ComposeNavigationBar].
@@ -79,14 +83,7 @@ fun AdaptiveNavigationBar(
     windowInsets: WindowInsets = NavigationBarDefaults.windowInsets,
     colors: AdaptiveNavigationBarColors
 ) {
-    val isiOS26OrAbove =
-        NSProcessInfo.processInfo
-            .operatingSystemVersion
-            .useContents {
-                majorVersion >= 26
-            }
-
-    if (isiOS26OrAbove) {
+    if (isNativeTabBarAvailable()) {
         IosNavBarVersion26(
             items = items,
             selectedIndex = selectedIndex,
@@ -103,6 +100,24 @@ fun AdaptiveNavigationBar(
         )
     }
 }
+
+/** iOS 26 and later draw the native glass `UITabBar`. Older iOS draws [ComposeNavigationBar]. */
+@OptIn(ExperimentalForeignApi::class)
+internal fun isNativeTabBarAvailable(): Boolean =
+    NSProcessInfo.processInfo
+        .operatingSystemVersion
+        .useContents {
+            majorVersion >= 26
+        }
+
+/** Height of the native bar, which is also the area Compose treats as covered. */
+private val NativeBarHeight = 68.dp
+
+/** Empty space above and below the native bar. */
+private val NativeBarMargin = 20.dp
+
+/** From the bottom of the screen to the top of the native bar. Content has to end above it. */
+internal val NativeBarMinReservedHeight = NativeBarHeight + NativeBarMargin
 
 /** Tracks the last-applied colors on a single native bar instance so the `update` block re-applies the
  *  appearance only on a real theme swap (light↔dark) rather than on every recomposition (e.g. tab
@@ -126,7 +141,7 @@ private fun IosNavBarVersion26(
     // item set can't otherwise reach it. Theme changes leave `items` unchanged, so they fall through to the
     // animated `update` block below instead of recreating.
     key(items) {
-        val metrics = remember { computeMetrics() }
+        val barFrame = remember { nativeBarFrame() }
 
         // Per-instance mutable state, **remembered** so BOTH the factory and the update block close over the
         // same object.
@@ -140,7 +155,11 @@ private fun IosNavBarVersion26(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(metrics.rootHeightPx.dp),
+                    // Swallows touches in the margins, so a tap that just misses the bar does not reach the
+                    // content behind it. It adds no semantics, so it hides nothing from VoiceOver.
+                    .pointerInput(Unit) {}
+                    .padding(vertical = NativeBarMargin)
+                    .height(NativeBarHeight),
             properties =
                 UIKitInteropProperties(
                     // Off by default, and then Compose hides every native tab from VoiceOver.
@@ -154,11 +173,11 @@ private fun IosNavBarVersion26(
                         backgroundColor = UIColor.clearColor
                         clipsToBounds = false
                         layer.masksToBounds = false
-                        setFrame(CGRectMake(0.0, 0.0, metrics.screenWidth, metrics.rootHeightPx))
+                        setFrame(barFrame)
                     }
 
                 val tabBar = buildTabBar(items, colors, selectedIndex) { latestOnItemSelected(it) }
-                tabBar.setFrame(tabBarFrame(metrics))
+                tabBar.setFrame(barFrame)
                 rootView.addSubview(tabBar)
 
                 barState.lastColors = colors
@@ -185,37 +204,14 @@ private fun IosNavBarVersion26(
     }
 }
 
-/** Resolved geometry for the native full-width bar. All `Double`s are points. */
-private class IosBarMetrics(
-    val screenWidth: Double,
-    val rootHeightPx: Double,
-    val tabBarHeight: Double,
-    val tabBarY: Double
-)
-
+/** The bar's single full-width frame, in points. */
 @OptIn(ExperimentalForeignApi::class)
-private fun computeMetrics(): IosBarMetrics {
-    val screenWidth = UIScreen.mainScreen.bounds.useContents { size.width }
-    val tabBarHeight = 68.0
-    val bottomPadding = 20.0
-    val rootHeightPx = tabBarHeight + (bottomPadding * 2)
-    val tabBarY = rootHeightPx - bottomPadding - tabBarHeight
-    return IosBarMetrics(
-        screenWidth = screenWidth,
-        rootHeightPx = rootHeightPx,
-        tabBarHeight = tabBarHeight,
-        tabBarY = tabBarY
-    )
-}
-
-/** The bar's single full-width frame. */
-@OptIn(ExperimentalForeignApi::class)
-private fun tabBarFrame(metrics: IosBarMetrics) =
+private fun nativeBarFrame() =
     CGRectMake(
         x = 0.0,
-        y = metrics.tabBarY,
-        width = metrics.screenWidth,
-        height = metrics.tabBarHeight
+        y = 0.0,
+        width = UIScreen.mainScreen.bounds.useContents { size.width },
+        height = NativeBarHeight.value.toDouble()
     )
 
 @OptIn(ExperimentalForeignApi::class)
