@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkDivider
 import dev.jdgarita.frnk.ui.atoms.FrnkDividerState
@@ -27,7 +29,8 @@ import dev.jdgarita.frnk.ui.theme.spacingXs
  * Shared section-card chrome: an optional uppercase [title] over a `shapeCard`/`colorSurface` card
  * that stacks [rows] separated by [FrnkDivider]s (`animateContentSize()` so a row appearing/
  * disappearing settles smoothly), with an optional [footnote] caption below. Each row is rendered by
- * the [row] slot, which receives the item's `index` (for per-row callbacks) and the item itself.
+ * the [row] slot, which receives the item's `index` (for per-row callbacks) and the item itself. The
+ * title is a heading for screen readers.
  *
  * This is the single source of the titled-card layout shared by the public [FrnkListSection] organism
  * (homogeneous [FrnkListRow][dev.jdgarita.frnk.ui.molecules.FrnkListRow] rows, same `:ui-components`
@@ -61,7 +64,8 @@ fun <T> FrnkSectionCard(
                         text = it.uppercase(),
                         style = labelMedium,
                         color = colorOnSurfaceVariant
-                    )
+                    ),
+                modifier = Modifier.semantics { heading() }
             )
         }
         Column(
