@@ -85,9 +85,18 @@ old entry instead of stacking a new one on top.
 - **The native iOS bar turns on `isNativeAccessibilityEnabled`.** Compose hides a `UIKitView` from VoiceOver by
   default, so the tabs were unreachable, not only unnamed. Compose advises against the flag for simple views,
   but a `UITabBar` already gives each tab a name, a role and its state, and a Compose copy could drift from it.
-  The cost: Compose treats whatever the view fully covers as off screen. From reading the Compose source,
-  VoiceOver can still move to a covered row in a scrolling list, as it does to a row below the screen. Content
-  that does not scroll has to stay above `LocalFrnkBottomBarInset`. (2026-12-11)
+  The cost: Compose removes what the view covers from the accessibility tree. A row whose text is completely
+  covered loses its name, even if part of the row shows. This was seen in the accessibility tree on the
+  simulator, without VoiceOver. From reading the Compose source, VoiceOver can still focus such a row in a scrolling list, but it does not scroll the row
+  clear as it does for one below the screen, because the row is already inside the safe area. Content that
+  does not scroll is, from the same source, not focusable at all while it is completely covered. The flag stays on because the
+  alternative is worse: without it no tab can be reached on any screen, while a covered row gets its name back
+  after a scroll. (2026-12-11)
+- **The native iOS bar's view is only as tall as the bar.** It was 108 pt: the 68 pt bar and two transparent
+  20 pt margins, and the margins hid content too. They are now Compose padding, which hides nothing, so the bar
+  covers 68 pt. The padding still swallows touches, so a tap that just misses the bar does not open the row
+  behind it. `reservedHeight` is at least 88 dp there, the top of the bar, because 80 dp plus the system inset
+  is too little on a device without a home indicator. (2026-12-11)
 
 ### Back, routes and app root
 

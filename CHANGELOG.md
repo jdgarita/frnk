@@ -38,6 +38,10 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   the same switch with no tap target, haptic or semantics, for a row that handles the toggle itself.
   Existing calls compile unchanged. A standalone `FrnkSwitch` still needs a name from its caller, for
   example `Modifier.semantics { contentDescription = … }`.
+- **The space reserved for the tab bar is at least 88 dp on iOS 26 and later** (`:ui-bottom-nav`).
+  `FrnkNavBarDefaults.reservedHeight` and `LocalFrnkBottomBarInset` now always clear the native bar.
+  **What hosts see:** on an iPhone without a home indicator, such as the iPhone SE, they grow by 8 dp, from 80
+  to 88, so scrolled content ends 8 dp higher. Other devices, older iOS and Android keep their values.
 
 ### Added
 
@@ -50,16 +54,20 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ### Fixed
 
-- **Tabs, Settings toggles and segments are readable by TalkBack and VoiceOver.** There is no visual
-  change and no host code to write.
+- **Tabs, Settings toggles and segments are readable by TalkBack and VoiceOver.** They look the same.
+  Settings toggles and segments need no host code. The tab bar needs a check on iOS 26 and later, below.
   - **Tab bar** (`:ui-bottom-nav`): on iOS 26 and later, VoiceOver could not reach the tabs at all. Each one is
-    now a button named by its label that reports whether it is selected. Before iOS 26, the selected tab had
+    now a control named by its label that reports whether it is selected. Before iOS 26, the selected tab had
     lost its name and has it back. On Android, each item is now a tab that reports whether it is selected. It
     was a plain button.
     TalkBack does not offer to activate a tab that is already selected, so use back to return to its root.
     A normal re-tap still works.
-    **What hosts must check on iOS 26 and later:** content fully behind the bar's area (108 pt high, full
-    width) is treated as off screen. Reserve `LocalFrnkBottomBarInset` so your last item scrolls clear of it.
+    **What hosts must check on iOS 26 and later:** VoiceOver does not get what is behind the bar's area, which
+    is 68 pt high, the full width of the screen, and 20 pt above its bottom edge. A line of text completely
+    behind it is missing from its row's spoken name until you scroll the line into view. If that is all the
+    row's text, the row has no name, even while part of the row shows. Content that does not scroll and is
+    completely behind it cannot be reached. `FrnkScreenScaffold` reserves the space. On your own screens, add
+    `LocalFrnkBottomBarInset` to the bottom padding.
     A UI test that looks up a tab's name may now find the tab as well as a title with the same text.
   - **Settings toggle row** (`:ui-scaffolds`): the row is one switch named by its title and subtitle. The
     switch had no name.

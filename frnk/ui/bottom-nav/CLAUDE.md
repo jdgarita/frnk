@@ -23,8 +23,10 @@ on `:ui-scaffolds` (tokens, theme, `FrnkScreen`, `FrnkNavDisplay`).
   is on a `Row` inside the toolbar, not on the toolbar (see `docs/DECISIONS.md`).
 - **iOS 26+:** the `UIKitView` sets `isNativeAccessibilityEnabled = true`. Without it Compose hides the whole
   `UITabBar` from VoiceOver. `accessibilityLabel` is set on each `UITabBarItem`, and `UITabBar` reports
-  selection itself. Compose treats content fully behind the bar's area as off screen, so content needs
-  `LocalFrnkBottomBarInset` (see `docs/DECISIONS.md`).
+  selection itself. The cost: the view hides what is behind it from VoiceOver. A row whose text is completely
+  covered has no name until it is scrolled clear, and fixed content that is completely covered cannot be
+  reached. So the `UIKitView` is only as tall as the bar (68 pt), its 20 pt margins are Compose padding, and
+  `reservedHeight` is at least 88 dp. Keep all three when you change the bar (see `docs/DECISIONS.md`).
 - **Older iOS:** the name is on the `NavigationBarItem`, not on its icon.
 
 The bar renders a **fixed three-tab** shape — `Home · <custom> · Settings` — where **Home and Settings are
@@ -176,9 +178,22 @@ per-tab back stacks (all in `FrnkNestedNavViewModel`) + bar-inset. The reference
 
 ## Tests
 
-- `commonTest`: `FrnkNestedNavViewModelTest`.
+- `commonTest`: `FrnkNestedNavViewModelTest`, and `ReservedBarHeightTest` for the height behind `reservedHeight`.
 - `androidHostTest`: `FrnkBottomFloatingBarSemanticsTest`, a Robolectric Compose test of what TalkBack gets
-  from the Android bar. The iOS bars have no automated test; check them on a device or simulator.
+  from the Android bar.
+
+**The iOS bars have no automated test.** After a change to the iOS 26+ bar, check it by hand:
+
+1. Run `make xcframework`, then run `iosDemoApp` from Xcode on an iOS 26+ simulator with a home indicator, and
+   again on an iPhone SE.
+2. Open Xcode > Open Developer Tool > Accessibility Inspector and choose the simulator as the target.
+3. Inspect the bar. Each of the three tabs has its label, and only the current one is selected. Tap each tab.
+4. Open Settings and scroll slowly. A row whose text shows above or below the bar has its name. A row whose
+   text is completely behind the bar has none. That is the known cost, and no row clear of the bar may lose
+   its name.
+5. Scroll Home, Components and Settings to the end. The last item is above the bar and has its name.
+6. Hold a tab and drag across the bar, in light and dark. The glass, its shadow and the moving selection are
+   not clipped.
 
 The module applies `frnk.kmp.library.composehosttest`.
 
