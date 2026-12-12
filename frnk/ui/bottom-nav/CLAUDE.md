@@ -70,10 +70,10 @@ vendored fallback) in `iosMain` — but it's all in this one module's `build.gra
 quarantine holds. `:ui-app` `api`-depends on this module, so **Material3 reaches every consumer of the nav
 layer** — a deliberate, host-approved trade.
 
-> **Why `1.10.0-alpha05`?** Compose Multiplatform 1.11.1 resolves `compose.material3` to **1.9.0**, which
+> **Why `1.10.0-alpha05`?** The `compose.material3` version that Compose Multiplatform resolves on its own
 > ships only `FloatingToolbarTokens` — the `HorizontalFloatingToolbar` composable (`@ExperimentalMaterial3ExpressiveApi`)
-> first appears in `1.10.0-alpha05`. The catalog pins it as `compose-material3-expressive`; bump it (and drop
-> the override) once CMP's bundled material3 catches up.
+> first appears in `1.10.0-alpha05`. The catalog pins it as `compose-material3-expressive`, and the comment there
+> (`gradle/libs.versions.toml`) says when to bump it. Drop the override once CMP's bundled material3 catches up.
 
 adaptive-nav-bar is pure Kotlin/Compose (no extra native cinterop / SPM package), so the XCFramework still
 links under the consumer's existing `-undefined dynamic_lookup`.

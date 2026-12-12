@@ -4,8 +4,8 @@ RevenueCat implementation of `:monetization-api`. Installed at runtime by passin
 
 ## Contents
 
-- `RevenueCatEntitlementProvider.kt` — **`EntitlementProvider`** backed by the RevenueCat KMP SDK
-  (BACKLOG P3-2/P3-3). Reactive `isPro` (a `PurchasesDelegate` pushes background customer-info updates;
+- `RevenueCatEntitlementProvider.kt` — **`EntitlementProvider`** backed by the RevenueCat KMP SDK.
+  Reactive `isPro` (a `PurchasesDelegate` pushes background customer-info updates;
   `refresh()` reads `awaitCustomerInfoResult()`); `offerings()` maps `Offerings.current` packages →
   `ProProduct` (`PackageType`→`ProPlan`, `Price.formatted`/`pricePerMonth`, the raw `Price.amountMicros` +
   `currencyCode` as `ProPrice`, trial via `introductoryDiscount`,

@@ -7,9 +7,7 @@ nav-effect handlers) can use it without depending on the UI modules. The Compose
 arrives transitively, through the Navigation3 runtime. The Compose nav engine (`FrnkNavDisplay`, tabbed back stacks, animations) lives one
 layer up in `:ui-scaffolds`.
 
-Extracted from the old `:shared-ui-api` at restructure Stage 6. The `dev.jdgarita.frnk:shared-ui-api`
-facade that re-exported this module was deleted at Stage 9. Kotlin package is
-unchanged (`dev.jdgarita.frnk.ui.nav`).
+Kotlin package: `dev.jdgarita.frnk.ui.nav`.
 
 ## Contents
 
@@ -18,7 +16,7 @@ unchanged (`dev.jdgarita.frnk.ui.nav`).
 - `ui/nav/NavBackStackExt.kt` — back-stack helpers: `NavBackStack<NavKey>.navigateTo(screen, popScreen?, singleTop = true)`, `.back()`, `.clearAndNavigateTo(screen)`. In nav3 the back stack is a `MutableList<NavKey>`, so "navigating" is mutating it; these name the common mutations and are plain functions, not composables, so MVI effect handlers can call them. `navigateTo` is **single-top by default** (the nav2 `launchSingleTop` equivalent): a push equal to the current top entry is skipped, so a doubly-fired nav effect can't stack a duplicate destination — distinct instances of the same route type still push; pass `singleTop = false` to force a duplicate.
 - `ui/nav/FrnkFullScreenRoute.kt` — `interface FrnkFullScreenRoute : NavKey`, a pure marker mix-in. A route implementing it (e.g. `data object Onboarding : MyAppRoute, FrnkFullScreenRoute`) is intended to render full-screen, with no bottom bar. `FrnkRootRoute.Onboarding` / `FrnkRootRoute.Paywall` carry it. Declares "no bottom bar" **on the route** instead of a separate host predicate that can drift. (`FrnkNestedNavScaffold` does not yet auto-hide the bar off this marker — the intent is recorded on the route for when it does.)
 - `ui/nav/FrnkPendingRouteRequest.kt` — cross-process deep-link signal (`StateFlow<NavKey?>` + `request`/`consume`). State-based so a signal set before the observer attaches still delivers. Generic over `NavKey`; register as a DI singleton.
-- `ui/nav/RootNavConfig.kt` — `frnkRootNavConfig(hostRoutes: SerializersModule = …)`: the `SavedStateConfiguration` for the **root** back stack, registering `FrnkRootRoute`'s polymorphic serializers (`Onboarding`/`Tab`/`Paywall`/`Custom`) and `include`-ing the host's own root routes. Passed to the root `NavDisplay` in `:ui-app`'s `FrnkApp`. **Symmetric with `frnkNestedNavConfig`** (same `hostRoutes` extension point) since Tier 3.3 — the root stack is host-extensible too, and `FrnkRootRoute.Custom` is now registered (the old `val` form dropped it).
+- `ui/nav/RootNavConfig.kt` — `frnkRootNavConfig(hostRoutes: SerializersModule = …)`: the `SavedStateConfiguration` for the **root** back stack, registering `FrnkRootRoute`'s polymorphic serializers (`Onboarding`/`Tab`/`Paywall`/`Custom`) and `include`-ing the host's own root routes. Passed to the root `NavDisplay` in `:ui-app`'s `FrnkApp`. **Symmetric with `frnkNestedNavConfig`** (same `hostRoutes` extension point): the root stack is host-extensible too.
 - `ui/nav/NestedNavConfig.kt` — `frnkNestedNavConfig(hostRoutes: SerializersModule = …)`: the `SavedStateConfiguration` for a **nested/tab** back stack, registering `FrnkTabRoute.Home`/`Custom`/`Settings` and `include`-ing the host's own route module. (Replaces the old single `frnkNavConfiguration(...)`, which is gone — the config split in two when navigation went two-level.)
 
 ## Conventions

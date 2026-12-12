@@ -22,7 +22,7 @@ import org.koin.core.context.startKoin
  * path + (when a key is set) `revenueCatModule`/`revenueCatIdentityModule`; `iosDemoApp` calls
  * `bootstrapDemoKoinWithSdks` for the RevenueCat Test Store path.
  *
- * Demonstrates Tier 2.2's fail-fast validation: [checkFrnkModules] runs on the fully-assembled graph
+ * Demonstrates the fail-fast validation: [checkFrnkModules] runs on the fully-assembled graph
  * (overrides included, since [extraConfig] runs inside the `startKoin` block) before returning, so a
  * missing required module surfaces as one explained crash here rather than a deep `NoDefinitionFound`.
  */

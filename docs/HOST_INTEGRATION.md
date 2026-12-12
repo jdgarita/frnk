@@ -430,7 +430,7 @@ add `Configuration/Secrets.xcconfig` to `.gitignore`. The demo is the worked exa
 layout: `demo/android-app/build.gradle.kts` + `DemoApplication.kt` (Android) and
 `demo/ios-app/Configuration/*` + `Info.plist` + `demo/shared`'s `DemoSdks.kt` (iOS).
 
-### 4.1 Optional: the `frnkModules { }` builder + `validate = true` (Tier 2.2)
+### 4.1 Optional: the `frnkModules { }` builder + `validate = true`
 
 The explicit list above stays the canonical path. Two **additive** opt-ins (both in `:ui-app`) remove the
 two footguns it leaves to host discipline:
@@ -574,9 +574,10 @@ Build it with the generated task `assemble<Name>{Debug,Release}XCFramework` — 
 
 ### Xcode build phases
 
-Two **Run Script** phases wire the framework + symbolication into the Xcode build (the demo's
-`iosDemoApp.xcodeproj` is the working reference). Add both with **"Based on dependency analysis"
-unchecked** so they run every build.
+Two **Run Script** phases wire the framework + symbolication into the Xcode build. Add both with
+**"Based on dependency analysis" unchecked** so they run every build. The demo's `iosDemoApp.xcodeproj`
+is the working reference for the first phase only. It has no dSYM upload phase, so add that one from
+this guide.
 
 **1. Build the XCFramework** — place this *above* "Compile Sources" so the framework exists before the
 app compiles:
@@ -584,12 +585,16 @@ app compiles:
 ```sh
 set -e
 cd "$SRCROOT/../.."   # adjust to your repo root
-if [ "$CONFIGURATION" = "Release" ]; then
-  ./gradlew :your-shared:assembleYourAppKitReleaseXCFramework
-else
-  ./gradlew :your-shared:assembleYourAppKitDebugXCFramework
-fi
+TASK=:your-shared:assembleYourAppKitDebugXCFramework
+if [ "$CONFIGURATION" = "Release" ]; then TASK=:your-shared:assembleYourAppKitReleaseXCFramework; fi
+env -u ACTION -u ARCHS -u BUILT_PRODUCTS_DIR -u CONFIGURATION -u DWARF_DSYM_FOLDER_PATH \
+    -u ENABLE_USER_SCRIPT_SANDBOXING -u EXPANDED_CODE_SIGN_IDENTITY -u FRAMEWORKS_FOLDER_PATH \
+    -u KOTLIN_FRAMEWORK_BUILD_TYPE -u PROJECT_FILE_PATH -u SDK_NAME -u TARGET_BUILD_DIR \
+    ./gradlew "$TASK"
 ```
+
+`env -u` hides Xcode's variables from Gradle, because with them the Kotlin plugin switches to its own
+embed-and-sign integration and tries to link the Swift packages itself.
 
 **2. Upload dSYMs to Sentry** — the last phase; uploads the app dSYM (which, because the framework
 is static, already carries frnk's Kotlin frames) so crashes symbolicate. See
@@ -614,7 +619,7 @@ The toolkit never calls `Purchases.configure(...)`; the consumer app must:
 Until configured, `EntitlementManager` degrades to a safe no-op (`isPro == false`) — every SDK
 call is `runCatching`-wrapped.
 
-### Gating features with `FeatureGate` (Tier 3.1)
+### Gating features with `FeatureGate`
 
 `Feature` is an **open marker interface** (`interface Feature { val id: String }`), so gates are
 type-safe and host-extensible — there's no public `Feature("…")` constructor to fat-finger. The toolkit

@@ -20,6 +20,7 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 - **The docs are consolidated.** `docs/ARCHITECTURE.md` is the only architecture document,
   `docs/CONVENTIONS.md` holds the coding rules (it was at the repo root), and the new
   `docs/DECISIONS.md` records why things are the way they are.
+- **Build and test CI is restored** in `.github/workflows/ci.yml`.
 
 ### Fixed
 
@@ -27,6 +28,19 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`
   for either demo or a missing `Secrets.xcconfig`. The two checks for retired Firebase files are gone,
   and the Android SDK line prints the value of `ANDROID_HOME`.
+- **`validateFrnkBootstrap()` names both scaffolds that need monetization** (`:ui-app`). The message
+  for a missing monetization stack said only the Settings scaffold needs it; it now says the Home
+  and Settings scaffolds do.
+- **The Settings top bar a host supplies now shows** (`:ui-scaffolds`). `SettingsViewModel` ignored the
+  `topBar` sent through `SettingsIntent.ConfigChanged` and always showed "Frnk"; it now adopts the whole
+  bar (title, navigation icon and actions). `defaultSettingsState(title = …)`, which had no effect, sets
+  the title. **What hosts see:** a host that sends `defaultSettingsState(...)` without a title now sees
+  its `stringAppName`, which is "frnk" unless overridden. A host that sends nothing still sees "Frnk".
+  A host that already sends a navigation icon or actions now sees them. Taps on them do nothing unless it
+  passes `onNavigationClick` / `onActionClick` to `FrnkSettingsScreen`.
+  A hand-built `SettingsScreenState.topBar` now shows too, including a placeholder title.
+  `SettingsModelState` gains a last `topBar` parameter, and its default `title` is now "Frnk". Swift code
+  that constructs `SettingsModelState` directly must pass the new `topBar` argument.
 
 ## [0.14.1] - 2026-11-20
 

@@ -1,6 +1,6 @@
 # shared-monetization-ui
 
-Monetization **UI** for the toolkit (BACKLOG P3-3): the basic paywall, its toolkit-owned navigation entry,
+Monetization **UI** for the toolkit: the basic paywall, its toolkit-owned navigation entry,
 and the Settings monetization wiring. It lives in its own module so the design system (`:ui-theme`/`:ui-components`/`:ui-scaffolds`)
 stays monetization-agnostic — this is the one place that depends on **both** the design system and the
 monetization domain (`:monetization-api`).
@@ -48,7 +48,7 @@ monetization domain (`:monetization-api`).
   `koinEntryProvider()`). **The toolkit owns the paywall destination; the host owns the `NavBackStack`.** A host
   with its own paywall route just calls `FrnkPaywallDestination(...)` inside its own `navigation<MyRoute.Paywall>`
   block. (No `kotlin-serialization` plugin needed here anymore — that was for the old nav2 `frnkComposable<T>`.)
-- `NoSubscriptionFoundDialog.kt` — the empty-restore dialog (plan A3, from Faint): a neutral `FrnkDialog` with the `iconReceipt` glyph, copy from the `stringNoSubscriptionFound*` tokens (EN + ES), the body naming the one store the build ships through and the product (`{product}` placeholder, "<appName> <proName>" by default). `onShown` fires once per presentation for host analytics; the dialog records nothing itself. Not yet raised by `rememberFrnkSettingsHandler` / the paywall (they keep their `onMessage` "Nothing to restore" copy) — see `docs/plans/a4-settings-proposal.md`.
+- `NoSubscriptionFoundDialog.kt` — the empty-restore dialog (from Faint): a neutral `FrnkDialog` with the `iconReceipt` glyph, copy from the `stringNoSubscriptionFound*` tokens (EN + ES), the body naming the one store the build ships through and the product (`{product}` placeholder, "<appName> <proName>" by default). `onShown` fires once per presentation for host analytics; the dialog records nothing itself. Not yet raised by `rememberFrnkSettingsHandler` / the paywall (they keep their `onMessage` "Nothing to restore" copy) — see `docs/plans/a4-settings-proposal.md`.
 - `FrnkAppStore.kt` — `FrnkAppStore { AppStore, GooglePlay }` + `expect val frnkAppStore` (GooglePlay on Android, AppStore on iOS): a per-target constant for store-specific copy.
 - `FrnkSettingsHandler.kt` — `rememberFrnkSettingsHandler(backStack, entitlements, analytics, onMessage,
   fallback)` returns a `(SettingsEffect) -> Unit` that wires the monetization Settings rows for free:
@@ -68,13 +68,17 @@ monetization domain (`:monetization-api`).
 
 ## Entry points (host pattern)
 
-Two always-on paywall entry points the demo wires (and real hosts copy):
+Two paywall entry points for a host to wire:
 1. **Home top bar** — a top-right `FrnkTopAppBarAction` (crown / `iconUpgrade`), hidden once `isPro`,
    `onActionClick` → `gate.requestUpgrade(...)` / navigate `FrnkRootRoute.Paywall`.
 2. **Settings** — the default catalog's Subscription rows (Free: Upgrade + Restore; Pro: "Pro Member"
    badge + Manage Subscription), routed through `rememberFrnkSettingsHandler`.
-   God mode lives in the Settings hidden Developer section (reveal: tap the version footer 7×, or the host
-   `showDeveloperSection` flag).
+   A host can also put a god-mode toggle in the hidden Developer section by supplying a `developerSection`
+   (reveal: tap the version footer 7×, or set `showDeveloperSection`).
+
+The demo wires only Home: the top-bar crown, an "Open Paywall" button, a "Restore" button and a god mode
+button. Its `SettingsScreen` does not use `rememberFrnkSettingsHandler`, ignores the Subscription row actions
+and supplies no `developerSection`.
 
 ## Rules
 

@@ -1,11 +1,11 @@
 # :data-prefs-api
 
-Pure-interface key-value persistence (split out of `shared-database-api` at restructure Stage 4). Kotlin package stays `dev.jdgarita.frnk.database` (D8: the restructure renames modules, not packages).
+Pure-interface key-value persistence. The Kotlin package is `dev.jdgarita.frnk.database`, the same as `:data-db-api`'s. It does not follow the module name.
 
 ## Contents
 
 - `KeyValueStore.kt` — interface for simple key/value storage (impl uses `russhwolf/multiplatform-settings`, bound by `prefsModule` in `:data-prefs-impl`).
-- `Preference.kt` — typed convenience layer over `KeyValueStore` (BACKLOG P4-3; coverage completed in Tier 3.4). `Preference<T> : ReadWriteProperty` plus `KeyValueStore.stringPreference/nullableStringPreference/booleanPreference/intPreference/longPreference/doublePreference/enumPreference(...)` factories, so hosts get typed accessors with defaults and `var x by pref` delegation instead of stringly keys. Pure stdlib; Int/Long/Double/Enum encode losslessly over the String primitive (corrupt/unknown values fall back to the default; enum decode never throws). `nullableStringPreference` models `null` as key absence (the store can't tell stored-`null` from absent) — writing `null` clears the key. Dogfooded by `DefaultEntitlementManager`'s god-mode persistence (`:monetization-api`, which `api()`-depends on this module).
+- `Preference.kt` — typed convenience layer over `KeyValueStore`. `Preference<T> : ReadWriteProperty` plus `KeyValueStore.stringPreference/nullableStringPreference/booleanPreference/intPreference/longPreference/doublePreference/enumPreference(...)` factories, so hosts get typed accessors with defaults and `var x by pref` delegation instead of stringly keys. Pure stdlib; Int/Long/Double/Enum encode losslessly over the String primitive (corrupt/unknown values fall back to the default; enum decode never throws). `nullableStringPreference` models `null` as key absence (the store can't tell stored-`null` from absent) — writing `null` clears the key. Dogfooded by `DefaultEntitlementManager`'s god-mode persistence (`:monetization-api`, which `api()`-depends on this module).
 
 ## Rules
 

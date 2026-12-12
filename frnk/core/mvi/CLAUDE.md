@@ -5,10 +5,7 @@ wrapper. **No composables here**, and the module does not apply the Compose comp
 binding (`FrnkScreen`) lives in `:ui-scaffolds`, so a feature ViewModel does not depend on the UI modules. The
 Compose runtime artifact still arrives transitively, through the lifecycle library.
 
-Extracted from the old `:shared-ui-api` at restructure Stage 6 (split into `:core-mvi` + `:core-nav` +
-`:haptics`). The `dev.jdgarita.frnk:shared-ui-api` facade that `api()`-re-exported all three
-(`frnk/core/ui-api-facade`) was deleted at Stage 9. Kotlin packages are
-unchanged (`dev.jdgarita.frnk.ui.mvi`, `dev.jdgarita.frnk.ui`).
+Kotlin packages: `dev.jdgarita.frnk.ui.mvi` and `dev.jdgarita.frnk.ui`.
 
 ## Contents
 

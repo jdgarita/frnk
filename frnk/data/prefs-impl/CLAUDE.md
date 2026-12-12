@@ -1,10 +1,10 @@
 # :data-prefs-impl
 
-Concrete key-value persistence for `:data-prefs-api` over `russhwolf/multiplatform-settings` (split out of `shared-database-impl` at restructure Stage 4). Kotlin package stays `dev.jdgarita.frnk.database.impl` (D8).
+Concrete key-value persistence for `:data-prefs-api` over `russhwolf/multiplatform-settings`. The Kotlin package is `dev.jdgarita.frnk.database.impl`. It does not follow the module name.
 
 ## Contents
 
-- `PrefsModule.kt` — exports `val prefsModule = module { single<KeyValueStore> { defaultKeyValueStore() } }`. Split out of the old combined `databaseModule`; hosts install it alongside (or without) `:data-db-impl`'s driver wiring.
+- `PrefsModule.kt` — exports `val prefsModule = module { single<KeyValueStore> { defaultKeyValueStore() } }`. Hosts install it alongside (or without) `:data-db-impl`'s driver wiring.
 - `SettingsKeyValueStore.kt` — `KeyValueStore` over `multiplatform-settings` (internal).
 - `PrefsDefaults.kt` (`commonMain`) + `PrefsDefaults.android.kt` / `PrefsDefaults.ios.kt` — `expect/actual` platform defaults: `SharedPreferencesSettings` over the `"frnk_toolkit"` prefs file (reads the Android `Context` from `:core-di`'s `DatabaseContext`) / `NSUserDefaultsSettings` over `standardUserDefaults`.
 

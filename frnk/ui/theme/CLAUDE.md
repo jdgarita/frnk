@@ -1,13 +1,10 @@
 # ui-theme
 
 The toolkit's Compose Multiplatform **design-system foundation** — design tokens + the theme engine.
-Extracted from `:shared-ui-atoms` at restructure **Stage 7a** as the bottom of the `ui` column
+The bottom of the `ui` column
 (`haptics ← ui-theme ← ui-components ← ui-scaffolds ← ui-bottom-nav ← ui-app`). Headless and
-unopinionated — **not** Material3. Kotlin package is unchanged (`dev.jdgarita.frnk.ui.theme` /
-`dev.jdgarita.frnk.ui.tokens`).
-
-The `:shared-ui-atoms` facade that used to re-export it was deleted at Stage 9; consumers depend on
-`:ui-theme` directly.
+unopinionated — **not** Material3. Kotlin packages: `dev.jdgarita.frnk.ui.theme` and
+`dev.jdgarita.frnk.ui.tokens`.
 
 ## Contents
 

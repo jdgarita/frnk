@@ -83,7 +83,7 @@ fun HomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
                             // Entry point #1 mirror: open the toolkit paywall (also reachable from the
-                            // top-right crown action and from Settings).
+                            // top-right crown action).
                             FrnkButton(
                                 state = FrnkButtonState.Content(text = "Open Paywall"),
                                 onClick = { homeViewModel.send(DemoHomeIntent.RequestUpgrade) }
@@ -97,8 +97,9 @@ fun HomeScreen(
                                 onClick = { homeViewModel.send(DemoHomeIntent.RestorePurchases) }
                             )
                         }
-                        // God mode: a frnk-level Pro override (independent of RevenueCat), normally reached
-                        // via Settings → tap version 7× → Developer. Surfaced here too for demo discoverability.
+                        // God mode: a frnk-level Pro override (independent of RevenueCat). The toolkit can
+                        // reveal a Settings developer section after 7 taps on the version, when the host
+                        // supplies a developerSection. This demo does not, so it uses this button.
                         FrnkButton(
                             state =
                                 FrnkButtonState.Content(

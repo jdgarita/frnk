@@ -22,7 +22,7 @@ app via SPM under `dynamic_lookup`, and RevenueCat, which is bundled inside Demo
   installed by `DemoSdksKt.bootstrapDemoKoinWithSdks()` from the keys in
   `Configuration/Secrets.xcconfig` (below). **The DSN and API key are required** — the demo is a real
   host, there is no logging fake, and a blank value fails at bootstrap with a message naming it.
-- **RevenueCat** (BACKLOG P3-3, `iosMain` only) — the paywall runs against the RevenueCat **Test
+- **RevenueCat** (`iosMain` only) — the paywall runs against the RevenueCat **Test
   Store** (real `RevenueCatEntitlementProvider` + `revenueCatIdentityModule`, parity with
   `demo-android`), through the same `bootstrapDemoKoinWithSdks(...)` call.
 
@@ -95,5 +95,5 @@ up a fresh framework — no manual gradle invocation needed.
 - Theming via a `FrnkThemeConfig` demo palette (applied through `:ui-app`'s `FrnkApp`/`FrnkTheme`) —
   the same palette Android uses, defined once in `:demo-shared` commonMain.
 - `FeatureGate` exercised against the **real** RevenueCat Test Store provider (offerings,
-  sandbox purchase, restore) — plus the frnk-owned **god mode** override (Settings → tap the
-  version 7× → Developer), which forces Pro independent of RevenueCat.
+  sandbox purchase, restore) — plus the frnk-owned **god mode** override (the
+  **God mode** button on the Home tab), which forces Pro independent of RevenueCat.
