@@ -1,10 +1,23 @@
 package dev.jdgarita.frnk.ui.atoms
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import dev.jdgarita.frnk.ui.haptics.HapticType
+import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -23,6 +36,61 @@ class FrnkSegmentedControlTest : RobolectricComposeTest() {
                 )
             }
             options.forEach { onNodeWithText(it).assertIsDisplayed() }
+        }
+
+    @Test
+    fun onlyTheSelectedOption_isReportedAsSelected() =
+        runComposeUiTest {
+            setFrnkContent {
+                FrnkSegmentedControl(
+                    state = FrnkSegmentedControlState.Content(options = options, selectedIndex = 1),
+                    onOptionSelected = {}
+                )
+            }
+
+            onNodeWithText("System").assertIsNotSelected()
+            onNodeWithText("Light").assertIsSelected()
+            onNodeWithText("Dark").assertIsNotSelected()
+            options.forEach {
+                onNodeWithText(it).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            }
+        }
+
+    /** A screen reader counts "1 of 3" from the direct children of the group node. */
+    @Test
+    fun segments_areTheChildrenOfOneSelectableGroup() =
+        runComposeUiTest {
+            setFrnkContent {
+                FrnkSegmentedControl(
+                    state = FrnkSegmentedControlState.Content(options = options, selectedIndex = 0),
+                    onOptionSelected = {}
+                )
+            }
+
+            onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+                .onChildren()
+                .assertCountEquals(options.size)
+                .also { segments -> options.indices.forEach { segments[it].assert(isSelectable()) } }
+        }
+
+    @Test
+    fun haptic_firesOnlyWhenTheSelectionChanges() =
+        runComposeUiTest {
+            val haptics = RecordingHaptics()
+            setFrnkContent {
+                CompositionLocalProvider(LocalFrnkHaptics provides haptics) {
+                    FrnkSegmentedControl(
+                        state = FrnkSegmentedControlState.Content(options = options, selectedIndex = 1),
+                        onOptionSelected = {}
+                    )
+                }
+            }
+
+            onNodeWithText("Light").performClick()
+            runOnIdle { assertEquals(emptyList(), haptics.performed) }
+
+            onNodeWithText("Dark").performClick()
+            runOnIdle { assertEquals(listOf(HapticType.Selection), haptics.performed) }
         }
 
     @Test
@@ -86,7 +154,8 @@ class FrnkSegmentedControlTest : RobolectricComposeTest() {
                 )
             }
 
-            onNodeWithText("Dark").performClick()
+            onNodeWithText("System").assertIsSelected().assertIsNotEnabled()
+            onNodeWithText("Dark").assertIsNotSelected().assertIsNotEnabled().performClick()
 
             assertNull(selected)
         }

@@ -2,12 +2,13 @@ package dev.jdgarita.frnk.ui.atoms
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
@@ -55,6 +57,9 @@ sealed interface FrnkSegmentedControlState {
  *
  * Used by the settings theme row (System / Light / Dark), but generic enough for any small,
  * fixed set of choices. [onOptionSelected] receives the tapped index.
+ *
+ * Screen readers get a selectable group of [Role.RadioButton] segments, each named by its label and
+ * reporting whether it is selected.
  */
 @Composable
 fun FrnkSegmentedControl(
@@ -76,6 +81,7 @@ fun FrnkSegmentedControl(
     Row(
         modifier =
             modifier
+                .selectableGroup()
                 .alpha(if (content.enabled) 1f else 0.4f)
                 .clip(Theme[shapes][shapeFull])
                 .background(Theme[colors][colorSurfaceVariant])
@@ -100,10 +106,15 @@ fun FrnkSegmentedControl(
                         .weight(1f)
                         .clip(Theme[shapes][shapeFull])
                         .background(segmentColor)
-                        .clickable(enabled = content.enabled) {
-                            if (index != selected) haptics.perform(HapticType.Selection)
-                            onOptionSelected(index)
-                        }.padding(vertical = Theme[spacing][spacingXs]),
+                        .selectable(
+                            selected = isSelected,
+                            enabled = content.enabled,
+                            role = Role.RadioButton,
+                            onClick = {
+                                if (index != selected) haptics.perform(HapticType.Selection)
+                                onOptionSelected(index)
+                            }
+                        ).padding(vertical = Theme[spacing][spacingXs]),
                 horizontalArrangement = Arrangement.Center
             ) {
                 FrnkText(

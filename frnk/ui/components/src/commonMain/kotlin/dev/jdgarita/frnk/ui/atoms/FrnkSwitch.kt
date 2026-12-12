@@ -48,13 +48,24 @@ private val ThumbPadding = 3.dp
 /**
  * Headless toggle switch built on foundation primitives — no Material3. The track animates between
  * [colorPrimary] (on) and [colorOutline] (off); the [colorSurface] thumb slides between the two
- * edges. Interaction is exposed through `Modifier.toggleable` with [Role.Switch] so TalkBack /
- * VoiceOver announce it correctly. Disabled state mirrors [FrnkButton]'s `0.4f` fade.
+ * edges. Interaction is exposed through `Modifier.toggleable` with [Role.Switch], so TalkBack and
+ * VoiceOver announce its role and state. Disabled state mirrors [FrnkButton]'s `0.4f` fade.
+ *
+ * **A standalone switch has no name.** The caller must give it one, for example
+ * `Modifier.semantics { contentDescription = … }`. Without it a screen reader says only "switch, on".
+ *
+ * When the switch sits in a labelled row, prefer one control for the whole row: put
+ * `Modifier.toggleable(role = Role.Switch, …)` on the row, so its text becomes the name, and pass
+ * `onCheckedChange = null` here.
+ *
+ * @param onCheckedChange called with the new value after a tap, following a Selection haptic. `null`
+ *   makes the switch display-only: it looks the same but has no tap target, haptic or semantics, and
+ *   the parent handles the toggle.
  */
 @Composable
 fun FrnkSwitch(
     state: FrnkSwitchState,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val content =
@@ -83,16 +94,22 @@ fun FrnkSwitch(
                 .size(width = TrackWidth, height = TrackHeight)
                 .clip(Theme[shapes][shapeFull])
                 .background(trackColor)
-                .toggleable(
-                    value = content.checked,
-                    enabled = content.enabled,
-                    role = Role.Switch,
-                    onValueChange = {
-                        // Convention: selection atoms fire on an actual change. For a switch every
-                        // toggle *is* a change, so this is unconditional (multi-option atoms like
-                        // FrnkSegmentedControl guard on `index != selected`).
-                        haptics.perform(HapticType.Selection)
-                        onCheckedChange(it)
+                .then(
+                    if (onCheckedChange == null) {
+                        Modifier
+                    } else {
+                        Modifier.toggleable(
+                            value = content.checked,
+                            enabled = content.enabled,
+                            role = Role.Switch,
+                            onValueChange = {
+                                // Convention: selection atoms fire on an actual change. For a switch every
+                                // toggle *is* a change, so this is unconditional (multi-option atoms like
+                                // FrnkSegmentedControl guard on `index != selected`).
+                                haptics.perform(HapticType.Selection)
+                                onCheckedChange(it)
+                            }
+                        )
                     }
                 ),
         contentAlignment = Alignment.CenterStart
