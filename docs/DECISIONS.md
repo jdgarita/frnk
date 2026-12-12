@@ -77,6 +77,11 @@ old entry instead of stacking a new one on top.
 - **Tab selection and per-tab back stacks live in `FrnkNestedNavViewModel`.** One live stack is
   rendered and the others are saved as snapshots. They survive configuration changes, not process
   death. (2026-06-24)
+- **Material hides two things from screen readers in an icon-only bar.** `HorizontalFloatingToolbar` wraps
+  its content in a semantics node of its own, so the Android bar puts `selectableGroup()` on a `Row` inside
+  the toolbar, where the tabs are its direct children. `NavigationBarItem` clears the selected icon's
+  semantics when `label` is not null, even if the label draws nothing, so the iOS fallback names the item
+  and not the icon. (2026-12-11)
 
 ### Back, routes and app root
 

@@ -1,6 +1,5 @@
 plugins {
-    id("frnk.kmp.library.compose")
-    id("frnk.kmp.library.hosttest")
+    id("frnk.kmp.library.composehosttest")
 }
 
 // A single bundled placeholder drawable, referenced ONLY by the iOS actual to satisfy the vendored bar's
@@ -31,6 +30,12 @@ kotlin {
             // placeholder, so the generated `Res` won't compile if the runtime lives only in iosMain.
             implementation(libs.compose.components.resources)
             implementation(libs.compose.ui.backhandler)
+        }
+        // The plain reducer tests stay in commonTest, so they also run on iOS. The plugin adds test
+        // dependencies only to androidHostTest, where the Compose UI test of the Android bar lives.
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {
             // Android bar = a Material3 *Expressive* HorizontalFloatingToolbar (floating pill) over

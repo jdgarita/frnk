@@ -20,6 +20,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
@@ -46,6 +48,7 @@ import platform.UIKit.UITabBarDelegateProtocol
 import platform.UIKit.UITabBarItem
 import platform.UIKit.UITabBarItemPositioning
 import platform.UIKit.UIView
+import platform.UIKit.accessibilityLabel
 import platform.darwin.NSObject
 import platform.objc.OBJC_ASSOCIATION_RETAIN_NONATOMIC
 import platform.objc.objc_setAssociatedObject
@@ -58,6 +61,9 @@ import platform.objc.objc_setAssociatedObject
  * recreate the whole `UIKitView` (a hard snap). This vendored version splits the work: the factory builds the
  * static views **once**, and the `update` block drives the changing state — selection sync and theme-color
  * re-application — without a recreate.
+ *
+ * **Named for VoiceOver.** Upstream gave an icon-only item (`showLabel = false`) no accessible name. Here
+ * both bars name each item with `contentDescription ?: title`.
  *
  * The bar is **full-width and static** (no FAB). iOS-26+ renders the native glass `UITabBar`; older iOS
  * falls back to [ComposeNavigationBar].
@@ -253,6 +259,8 @@ private fun buildTabBar(
                     selectedImage = selectedImage
                 ).apply {
                     tag = index.toLong()
+                    // An icon-only item has no title, so VoiceOver needs the name set here.
+                    accessibilityLabel = item.contentDescription ?: item.title
                     // No fixed `itemWidth`: the bar uses Fill positioning (see applyTabBarColors) so items
                     // distribute evenly across the full bar width.
                     enabled = item.enabled
@@ -351,7 +359,12 @@ private fun ComposeNavigationBar(
     ) {
         items.forEachIndexed { index, item ->
             val selected = selectedIndex == index
+            // Material clears the icon's semantics on the selected item when it has a `label` slot, even an
+            // empty one. An icon-only item is therefore named on the item itself.
+            val itemName = item.contentDescription ?: item.title
             NavigationBarItem(
+                modifier =
+                    if (item.showLabel) Modifier else Modifier.semantics { contentDescription = itemName },
                 colors =
                     NavigationBarItemDefaults.colors(
                         selectedIconColor = colors.selectedIconColor,
@@ -407,8 +420,7 @@ private fun ComposeNavigationBar(
                                             item.icon
                                     }
                                 ),
-                            contentDescription =
-                                item.contentDescription ?: item.title
+                            contentDescription = null
                         )
                     }
                 },

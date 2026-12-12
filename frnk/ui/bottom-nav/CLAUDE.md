@@ -18,6 +18,12 @@ on `:ui-scaffolds` (tokens, theme, `FrnkScreen`, `FrnkNavDisplay`).
   the items only — no FAB. Vendored so the toolkit owns the bar's `UIKitView` update block (the upstream
   artifact exposed no Compose-driven hook), which re-applies theme changes in place instead of recreating.
 
+**Accessibility.** The bar is icon-only, so each item's `label` is its screen-reader name.
+- **Android:** each item is one node with `Role.Tab` and `selected`, inside a `selectableGroup()`. The group
+  is on a `Row` inside the toolbar, not on the toolbar (see `docs/DECISIONS.md`).
+- **iOS 26+:** `accessibilityLabel` is set on each `UITabBarItem`. `UITabBar` reports selection itself.
+- **Older iOS:** the name is on the `NavigationBarItem`, not on its icon.
+
 The bar renders a **fixed three-tab** shape — `Home · <custom> · Settings` — where **Home and Settings are
 toolkit-fixed** and the **middle tab is host-provided** (via `FrnkCustomTab`, below). Both fixed tabs + the
 custom one are assembled inside `FrnkNestedNavScaffold` (below), with no FAB. Each tab is a **real navigable
@@ -164,6 +170,14 @@ per-tab back stacks (all in `FrnkNestedNavViewModel`) + bar-inset. The reference
 - `iosMain`: `implementation(libs.compose.material3.expressive)` — Material3 for the **vendored** bar's
   older-iOS `ComposeNavigationBar` fallback (previously transitive from the dropped `adaptive-nav-bar`
   artifact). The bar engine itself is vendored under `ui.bottomnav.vendor` — no external bar dependency.
+
+## Tests
+
+- `commonTest`: `FrnkNestedNavViewModelTest`.
+- `androidHostTest`: `FrnkBottomFloatingBarSemanticsTest`, a Robolectric Compose test of what TalkBack gets
+  from the Android bar. The iOS bars have no automated test; check them on a device or simulator.
+
+The module applies `frnk.kmp.library.composehosttest`.
 
 ## Rules
 
