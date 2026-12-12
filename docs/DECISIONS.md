@@ -120,13 +120,19 @@ old entry instead of stacking a new one on top.
   `PersistentHapticFeedback`, so no effect has to keep two copies in sync. The storage key is required
   and owned by the host. `FrnkApp` reads it from the global Koin, because Compose's `getKoin()` can
   return a stale graph after Koin restarts in one process, as in Robolectric suites. (2026-09-30)
-- **An open swipe panel hands the row's place to its "Close" control.** Compose on Android leaves out every
-  node that a later control covers, so TalkBack does not reach the row until the panel closes. Keeping the
-  row reachable is worse: a panel on the right moves the title off the screen, where it is dropped too, and a
-  button without a name is left. (2026-12-11)
-- **`Modifier.frnkSwipeActionTarget()` is public.** Compose has no public way to see whether content has a
-  control of its own, and screen readers ignore custom actions on anything but the focused element. The
-  content has to say which element that is. (2026-12-11)
+- **`FrnkSwipeable` never places its accessibility actions by itself.** Screen readers read custom actions only
+  from the element they focus, so that element must merge its descendants. A merging node is never merged into
+  its parent, so adding one around or inside host content takes the name from the host's own control or adds a
+  stop. Compose has no public way to see whether content has such a control, so the host marks the element with
+  `Modifier.frnkSwipeActionTarget()`, and unmarked content is left alone. `FrnkListRow(swipe = …)` knows its
+  own control: the row's button, or without `onClick` the outer element, where the caller's `modifier` may hold
+  a `combinedClickable`. (2026-12-11)
+- **An open swipe panel covers the content with its "Close" control.** Compose on Android leaves out every node
+  that a later control covers, so TalkBack does not reach the content until the panel closes. The outer element
+  of a `FrnkListRow` without `onClick` is not covered and stays reachable, but its text is. The row therefore
+  gets its title and subtitle as a content description while it is dragged aside. (2026-12-11)
+- **One swipe action is offered per name.** Android finds a custom action by its label and runs the first
+  match, so a second action with the same name would run the wrong one. (2026-12-11)
 - **The search field's name is a child of the field once it has text.** A `contentDescription` on the field
   itself is read instead of the typed text on Android. (2026-12-11)
 

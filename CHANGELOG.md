@@ -41,9 +41,9 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ### Added
 
-- **`Modifier.frnkSwipeActionTarget()`** (`:ui-components`). Marks the control inside a `FrnkSwipeable` that
-  carries the swipe actions for screen readers. Only content with its own control needs it, such as a
-  clickable card. `FrnkListRow` already has it.
+- **`Modifier.frnkSwipeActionTarget()`** (`:ui-components`). Marks the element inside your own `FrnkSwipeable`
+  that offers the swipe actions to screen readers: a clickable card, the root of plain content, or a
+  `FrnkListRow` through its `modifier`. Outside a `FrnkSwipeable` it does nothing.
 - **`stringOnboardingPage`** (`:ui-theme`). What a screen reader says for the onboarding page dots: "Page
   {current} of {total}" (EN + ES). A host that overrides it, or that ships another language, keeps both
   placeholders.
@@ -60,22 +60,28 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   - **Settings toggle row** (`:ui-scaffolds`): the row is one switch named by its title and subtitle. The
     switch had no name.
   - **`FrnkSegmentedControl`** (`:ui-components`): each segment is a radio button that reports whether it
-    is selected. Selection was shown only by color.
+    is selected. Selection was shown only by color. TalkBack does not offer to activate a segment that is
+    already selected. A touch on it still calls `onOptionSelected`.
 - **Swipe actions, rows, headings, search and onboarding are readable too.** There is no visual change, and
   touch works as before.
-  - **`FrnkSwipeable` and `FrnkListRow(swipe = …)`** (`:ui-components`): each enabled action is also a custom
-    accessibility action on the row, so TalkBack and VoiceOver users can run it without dragging. Revealed
-    buttons have a button role and a name, and the control that closes an open panel is a button named
-    "Close". **What hosts must check:** an action is named by its `label`, or by its icon's
-    `contentDescription`. One with neither is not offered to screen readers.
+  - **`FrnkListRow(swipe = …)`** (`:ui-components`): each enabled action is also a custom accessibility action
+    on the row, so TalkBack and VoiceOver users can run it without dragging. These rows need nothing from the
+    host. The row is always one stop, so do not wrap it in a clickable parent: pass `onClick`, or put
+    the `combinedClickable` in its `modifier`.
+  - **Content in your own `FrnkSwipeable`**, including a `FrnkListRow`, offers the actions only when you add
+    `Modifier.frnkSwipeActionTarget()` to it. Without the modifier, screen readers read the content as before.
+  - **An open panel** in both: revealed buttons have a button role and a name, and the control that closes the
+    panel is a button named "Close".
+  - **What hosts must check:** an action is named by its `label`, or by its icon's `contentDescription`. One
+    with neither is not offered to screen readers. Give each action a different name: of two with the same
+    name, only the first is offered.
   - **Clickable rows** (`FrnkListRow` and Settings) have a button role.
   - **Section titles** (`FrnkSectionCard`, so `FrnkListSection` and Settings) and the Settings "Appearance"
     title are headings.
   - **The `FrnkTopAppBar` search field** keeps its placeholder as its name after text is typed.
   - **The onboarding page dots** are one node, "Page 2 of 3". They had no semantics.
-  - **What host UI tests may see:** a swipeable row that is not clickable, or other plain content in a
-    `FrnkSwipeable`, is now one merged node, so `assertTextEquals` on it must list every text. While a panel
-    is open there is also a node named "Close". `onNodeWithContentDescription` now finds the search field by
+  - **What host UI tests may see:** a `FrnkListRow` with `swipe` and no `onClick` is now one merged node, so
+    `assertTextEquals` on it must list every text. While a panel is open there is also a node named "Close". `onNodeWithContentDescription` now finds the search field by
     its placeholder when it has text.
 - **`scripts/doctor.sh` (`make doctor`) checks what the build and demos need today.** It fails when
   `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`

@@ -35,6 +35,9 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
   Use `toggleable`, or `selectable` inside a `selectableGroup()`. In a labelled row, make the whole row the
   control: the row fires the haptic, and the atom inside is display-only
   (`FrnkSwitch(onCheckedChange = null)`).
+- **Do not merge semantics around a content slot.** A node that merges its descendants does not join its
+  parent, so it takes the name from a host's own control. Let the host mark its element, as
+  `Modifier.frnkSwipeActionTarget()` does.
 - Composables are `internal` by default, including stateless renderers. Make one public only when another
   module or a host needs it.
 - Previews live in `src/commonDebug/…/previews/` and use `PreviewSurface(appearance = …)`.
