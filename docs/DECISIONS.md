@@ -82,16 +82,16 @@ old entry instead of stacking a new one on top.
   the toolbar, where the tabs are its direct children. `NavigationBarItem` clears the selected icon's
   semantics when `label` is not null, even if the label draws nothing, so the iOS fallback names the item
   and not the icon. (2026-12-11)
-- **The native iOS bar turns on `isNativeAccessibilityEnabled`.** Compose hides a `UIKitView` from VoiceOver by
-  default, so the tabs were unreachable, not only unnamed. Compose advises against the flag for simple views,
-  but a `UITabBar` already gives each tab a name, a role and its state, and a Compose copy could drift from it.
-  The cost: Compose removes what the view covers from the accessibility tree. A row whose text is completely
-  covered loses its name, even if part of the row shows. This was seen in the accessibility tree on the
-  simulator, without VoiceOver. From reading the Compose source, VoiceOver can still focus such a row in a scrolling list, but it does not scroll the row
-  clear as it does for one below the screen, because the row is already inside the safe area. Content that
-  does not scroll is, from the same source, not focusable at all while it is completely covered. The flag stays on because the
-  alternative is worse: without it no tab can be reached on any screen, while a covered row gets its name back
-  after a scroll. (2026-12-11)
+- **The native iOS bar turns on `isNativeAccessibilityEnabled`.** Compose hides a `UIKitView` from VoiceOver
+  by default, so the tabs were unreachable, not only unnamed. Compose advises against the flag for simple
+  views, but a `UITabBar` already gives each tab a name, a role and its state, and a Compose copy could drift
+  from it. The cost: Compose removes what the view covers from the accessibility tree. A row whose text is
+  completely covered loses its name, even if part of the row shows. This was seen in the accessibility tree on
+  the simulator, without VoiceOver. From reading the Compose source, VoiceOver can still focus such a row in a
+  scrolling list, but it does not scroll the row clear as it does for one below the screen, because the row is
+  already inside the safe area. Content that does not scroll is, from the same source, not focusable at all
+  while it is completely covered. The flag stays on because the alternative is worse: without it no tab can be
+  reached on any screen, while a covered row gets its name back after a scroll. (2026-12-11)
 - **The native iOS bar's view is only as tall as the bar.** It was 108 pt: the 68 pt bar and two transparent
   20 pt margins, and the margins hid content too. They are now Compose padding, which hides nothing, so the bar
   covers 68 pt. The padding still swallows touches, so a tap that just misses the bar does not open the row
