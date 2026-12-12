@@ -130,7 +130,9 @@ old entry instead of stacking a new one on top.
 - **An open swipe panel covers the content with its "Close" control.** Compose on Android leaves out every node
   that a later control covers, so TalkBack does not reach the content until the panel closes. The outer element
   of a `FrnkListRow` without `onClick` is not covered and stays reachable, but its text is. The row therefore
-  gets its title and subtitle as a content description while it is dragged aside. (2026-12-11)
+  gets its title and subtitle as a content description while the panel is open, and not during a drag, when its
+  text is still there and would be read twice. A row with `onClick` gets the same description. Android never
+  reaches it. From reading the Compose source, iOS may, but this was not checked on a device. (2026-12-11)
 - **One swipe action is offered per name.** Android finds a custom action by its label and runs the first
   match, so a second action with the same name would run the wrong one. (2026-12-11)
 - **The search field's name is a child of the field once it has text.** A `contentDescription` on the field

@@ -37,7 +37,8 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
   (`FrnkSwitch(onCheckedChange = null)`).
 - **Do not merge semantics around a content slot.** A node that merges its descendants does not join its
   parent, so it takes the name from a host's own control. Let the host mark its element, as
-  `Modifier.frnkSwipeActionTarget()` does.
+  `Modifier.frnkSwipeActionTarget()` does. The one exception is `FrnkListRow(swipe = …)` without `onClick`:
+  see [DECISIONS.md](DECISIONS.md), "`FrnkSwipeable` never places its accessibility actions by itself".
 - Composables are `internal` by default, including stateless renderers. Make one public only when another
   module or a host needs it.
 - Previews live in `src/commonDebug/…/previews/` and use `PreviewSurface(appearance = …)`.

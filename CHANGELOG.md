@@ -66,22 +66,27 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   touch works as before.
   - **`FrnkListRow(swipe = …)`** (`:ui-components`): each enabled action is also a custom accessibility action
     on the row, so TalkBack and VoiceOver users can run it without dragging. These rows need nothing from the
-    host. The row is always one stop, so do not wrap it in a clickable parent: pass `onClick`, or put
-    the `combinedClickable` in its `modifier`.
+    host. A row that offers actions is one stop, and a control in `trailing` stays a stop of its own. Do not
+    wrap the row in a clickable parent: pass `onClick`, or put the `combinedClickable` or `toggleable` in its
+    `modifier`.
   - **Content in your own `FrnkSwipeable`**, including a `FrnkListRow`, offers the actions only when you add
     `Modifier.frnkSwipeActionTarget()` to it. Without the modifier, screen readers read the content as before.
   - **An open panel** in both: revealed buttons have a button role and a name, and the control that closes the
     panel is a button named "Close".
-  - **What hosts must check:** an action is named by its `label`, or by its icon's `contentDescription`. One
-    with neither is not offered to screen readers. Give each action a different name: of two with the same
-    name, only the first is offered.
+  - **What hosts must check:** an action is named by its `label`, or by its icon's `contentDescription` when
+    the label is missing or blank. One with neither is not offered to screen readers. Give each action a
+    different name: of two with the same name, only the first is offered.
+  - **A swipe button whose `label` and icon `contentDescription` differ is now read by its `label`.** It was
+    read by the icon's description. The icon shown while dragging a `Dismiss` swipe follows the same rule.
   - **Clickable rows** (`FrnkListRow` and Settings) have a button role.
   - **Section titles** (`FrnkSectionCard`, so `FrnkListSection` and Settings) and the Settings "Appearance"
     title are headings.
   - **The `FrnkTopAppBar` search field** keeps its placeholder as its name after text is typed.
   - **The onboarding page dots** are one node, "Page 2 of 3". They had no semantics.
   - **What host UI tests may see:** a `FrnkListRow` with `swipe` and no `onClick` is now one merged node, so
-    `assertTextEquals` on it must list every text. While a panel is open there is also a node named "Close". `onNodeWithContentDescription` now finds the search field by
+    `assertTextEquals` on it must list every text. While a panel is open there is also a node named "Close",
+    and a `FrnkListRow` with `swipe` has its title and subtitle as its content description.
+    `onNodeWithContentDescription` finds a swipe button by its `label` first. It now finds the search field by
     its placeholder when it has text.
 - **`scripts/doctor.sh` (`make doctor`) checks what the build and demos need today.** It fails when
   `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`
