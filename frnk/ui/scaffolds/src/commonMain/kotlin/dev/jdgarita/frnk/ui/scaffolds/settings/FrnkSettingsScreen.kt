@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkIcon
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
@@ -25,6 +27,8 @@ import dev.jdgarita.frnk.ui.atoms.FrnkSwitchState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.atoms.FrnkTopAppBarAction
+import dev.jdgarita.frnk.ui.haptics.HapticType
+import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import dev.jdgarita.frnk.ui.organisms.FrnkSectionCard
 import dev.jdgarita.frnk.ui.scaffolds.FrnkScreenScaffold
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
@@ -183,17 +187,27 @@ private fun SettingsRow(
                 )
             }
 
-        is SettingsToggleRowState ->
+        is SettingsToggleRowState -> {
+            // The whole row is the switch: its merged text is the name a screen reader announces. The
+            // FrnkSwitch is display-only, so the row fires the haptic the atom would have fired.
+            val haptics = LocalFrnkHaptics.current
             SettingsRowScaffold(
                 icon = row.icon,
                 title = row.title,
-                subtitle = row.subtitle
+                subtitle = row.subtitle,
+                modifier =
+                    Modifier.toggleable(
+                        value = row.checked,
+                        role = Role.Switch,
+                        onValueChange = { checked ->
+                            haptics.perform(HapticType.Selection)
+                            onIntent(SettingsIntent.ToggleChanged(row.id, checked))
+                        }
+                    )
             ) {
-                FrnkSwitch(
-                    state = FrnkSwitchState.Content(checked = row.checked),
-                    onCheckedChange = { checked -> onIntent(SettingsIntent.ToggleChanged(row.id, checked)) }
-                )
+                FrnkSwitch(state = FrnkSwitchState.Content(checked = row.checked), onCheckedChange = null)
             }
+        }
 
         is SettingsStatusRowState ->
             SettingsRowScaffold(
