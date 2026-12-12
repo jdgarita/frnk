@@ -176,7 +176,8 @@ old entry instead of stacking a new one on top.
   them at launch is a wasted request. Both SDKs still attach cached flag values to every event, and now
   refresh them only when `identify` changes the user, on a reset, on a manual reload or when a host calls the
   SDK's own group and flag-property functions, so the values can be old. When the PostHog project has no
-  flags, the `/config` response clears the cache and events carry none. frnk assumes that its shared project uses no flags; this is not verified. (2026-12-11)
+  flags, the `/config` response clears the cache and events carry none. frnk's shared project has no flags,
+  confirmed 2026-12-11. Before using flags there, turn loading back on in frnk. (2026-12-11)
 - **iOS drops PostHog's `$push_notification_opened` in `beforeSend`.** posthog-ios captures it by default
   since 3.69.0, and posthog-kmp 1.3.1 passes its push options to Android only. Replace the filter with
   the option when posthog-kmp passes it to iOS. Android captures the event unfiltered, as before. (2026-12-11)

@@ -118,7 +118,8 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
     the PostHog SDK must call `reloadFeatureFlags()` itself.
   - Events still carry the cached flag values, refreshed only when `identify` changes the user, on a reset, on a
     manual reload or when the app calls the SDK's own group and flag-property functions. If the PostHog
-    project has no flags, they carry none. frnk assumes that its shared project has none; this is not verified.
+    project has no flags, they carry none. frnk's shared project has none (confirmed 2026-12-11). Before using
+    flags there, turn loading back on in frnk.
   - iOS, opted-out users: `identify` now saves the new id and sends a `/flags` request with the user's ids.
     Before, it did nothing while opted out. Android already did this. Events are still not captured.
   - iOS push tokens: when the app registers for remote notifications, posthog-ios now sends the push token to
