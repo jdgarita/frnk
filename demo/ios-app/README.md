@@ -69,12 +69,22 @@ installs its own unhandled-Kotlin-exception hook, so no extra native wiring is n
 
 ## Run
 
-1. `xed iosDemoApp.xcodeproj`
-2. Select an iPhone simulator (or a device) and ⌘R
+1. Build the framework once from the repo root: `make xcframework` for Debug, or
+   `./gradlew :demo-shared:assembleDemoKitReleaseXCFramework` for Release and for Profile, which uses the
+   Release configuration. Do this on a clean checkout, after `make clean`, and before the first build of the
+   other configuration. Xcode refuses to start a build while the `DemoKit.xcframework` of that configuration
+   is missing.
+2. `xed iosDemoApp.xcodeproj`
+3. Select an iPhone simulator (or a device) and ⌘R
 
-The target's first build phase is a Run Script that calls
-`./gradlew :demo-shared:assembleDemoKitDebugXCFramework`, so Xcode always picks
-up a fresh framework — no manual gradle invocation needed.
+If Xcode still says "There is no XCFramework found at ..." after you built it, delete the project's
+DerivedData folder, or pass a new `-derivedDataPath` to `xcodebuild` for command-line builds.
+
+While the framework for the configuration exists, one Xcode build contains the current Kotlin code. The app
+depends on the aggregate target `BuildDemoKit`, whose script runs Gradle on every build and declares the
+XCFramework as its output, so Xcode copies and links the framework after Gradle finishes. Debug builds use
+the debug framework and Release builds use the release one. Keep the script out of the app target: see
+"Xcode build phases" in `docs/HOST_INTEGRATION.md`.
 
 ## Testing the iOS crash → Sentry
 
