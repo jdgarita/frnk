@@ -574,13 +574,35 @@ Build it with the generated task `assemble<Name>{Debug,Release}XCFramework` — 
 
 ### Xcode build phases
 
-Two **Run Script** phases wire the framework + symbolication into the Xcode build. Add both with
-**"Based on dependency analysis" unchecked** so they run every build. The demo's `iosDemoApp.xcodeproj`
-is the working reference for the first phase only. It has no dSYM upload phase, so add that one from
-this guide.
+Two **Run Script** phases wire the framework and symbolication into the Xcode build. The first belongs to
+its own aggregate target, the second to the app target. Add both with **"Based on dependency analysis"
+unchecked** so they run every build. The demo's `iosDemoApp.xcodeproj` is the working reference for the
+first phase only. It has no dSYM upload phase, so add that one from this guide.
 
-**1. Build the XCFramework** — place this *above* "Compile Sources" so the framework exists before the
-app compiles:
+**1. Build the XCFramework in an aggregate target.** Do not put this script in the app target. Xcode
+copies the XCFramework (`ProcessXCFramework`) before it runs any phase of the app target, so the app would
+link the framework from the previous build.
+
+1. Add a target of type **Other > Aggregate**, for example `BuildYourAppKit`.
+2. Give that target one Run Script phase with the script below.
+3. Add the XCFramework to the phase's **Output Files**. This is required: without it Xcode does not wait for
+   the script, even with the target dependency. Adjust the path to your layout:
+
+   ```text
+   $(SRCROOT)/../your-shared/build/XCFrameworks/$(CONFIGURATION:lower)/YourAppKit.xcframework
+   ```
+
+4. In the app target, under **Build Phases > Target Dependencies**, add `BuildYourAppKit`. Do the same for
+   every other target that links the framework.
+5. Make the app's reference to the XCFramework follow the configuration. A path fixed to `debug` links the
+   debug framework in Release builds too. Xcode's file inspector cannot do this, so edit the
+   `PBXFileReference` in `project.pbxproj`. It must point to the same file as the output in step 3:
+
+   ```text
+   path = "../your-shared/build/XCFrameworks/$(CONFIGURATION:lower)/YourAppKit.xcframework"; sourceTree = SOURCE_ROOT;
+   ```
+
+The script:
 
 ```sh
 set -e
@@ -596,8 +618,22 @@ env -u ACTION -u ARCHS -u BUILT_PRODUCTS_DIR -u CONFIGURATION -u DWARF_DSYM_FOLD
 `env -u` hides Xcode's variables from Gradle, because with them the Kotlin plugin switches to its own
 embed-and-sign integration and tries to link the Swift packages itself.
 
-**2. Upload dSYMs to Sentry** — the last phase; uploads the app dSYM (which, because the framework
-is static, already carries frnk's Kotlin frames) so crashes symbolicate. See
+`$(CONFIGURATION:lower)` fits configurations named `Debug` and `Release`. If you have others, the script
+builds the debug framework for them, but the path looks for a folder with their name. Make the script and
+both paths agree on `debug` or `release` for each configuration.
+
+**On a clean checkout, build the framework once from the terminal** with
+`./gradlew :your-shared:assembleYourAppKitDebugXCFramework`, or with the `Release` task before a Release
+build or an archive. Xcode reads the XCFramework when it plans the build, before any script runs, and stops with "There is no
+XCFramework found at ..." when it is missing. Xcode can keep reporting that error after the framework exists.
+Delete the project's DerivedData folder if it does.
+
+**If your app already has the script in the app target,** move it to an aggregate target with the five steps
+above and remove the old phase. Declaring the output on the old phase does not work: Xcode fails with
+"Cycle inside YourApp".
+
+**2. Upload dSYMs to Sentry.** This is the last phase of the app target. It uploads the app dSYM (which,
+because the framework is static, already carries frnk's Kotlin frames) so crashes symbolicate. See
 [Sentry setup](#sentry-setup-the-crash-reporter) below for the `sentry-cli debug-files upload`
 phase and its skip-when-absent guard.
 
