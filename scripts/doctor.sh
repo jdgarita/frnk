@@ -33,8 +33,9 @@ note() {
 }
 
 # Prints a value from a properties file (default: local.properties), read the way java.util.Properties
-# does: "#" and "!" start a comment line, and the last duplicate wins. Fails when the property is absent;
-# a blank one is present. Use it to test a value. Never echo the result.
+# does: "#" and "!" start a comment line, and the last duplicate wins. Backslash line continuations and
+# escapes are not handled. Fails when the property is absent; a blank one is present. Use it to test a
+# value. Never echo the result.
 property_value() {
     local file="${2:-$LOCAL_PROPERTIES}"
     [[ -f "$file" ]] || return 1
@@ -95,7 +96,8 @@ fi
 # local.properties. Gradle itself looks for the property in ORG_GRADLE_PROJECT_*, then gradle.properties in
 # the Gradle user home, then the one in the repo root. The first source that sets the key wins even when it
 # is blank, and the value is trimmed. Properties given on the Gradle command line (-P, -D) win over all of
-# these but are not visible from here.
+# these but are not visible from here. Rarer sources are not checked either: a systemProp.org.gradle.project.*
+# line, or the gradle.properties of the Gradle installation.
 if [[ -n "${ORG_GRADLE_PROJECT_POSTHOG_API_KEY+set}" ]]; then
     posthog_source="ORG_GRADLE_PROJECT_POSTHOG_API_KEY"
     posthog_key="$ORG_GRADLE_PROJECT_POSTHOG_API_KEY"

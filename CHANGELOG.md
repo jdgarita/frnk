@@ -37,8 +37,9 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 - **`scripts/doctor.sh` (`make doctor`) checks what the build and demos need today.** It fails when
   `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`
   for either demo or a missing `Secrets.xcconfig`. It also accepts a key set as a Gradle
-  property, in `ORG_GRADLE_PROJECT_POSTHOG_API_KEY` or `gradle.properties`, but cannot see `-P`. The two checks for retired Firebase files are gone,
-  and the Android SDK line prints the value of `ANDROID_HOME`.
+  property, in `ORG_GRADLE_PROJECT_POSTHOG_API_KEY` or `gradle.properties`, but cannot see `-P`. The
+  two checks for retired Firebase files are gone, and the Android SDK line prints the value of
+  `ANDROID_HOME`.
 - **`validateFrnkBootstrap()` names both scaffolds that need monetization** (`:ui-app`). The message
   for a missing monetization stack said only the Settings scaffold needs it; it now says the Home
   and Settings scaffolds do.
