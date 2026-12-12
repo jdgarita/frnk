@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
  *   if (gate.canUse(FrnkFeature.UnlimitedExports)) doIt() else gate.requestUpgrade(...)
  *
  * Reads the frnk-owned [EntitlementManager] (so god mode + any future Pro source are honored
- * automatically). [requestUpgrade] emits a generic "Paywall_Viewed" analytics event and returns the
+ * automatically). [requestUpgrade] emits a generic `paywall_viewed` analytics event and returns the
  * toolkit paywall route key the caller hands to its navigator.
  *
  * @param freeFeatures features always available to Free users (host-configurable). Matched by

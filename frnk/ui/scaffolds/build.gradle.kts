@@ -2,11 +2,10 @@ plugins {
     id("frnk.kmp.library.composehosttest")
 }
 
-// :ui-scaffolds — page templates (Onboarding / Settings / BottomNav / Home / FrnkScreenScaffold) + the
-// Compose binding layer for the MVI engine (FrnkMviScreen, EffectCollector) and the Navigation3 engine
-// (FrnkNavDisplay, FrnkNavTab, FrnkTabbedBackStacks/-Handler, slide animations).
-// Extracted from :shared-ui-atoms at restructure Stage 7b — the Compose-bearing layer above the atoms,
-// below the features/bottom-nav. Kotlin packages unchanged (dev.jdgarita.frnk.ui.{scaffolds,mvi,nav}).
+// :ui-scaffolds: page templates (Onboarding / Settings / Home / FrnkScreenScaffold), the modal sheet
+// and step flow, and the Compose binding layer for the MVI engine (FrnkScreen) and the Navigation3
+// engine (FrnkNavDisplay, rememberFrnkNavBackStack, slide animations). Sits above :ui-components,
+// below :ui-bottom-nav. Kotlin packages: dev.jdgarita.frnk.ui.{scaffolds,mvi,nav}.
 kotlin {
     android {
         namespace = "${libs.versions.frnk.groupId.get()}.ui.scaffolds"
@@ -16,7 +15,7 @@ kotlin {
             // The atoms/molecules/organisms design system (and, transitively, :ui-theme + :haptics).
             api(projects.uiComponents)
             // The MVI engine (MviViewModel/UiState/…) + the Compose-free Nav3 contract (NavKey/NavBackStack/
-            // FrnkRoute) these Compose bindings bind. api so the facade re-exports them for still.
+            // FrnkTabRoute/FrnkRootRoute) these Compose bindings bind. api so hosts get them transitively.
             api(projects.coreMvi)
             api(projects.coreNav)
             // FeedbackEmail (mailto draft) behind FeedbackEmailLauncher; available transitively via coreMvi
@@ -27,7 +26,7 @@ kotlin {
             // never appears in this module's public API and consumers don't need it transitively.
             // Pure stdlib, no SDK/native cinterop, so umbrella XCFrameworks stay clean.
             implementation(projects.dataPrefsApi)
-            // ObserveProStatusUseCase — injected leniently into SettingsViewModel so the VM can read
+            // ObserveProStatusUseCase — required by HomeViewModel and SettingsViewModel, so the VMs read
             // Free/Pro internally instead of having it threaded down through Compose. Pure-interface
             // domain module (no billing SDK / no native cinterop). implementation (not api): the VM is
             // constructed only via Koin, so the use case never appears on this module's public surface.
@@ -39,7 +38,7 @@ kotlin {
             api(libs.koin.compose.viewmodel)
             api(libs.koin.navigation3)
             // Lifecycle-aware Compose collection (collectAsStateWithLifecycle / repeatOnLifecycle) powering
-            // FrnkMviScreen + EffectCollector. api so hosts inherit it for their own screens.
+            // FrnkScreen. api so hosts inherit it for their own screens.
             api(libs.androidx.lifecycle.runtime.compose)
             // Navigation3 engine: ui = NavDisplay/scene, runtime = NavKey/NavBackStack, viewmodel = the
             // ViewModel-store entry decorator. api so hosts can build their own graphs. Pure Kotlin/Compose,
@@ -47,8 +46,8 @@ kotlin {
             api(libs.androidx.navigation3.ui)
             api(libs.androidx.navigation3.runtime)
             api(libs.androidx.navigation3.viewmodel)
-            // Multiplatform BackHandler (androidx.compose.ui.backhandler) — used by FrnkTabbedBackHandler to
-            // route system/predictive back into the tabbed nav. implementation (internal to the helper).
+            // Multiplatform BackHandler (androidx.compose.ui.backhandler), used by FrnkScreen,
+            // FrnkModalSheet and FrnkStepFlow.
             implementation(libs.compose.ui.backhandler)
             // FrnkModalSheet: compose-unstyled's modal bottom sheet (+ the modal window it lives in).
             // implementation: the sheet's public API takes only Compose/frnk types.

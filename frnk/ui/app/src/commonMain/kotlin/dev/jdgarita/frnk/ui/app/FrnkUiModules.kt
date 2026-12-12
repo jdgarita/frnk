@@ -20,7 +20,8 @@ import org.koin.core.module.Module
  *         listOf(
  *             databaseModule, prefsModule,         // Room DatabaseFactory / KeyValueStore
  *             postHogAnalyticsModule(postHogConfig), sentryCrashReportingModule(sentryConfig), // observability — always both
- *             revenueCatModule, monetizationModule, paywallScaffoldModule, // monetization stack
+ *             revenueCatModule, revenueCatIdentityModule,   // EntitlementProvider + anonymous identity
+ *             monetizationModule, paywallScaffoldModule,    // rest of the monetization stack
  *         ) + hostModules,
  * )
  * ```

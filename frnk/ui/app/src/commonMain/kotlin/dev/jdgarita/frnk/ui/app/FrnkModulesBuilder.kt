@@ -46,8 +46,8 @@ import org.koin.core.module.Module
  * )
  * ```
  *
- * [identity] has no default: a host without monetization needs none,
- * and one with it must choose (the validator says so if it forgets).
+ * [identity] has no default: the host must choose one (the validator says so if it forgets). Only a host
+ * that takes the narrow monetization opt-out (`docs/HOST_INTEGRATION.md` §4) needs none.
  */
 class FrnkModulesScope internal constructor() {
     /**

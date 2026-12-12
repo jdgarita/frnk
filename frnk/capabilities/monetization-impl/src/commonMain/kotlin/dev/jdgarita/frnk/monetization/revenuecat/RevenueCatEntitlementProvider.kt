@@ -293,7 +293,7 @@ internal class RevenueCatEntitlementProvider(
             fallback = config.paywallFallback()
         )
 
-    /** Install the delegate once, lazily — see [RevenueCatConfig] / P3-2 notes. Doesn't clobber a host delegate. */
+    /** Install the delegate once, lazily — see [RevenueCatConfig]. Doesn't clobber a host delegate. */
     private fun installListenerOnce() {
         if (listenerInstalled) return
         runCatching {

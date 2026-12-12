@@ -85,7 +85,7 @@ data class ProPrice(
     val amountMicros: Long,
     val currencyCode: String
 ) {
-    /** [amountMicros] in whole currency units — `39.99` for "$39.99". The shape Firebase's `value` takes. */
+    /** [amountMicros] in whole currency units — `39.99` for "$39.99". The shape analytics revenue properties take. */
     val amount: Double get() = amountMicros / MICROS_PER_UNIT
 
     private companion object {

@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
  *
  * Owns a [PaywallModelState] (the data) and maps it to [PaywallScreenState] (the rendered state).
  * Runtime input arrives as [PaywallArguments] at attach time (see [onAttached]); the `source` they carry
- * tags the analytics funnel (`Paywall_Viewed` / `Paywall_Dismissed`), and `dismissible = false` makes it a
+ * tags the analytics funnel (`paywall_viewed` / `paywall_dismissed`), and `dismissible = false` makes it a
  * hard paywall that ignores [PaywallIntent.Close].
  */
 class PaywallViewModel(

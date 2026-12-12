@@ -1,16 +1,15 @@
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.getByType
 
-// frnk KMP-library + Compose + design-system-test/preview convention plugin (restructure Stage 7b).
+// frnk KMP-library + Compose + design-system-test/preview convention plugin.
 //
 // Composes `frnk.kmp.library.compose` with the test + preview wiring the design-system modules
-// (:ui-components, :ui-scaffolds) share — extracted from :shared-ui-atoms' hand-written build so the
-// two split modules don't each repeat it. Three things, none of which the plain `frnk.kmp.library.hosttest`
+// (:ui-components, :ui-scaffolds) share. Three things, none of which the plain `frnk.kmp.library.hosttest`
 // plugin covers:
 //
 //  1. `withHostTest { isIncludeAndroidResources = true }` — these modules' tests are Compose UI tests
 //     driven through a real composition (`runComposeUiTest`) under Robolectric on the JVM host
-//     (`testAndroidHostTest` — what CI gates), so Robolectric needs the merged Android resources/manifest
+//     (`testAndroidHostTest`), so Robolectric needs the merged Android resources/manifest
 //     to inflate the test host. The base hosttest plugin's plain `withHostTest {}` + commonTest deps
 //     don't fit (the Compose UI-test runtime + Robolectric have no common/iOS variant, so the suite lives
 //     in `androidHostTest`, not `commonTest`).

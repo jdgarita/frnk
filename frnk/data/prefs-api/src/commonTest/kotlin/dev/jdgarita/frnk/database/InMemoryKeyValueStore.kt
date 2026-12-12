@@ -2,9 +2,8 @@ package dev.jdgarita.frnk.database
 
 /**
  * Canonical in-memory [KeyValueStore] for `:data-prefs-api` tests. Backs strings and booleans
- * with plain maps; no persistence. (Two other in-memory copies exist — one in
- * `shared-monetization-api`'s commonTest and one in `:shared-demo`'s commonMain — but test source
- * sets aren't shared across modules, so they can't be collapsed here.)
+ * with plain maps; no persistence. (Other modules' tests and `:demo-shared` carry their own
+ * in-memory copies: test source sets aren't shared across modules, so they can't be collapsed here.)
  */
 class InMemoryKeyValueStore : KeyValueStore {
     private val strings = mutableMapOf<String, String>()

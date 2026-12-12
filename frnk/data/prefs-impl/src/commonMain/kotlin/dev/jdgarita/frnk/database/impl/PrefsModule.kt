@@ -5,8 +5,8 @@ import org.koin.dsl.module
 
 /**
  * Default key-value persistence binding: [KeyValueStore] over `multiplatform-settings`
- * (SharedPreferences on Android, NSUserDefaults on iOS). Split out of `databaseModule` at
- * restructure Stage 4 — install this alongside (or without) the SQL driver wiring; the typed
+ * (SharedPreferences on Android, NSUserDefaults on iOS). Separate from
+ * `databaseModule` (Room), so install either without the other; the typed
  * `Preference<T>` layer (`:data-prefs-api`) works over whatever this binds.
  */
 val prefsModule =

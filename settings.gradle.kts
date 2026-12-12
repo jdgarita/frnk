@@ -63,16 +63,9 @@ include(
     ":demo-android"
 )
 
-// Restructure Stage 3: modules physically live at their final layered locations under frnk/
-// (core/data/ui/capabilities) + demo/, while most Gradle project NAMES stayed unchanged until the
-// rename stages. Composite-build substitution matches group:name, so paths are free to move.
-// Stage 9 (the coordinate flip) deleted the two transient facades (shared-ui-api at
-// frnk/core/ui-api-facade, shared-ui-atoms at frnk/ui/atoms-facade) and renamed the last three
-// still-visible coordinates to their final flat names: :shared-ui-nav → :ui-bottom-nav,
-// :shared-monetization-api → :monetization-api, :shared-monetization-revenuecat → :monetization-impl.
-// Stage 10 renamed the two demo projects to their final flat names (:shared-demo → :demo-shared,
-// :androidDemoApp → :demo-android). Remaining legacy names (:shared-utils, :shared-monetization-ui)
-// flip in later stages.
+// Gradle project names are flat; the directories are layered under frnk/ (core/data/ui/capabilities)
+// and demo/. Composite-build substitution matches group:name, so a directory can move without
+// breaking hosts, but renaming a project does.
 mapOf(
     "core-di" to "frnk/core/di",
     "shared-utils" to "frnk/core/util",

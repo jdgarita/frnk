@@ -14,10 +14,10 @@ import kotlinx.serialization.Serializable
  * **Which catalogue keys which stack:** [FrnkRootRoute] keys the **root** back stack (`FrnkApp`'s root
  * `NavDisplay`) and owns everything that appears above the bottom bar (onboarding / paywall / the tab
  * shell), while [FrnkTabRoute] keys the **nested/tab** back stack inside the [Tab] shell
- * (`FrnkNestedNavScaffold`). These are plain serializable data objects/classes — `:core-nav` stays
- * Compose-free (the nav3 runtime is pure Kotlin), so the contract is consumable by feature ViewModels
- * without dragging in `compose.runtime`. Hosts may also add their own `@Serializable` `NavKey` route
- * types; the nav engine (`FrnkNavDisplay` in `:ui-scaffolds`) is generic over any `NavKey`.
+ * (`FrnkNestedNavScaffold`). These are plain serializable data objects/classes — `:core-nav` has no
+ * composables and no Compose compiler plugin, so feature ViewModels can use this contract. Hosts may
+ * also add their own `@Serializable` `NavKey` route types; the nav engine (`FrnkNavDisplay` in
+ * `:ui-scaffolds`) is generic over any `NavKey`.
  *
  * Navigation flows through the MVI effect channel: a ViewModel emits a one-shot navigation effect and a
  * single Compose-side collector mutates the host-owned `NavBackStack` (see [navigateTo] / [back]).

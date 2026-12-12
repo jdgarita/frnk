@@ -8,15 +8,14 @@ import dev.jdgarita.frnk.ui.atoms.frnkBottomSystemBarInset
 
 /**
  * The toolkit's **platform-adaptive** bottom bar. The engine is `expect`/`actual` so each platform
- * renders with what it does best — and so Material3 never leaves Android:
+ * renders with what it does best:
  *  - **Android** — a Material3 *Expressive* `HorizontalFloatingToolbar` (a floating pill), drawing each
- *    item's [FrnkNavBarItem.icon] `ImageVector` directly. The toolkit's sole Material3 surface.
- *  - **iOS** — narendraanjana09's adaptive-nav-bar: a native glassy `UITabBar` (iOS 26+) / Material3
- *    Compose bar (older), driven by each item's [FrnkNavBarItem.iosSystemIcon] SF-Symbol.
+ *    item's [FrnkNavBarItem.icon] `ImageVector` directly.
+ *  - **iOS** — the vendored `AdaptiveNavigationBar`: a native glassy `UITabBar` driven by each item's
+ *    [FrnkNavBarItem.iosSystemIcon] SF-Symbol on iOS 26+, a Material3 Compose bar before that.
  *
- * [onItemSelected] receives the tapped index. The bar renders the items only — no FAB slot (the old dynamic
- * primary-action / FAB mechanism was removed). Both actuals theme from `FrnkTheme` tokens, not the
- * platform/Material defaults.
+ * [onItemSelected] receives the tapped index. The bar renders the items only (no FAB slot). Both actuals
+ * theme from `FrnkTheme` tokens, not the platform/Material defaults.
  *
  * This is the toolkit's sole bottom-bar engine. Most hosts reach it through [FrnkNestedNavScaffold]
  * rather than calling it directly.

@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The pluggable billing backend behind the toolkit's Free/Pro layer. RevenueCat
- * (`shared-monetization-revenuecat`) and the demo fake implement this; feature code never touches it
+ * (`:monetization-impl`) and the demo fake implement this; feature code never touches it
  * directly — it goes through [EntitlementManager], which overlays god mode and persistence.
  *
  * Every method returns [AppResult] (or updates [isPro]); nothing throws.

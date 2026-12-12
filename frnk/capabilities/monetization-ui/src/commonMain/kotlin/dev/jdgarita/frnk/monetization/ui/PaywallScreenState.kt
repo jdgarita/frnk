@@ -37,7 +37,7 @@ object PaywallModelStateFactory : ModelStateFactory<PaywallModelState> {
  * @param source the analytics source (where the paywall was opened from: `home_topbar`, `settings`,
  * `feature_gate:<id>`).
  * @param dismissible `false` makes it a **hard paywall**: [PaywallIntent.Close] is ignored (no
- * [PaywallEffect.Dismiss], no `Paywall_Dismissed`), so only Pro closes it: a purchase that activated it
+ * [PaywallEffect.Dismiss], no `paywall_dismissed`), so only Pro closes it: a purchase that activated it
  * (a pending one keeps the paywall up with `stringPaywallPurchasePending`), a restore, the silent receipt
  * sync, or — when `ObserveProStatusUseCase` is bound — Pro arriving any other way (an approved pending
  * purchase, a late sync, another device). The screen hides its ✕ and swallows system back to match.

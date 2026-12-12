@@ -10,7 +10,7 @@ import dev.jdgarita.frnk.ui.scaffolds.onboarding.ext.toUiState
  *
  * Model-first: the configuration (the page list) arrives as [OnboardingArguments] at attach time
  * (see `onAttached`) rather than via the constructor; the VM mutates [OnboardingModelState] and the engine
- * derives [OnboardingScreenState] through [mapToUiState].
+ * derives [OnboardingScreenState] through its constructor `mapper`.
  */
 class OnboardingViewModel :
     MviViewModel<OnboardingArguments, OnboardingModelState, OnboardingScreenState, OnboardingIntent, OnboardingEffect>(

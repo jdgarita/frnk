@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 /**
  * Reducer/effect tests for the model-first [OnboardingViewModel]. The pages arrive as
  * [OnboardingArguments] at attach time (no constructor seed), so every test `attach`es first. Follows the
- * `ModelMviViewModelTest`/`HomeViewModelTest` template: `Dispatchers.setMain` so `viewModelScope` drives
+ * `MviViewModelTest`/`HomeViewModelTest` template: `Dispatchers.setMain` so `viewModelScope` drives
  * the intent collector. Lives in `androidHostTest` because this module has no `commonTest` source set.
  */
 class OnboardingViewModelTest {

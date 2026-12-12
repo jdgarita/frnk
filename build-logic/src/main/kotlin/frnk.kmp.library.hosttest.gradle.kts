@@ -10,9 +10,9 @@ import org.gradle.kotlin.dsl.getByType
 // modules apply this alongside `id("frnk.kmp.library.compose")` (plugin application is idempotent, so the
 // base plugin is still applied exactly once).
 //
-// Modules that DON'T fit stay on the base `frnk.kmp.library`: :shared-ui-atoms (needs the
+// :ui-components and :ui-scaffolds use `frnk.kmp.library.composehosttest` instead: they need the
 // `withHostTest { isIncludeAndroidResources = true }` variant + an androidHostTest source set, not
-// commonTest).
+// commonTest.
 
 plugins {
     id("frnk.kmp.library")

@@ -6,9 +6,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The frnk-owned [HapticFeedback] implementation: holds the enabled flag and gates every [perform]
- * call, delegating actual vibration to a pluggable [HapticEngine]. Library- and Compose-free, so it
- * lives in `:shared-ui-api`; the `multihaptic`-backed engine is supplied by `:shared-ui-atoms`
- * (`rememberFrnkHaptics`), which needs a Compose `Vibrator`.
+ * call, delegating actual vibration to a pluggable [HapticEngine]. Library- and Compose-free;
+ * the `multihaptic`-backed engine comes from `rememberFrnkHaptics`, which resolves the `Vibrator` in
+ * composition.
  *
  * The [isEnabled] flag is in-memory by default — same trade-off as `AppearanceController`. Hosts that
  * want it to survive process death can hoist their own state into `FrnkTheme(haptics = ...)`.

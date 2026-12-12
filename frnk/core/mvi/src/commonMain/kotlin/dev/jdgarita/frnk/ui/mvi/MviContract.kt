@@ -4,7 +4,8 @@ package dev.jdgarita.frnk.ui.mvi
 
 /**
  * The data-only layer of a [MviViewModel] — holds just the data, no UI decoration. The VM mutates
- * a [ModelState] and the engine derives the [UiState] from it via `mapToUiState`.
+ * a [ModelState] and the engine derives the [UiState] from it with the
+ * `mapper` passed to the [MviViewModel] constructor.
  */
 interface ModelState
 

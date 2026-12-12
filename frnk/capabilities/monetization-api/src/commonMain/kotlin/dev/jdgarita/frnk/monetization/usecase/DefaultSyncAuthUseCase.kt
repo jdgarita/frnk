@@ -30,7 +30,7 @@ class DefaultSyncAuthUseCase(
 
     private suspend fun syncIdentity(id: String): AppResult<Unit, CommonError> {
         // Best-effort sinks. Each logs its own failure internally and neither may gate the app, so
-        // an unconfigured Firebase degrades telemetry rather than blocking a scan. Their results
+        // an unconfigured sink degrades telemetry rather than blocking the app. Their results
         // are deliberately discarded — only the billing backend decides whether the sync succeeded,
         // because it is the one an outbound request actually depends on.
         crashReporter.identify(id)
@@ -39,7 +39,7 @@ class DefaultSyncAuthUseCase(
         return entitlementManager.identify(id).fold(
             onSuccess = {
                 // Emitted here, not inside the analytics binding: the event describes the whole
-                // sync, so it has to follow the step that determines success. Firebase attaches the
+                // sync, so it has to follow the step that determines success. The tracker attaches the
                 // user id set above to it automatically.
                 analyticsTracker.track(ToolkitEvent.IdentitySynced)
                 AppResult.Success(Unit)
@@ -51,12 +51,12 @@ class DefaultSyncAuthUseCase(
     }
 
     /**
-     * Records a failed sync identically wherever it happened: a Crashlytics breadcrumb — not a
+     * Records a failed sync identically wherever it happened: a crash-reporter breadcrumb — not a
      * non-fatal, since no throwable survives either path and both causes (offline device,
      * unreachable billing backend) are expected rather than exceptional — plus an
      * [ToolkitEvent.IdentitySyncFailed] event.
      *
-     * [stage] separates a Firebase-auth failure from a billing-backend one, which have completely
+     * [stage] separates an identity-provider failure from a billing-backend one, which have completely
      * different remediations; both params stay low-cardinality, so they segment cleanly and pair
      * with [ToolkitEvent.IdentitySynced] to give a failure rate rather than a bare count.
      */

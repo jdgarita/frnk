@@ -28,15 +28,15 @@ private val PillBottomMargin = 12.dp
  * **Android** [FrnkBottomFloatingBar] — a Material3 *Expressive* [HorizontalFloatingToolbar] rendered as a
  * floating pill, centered at the bottom. Each [FrnkNavBarItem] becomes an [IconButton] over the item's
  * [FrnkNavBarItem.icon] `ImageVector` (icon-only); the selected item tints to `colorPrimary`, idle items to
- * `colorOnSurfaceVariant`. The pill width animates via [animateContentSize] as items change.
+ * `colorOnSurfaceVariant`.
  *
- * **No FAB (Mode B).** The toolkit's primary action is a permanent centered nav item injected by the scaffold,
- * so the bar always uses the **plain** toolbar overload (no `floatingActionButton` slot). This matters: the
- * `floatingActionButton`-slot overload reserves the docked-FAB gap on the right *even when the slot is
- * empty*, which would shift the pill left-of-centre. The plain overload keeps the pill horizontally centred.
+ * **No FAB.** The bar always uses the **plain** toolbar overload (no `floatingActionButton` slot). This
+ * matters: the `floatingActionButton`-slot overload reserves the docked-FAB gap on the right *even when
+ * the slot is empty*, which would shift the pill left-of-centre. The plain overload keeps the pill
+ * horizontally centred.
  *
- * Colors come from `FrnkTheme` tokens, not `MaterialTheme` — `HorizontalFloatingToolbar` is the toolkit's
- * sole Material3 surface and is themed explicitly. This actual never touches `DrawableResource`.
+ * Colors come from `FrnkTheme` tokens, not `MaterialTheme`: the toolkit installs none, so the
+ * toolbar is themed explicitly. This actual never touches `DrawableResource`.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

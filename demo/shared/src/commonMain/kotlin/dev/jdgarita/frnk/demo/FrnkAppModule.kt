@@ -34,23 +34,24 @@ import kotlin.time.Duration.Companion.days
 
 /**
  * The demo's host-side fakes, installed through `frnkModules { modules(frnkAppModule) }` in
- * [bootstrapDemoKoin] — the builder supplies the scaffold VMs, the mandatory PostHog + Sentry pair and
- * the no-op remote config; this module only binds what a real host would back with a paid SDK
- * (`revenueCatModule`, `prefsModule`, `databaseModule`). Observability is deliberately NOT faked
- * here: every host ships the real providers, the demo included.
+ * [bootstrapDemoKoin] — the builder supplies the scaffold VMs and the mandatory PostHog + Sentry
+ * pair; this module only binds what a real host would back with a paid SDK (`revenueCatModule`,
+ * `prefsModule`, `databaseModule`). Observability is deliberately NOT faked here: every host ships
+ * the real providers, the demo included.
  */
 val frnkAppModule =
     module {
-        // Stage 11 capability scaffolds — camera/permissions have no impl yet, so they stay no-op
+        // Capability scaffolds: camera/permissions have no impl yet, so they stay no-op
         // everywhere (demoed as such).
         includes(cameraModule)
         includes(permissionsModule)
         // The REAL local-notifications impl on both platforms (WorkManager / UNUserNotificationCenter
         // — OS APIs only, no paid SDK), driving the Home tab's trial-reminder demo.
         includes(localNotificationsModule)
-        // The real frnk monetization layer (DefaultEntitlementManager + FeatureGate) over a FAKE
-        // provider — so the demo exercises the actual god-mode / Free-Pro logic cross-platform without
-        // a paid SDK. A real host installs `revenueCatModule` instead (androidDemoApp does).
+        // The real frnk monetization layer (DefaultEntitlementManager + FeatureGate) over a
+        // FAKE provider — so the demo exercises the actual god-mode / Free-Pro logic
+        // cross-platform without a paid SDK. A real host installs `revenueCatModule` instead
+        // (iosDemoApp does; demo-android too, when a key is set).
         includes(monetizationModule)
         includes(paywallScaffoldModule)
         single<EntitlementProvider> { FakeEntitlementProvider() }
@@ -65,8 +66,8 @@ val frnkAppModule =
         // session — a real host's prefsModule makes it survive relaunch).
         includes(hapticsPreferenceModule(key = "frnk.demo.haptics.enabled"))
         // In-memory NoteStore default so DemoKit/iOS stays free of the bundled SQLite driver.
-        // androidDemoApp overrides it with the REAL path — databaseModule (:data-db-impl) +
-        // demoNotesModule (demo-owned DemoDatabase over DatabaseFactory, OQ-2) — and the
+        // demo-android overrides it with the REAL path — databaseModule (:data-db-impl) +
+        // demoNotesModule (demo-owned DemoDatabase over DatabaseFactory) — and the
         // Robolectric round-trip is covered by NoteStoreRoundTripTest.
         single<NoteStore> { FakeNoteStore() }
         viewModel { DemoHomeViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
@@ -203,7 +204,7 @@ class FakeKeyValueStore : KeyValueStore {
  * In-memory [NoteStore] for the demo — same role as [FakeEntitlementProvider]: it lets the demo
  * exercise the persistence api surface without the bundled SQLite driver, keeping DemoKit
  * cinterop-free. The real relational path is `demoNotesModule`'s `RoomNoteStore`
- * (`dev.jdgarita.frnk.demo.notes`), which androidDemoApp installs over this.
+ * (`dev.jdgarita.frnk.demo.notes`), which demo-android installs over this.
  */
 class FakeNoteStore : NoteStore {
     private val notes = mutableListOf<Note>()

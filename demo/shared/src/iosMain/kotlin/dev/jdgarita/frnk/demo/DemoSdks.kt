@@ -18,10 +18,11 @@ import kotlin.experimental.ExperimentalNativeApi
  * the DSN blank and the config fails here, naming the key. RevenueCat's `revenueCatModule` +
  * `revenueCatIdentityModule` override the demo's fake provider / identity.
  *
- * The native SDKs (SPM products `RevenueCat`, `Sentry`, `PostHog`) must be linked by `iosDemoApp`;
- * DemoKit defers their symbols under `dynamic_lookup`. `Sentry.init` installs the SDK's own
- * unhandled-Kotlin-exception hook, so the "Force crash" panic button reports to Sentry with no
- * extra native wiring.
+ * `iosDemoApp` links the native Sentry and PostHog SDKs (SPM products `Sentry`, `PostHog`); DemoKit
+ * defers their symbols under `dynamic_lookup`. It must NOT link RevenueCat: purchases-kmp already
+ * bundles purchases-ios in DemoKit, and a second copy crashes at launch. `Sentry.init` installs the
+ * SDK's own unhandled-Kotlin-exception hook, so the "Force crash" panic button reports to Sentry
+ * with no extra native wiring.
  */
 @OptIn(ExperimentalNativeApi::class)
 fun bootstrapDemoKoinWithSdks(): KoinApplication {

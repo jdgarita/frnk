@@ -4,17 +4,17 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /**
- * Koin bindings for the settings scaffold. Hosts that use the VM-backed [FrnkSettingsScreen] convenience
- * composable must install this module (or `includes(settingsScaffoldModule)` it from a parent module).
+ * Koin bindings for the settings scaffold. Hosts that drive [FrnkSettingsScreen] with [SettingsViewModel]
+ * must install this module (or `includes(settingsScaffoldModule)` it from a parent module);
+ * `frnkUiModules()` in `:ui-app` includes it.
  *
- * The ViewModel takes the initial [SettingsScreenState] as a runtime parameter, so the call site
- * passes the configured sections via `parametersOf(initialState)` — the catalog stays at the
- * composable boundary rather than in the DI graph.
+ * The ViewModel takes no initial state: it starts from [SettingsModelState.DEFAULT], and a host hands
+ * over its own catalogue with [SettingsIntent.ConfigChanged].
  *
  * The `ObserveProStatusUseCase` is resolved via Koin (`get()`) — its binding ships in
- * `monetizationModule`, so hosts that use the VM-backed Settings scaffold must install monetization.
- * A `HapticsPreference` (`hapticsPreferenceModule`) is optional: when bound, the haptics row shows
- * the stored switch.
+ * `monetizationModule`, so hosts that resolve [SettingsViewModel] must install monetization. A
+ * `HapticsPreference` (`hapticsPreferenceModule`) is optional: when bound, the haptics row shows the
+ * stored switch.
  */
 val settingsScaffoldModule =
     module {

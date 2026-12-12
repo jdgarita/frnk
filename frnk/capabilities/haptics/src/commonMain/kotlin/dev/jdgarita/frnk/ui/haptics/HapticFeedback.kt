@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The toolkit's **simplified, host-facing haptics API**. A single instance is installed by
- * `FrnkTheme` as the `LocalFrnkHaptics` composition local (in `:shared-ui-atoms`), so any composable
+ * `FrnkTheme` as the `LocalFrnkHaptics` composition local, so any composable
  * — toolkit atom or host screen — fires feedback with one line:
  *
  * ```
@@ -29,8 +29,8 @@ interface HapticFeedback {
 
 /**
  * Low-level SPI the platform binding supplies to [DefaultHapticFeedback]: turn a semantic
- * [HapticType] into an actual device vibration. The `multihaptic` binding (`MultiHapticEngine` in
- * `:shared-ui-atoms`) implements this; tests use a fake. Kept separate from [HapticFeedback] so the
+ * [HapticType] into an actual device vibration. The `multihaptic` binding ([MultiHapticEngine])
+ * implements this; tests use a fake. Kept separate from [HapticFeedback] so the
  * enabled-flag/gating logic stays Compose- and library-free here.
  */
 fun interface HapticEngine {

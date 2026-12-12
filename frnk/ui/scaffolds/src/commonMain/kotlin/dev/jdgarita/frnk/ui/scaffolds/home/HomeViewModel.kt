@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.onEach
 
 /**
  * UI-state machine for [FrnkHomeScreen]. Its model holds just the top-bar title plus the reactive
- * `isPro` flag (mirrored in from [ObserveProStatusUseCase]); `mapToUiState` derives the chrome — the
+ * `isPro` flag (mirrored in from [ObserveProStatusUseCase]); the `mapper` derives the chrome — the
  * top-bar "Upgrade" action shows only while Free. Top-bar interactions re-emit as the matching
  * [HomeEffect] so the host decides what each means (navigate, open the paywall, …) by collecting the
  * effects. Mirrors [dev.jdgarita.frnk.ui.scaffolds.settings.SettingsViewModel].
@@ -29,7 +29,7 @@ class HomeViewModel(
     val isPro: StateFlow<Boolean> = observeProStatus.invoke()
 
     init {
-        // Mirror the reactive Free/Pro status into the model; mapToUiState re-derives the top-bar
+        // Mirror the reactive Free/Pro status into the model; the mapper re-derives the top-bar
         // "Upgrade" action off it (shown only while Free).
         isPro
             .onEach { pro -> updateModel { copy(isPro = pro) } }

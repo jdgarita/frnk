@@ -46,9 +46,9 @@ data object SettingsArguments : Arguments
 
 /**
  * Data-only layer for [SettingsViewModel]. Carries everything needed to render [SettingsScreenState]:
- * the VM is seeded from the host-built [SettingsScreenState] (via
- * [toModelState][dev.jdgarita.frnk.ui.scaffolds.settings.ext.toModelState]), mutates *this* through the
- * reducers, and the engine derives the rendered [SettingsScreenState] via the VM's `mapToUiState`
+ * the VM starts from [DEFAULT], folds in a host-built [SettingsScreenState] on
+ * [SettingsIntent.ConfigChanged], mutates *this* through the reducers, and the engine derives the
+ * rendered [SettingsScreenState] via the VM's `mapper`
  * ([toUiState][dev.jdgarita.frnk.ui.scaffolds.settings.ext.toUiState]). Fields mirror
  * [SettingsScreenState]'s data fields one-for-one; the computed `developerVisible` and the
  * `DEVELOPER_REVEAL_TAPS` companion stay on [SettingsScreenState].
@@ -57,7 +57,7 @@ data object SettingsArguments : Arguments
 data class SettingsModelState(
     val title: FrnkStringSource = FrnkStringSource.Token(stringSettings),
     // Same minimal token-only default as [SettingsScreenState], so the model is constructible without a
-    // host catalogue; the real catalogue is seeded from the constructor's initial state.
+    // host catalogue; a host's own catalogue arrives via [SettingsIntent.ConfigChanged].
     val sections: List<SettingsSectionState> =
         listOf(
             SettingsSectionState(
@@ -360,8 +360,8 @@ sealed interface SettingsIntent : UiIntent {
     /**
      * The host recomputed the catalogue (e.g. `isPro` flipped, or a string/icon/`extraSections`
      * override changed) and handed down a fresh [newState]. The reducer adopts [newState]'s
-     * structure (subscription rows, titles, icons, footer, section list) while preserving the
-     * VM-owned interaction state — toggle `checked` values, the selected theme, and the version-tap
+     * structure (subscription rows, row titles, icons, footer, section list) and selected theme while
+     * preserving the VM-owned interaction state — toggle `checked` values and the version-tap
      * dev-reveal progress — so reacting to entitlement changes never resets the user's in-session
      * choices. This replaces the old "re-key the ViewModel to re-seed it" approach.
      */

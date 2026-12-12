@@ -145,7 +145,7 @@ class DefaultSyncAuthUseCaseTest {
                     analytics
                 ).identify()
 
-            // Telemetry is best-effort: an unconfigured Firebase must not block a scan.
+            // Telemetry is best-effort: an unconfigured sink must not block the app.
             assertEquals(AppResult.Success(Unit), result)
             assertEquals(TrackedEvent("identity_synced", emptyMap()), analytics.tracked.single())
         }

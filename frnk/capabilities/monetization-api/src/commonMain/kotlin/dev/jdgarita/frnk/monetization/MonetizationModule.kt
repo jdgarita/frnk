@@ -19,8 +19,8 @@ internal val FRNK_APPLICATION_SCOPE = named("frnkApplicationScope")
 
 /**
  * frnk-owned monetization bindings, independent of any billing SDK. Binds the canonical
- * [EntitlementManager] over whatever [EntitlementProvider] the host installs (RevenueCat in `:shared`,
- * a fake in `:shared-demo`) plus [FeatureGate].
+ * [EntitlementManager] over whatever [EntitlementProvider] the host installs (RevenueCat in
+ * `:monetization-impl`, a fake in `:demo-shared`) plus [FeatureGate].
  *
  * Requires an [EntitlementProvider], a [dev.jdgarita.frnk.database.KeyValueStore] (for god-mode
  * persistence), an [dev.jdgarita.frnk.backend.AnalyticsTracker], and an

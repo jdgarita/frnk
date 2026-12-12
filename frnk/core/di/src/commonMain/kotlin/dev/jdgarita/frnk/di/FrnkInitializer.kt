@@ -17,7 +17,8 @@ import org.koin.mp.KoinPlatformTools
  *         listOf(
  *             databaseModule, prefsModule,         // Room DatabaseFactory / KeyValueStore
  *             postHogAnalyticsModule(postHogConfig), sentryCrashReportingModule(sentryConfig), // observability — always both
- *             revenueCatModule, monetizationModule, paywallScaffoldModule, // monetization stack
+ *             revenueCatModule, revenueCatIdentityModule,   // EntitlementProvider + anonymous identity
+ *             monetizationModule, paywallScaffoldModule,    // rest of the monetization stack
  *         ) + hostModules,
  * )
  * ```
@@ -45,9 +46,9 @@ fun initializeFrnk(
     }.also { if (validate) validator(it.koin) }
 
 /**
- * Fail-fast accessor for the global Koin started by [initializeFrnk] — used by entry-point
- * composables (e.g. `FrnkApp`) to turn a missing bootstrap into an immediate, explained
- * crash instead of a deep `NoDefinitionFound` later.
+ * Fail-fast accessor for the global Koin started by [initializeFrnk]: turns a missing bootstrap
+ * into an immediate, explained crash instead of a deep `NoDefinitionFound` later. `FrnkApp` does not
+ * call it, so a host that wants the check calls it before composing.
  */
 fun requireFrnkKoin(): Koin =
     checkNotNull(KoinPlatformTools.defaultContext().getOrNull()) {

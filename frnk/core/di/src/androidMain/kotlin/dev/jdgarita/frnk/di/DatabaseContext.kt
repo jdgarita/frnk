@@ -9,8 +9,7 @@ import android.content.Context
  *
  * The androidMain `initializeFrnk(context, modules)` overload sets it; a host that bypasses
  * `initializeFrnk` MUST set it from `Application.onCreate` before Koin resolves either binding.
- * Lives here (not in an impl module) since restructure Stage 4 so both data impls can share it
- * without depending on each other.
+ * Lives here (not in an impl module) so both data impls can share it without depending on each other.
  */
 object DatabaseContext {
     lateinit var application: Context

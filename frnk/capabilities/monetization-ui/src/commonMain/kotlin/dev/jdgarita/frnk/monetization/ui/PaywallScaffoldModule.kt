@@ -18,8 +18,9 @@ val paywallScaffoldModule =
                 paywallPurchaseUseCase = get(),
                 analytics = get(),
                 syncAuthUseCase = get(),
-                // Optional so a graph without monetizationModule's binding still builds; a hard paywall then
-                // closes only through purchase / restore / sync results.
+                // Null only in a graph that binds its own PaywallPurchaseUseCase and SyncAuthUseCase instead of
+                // installing monetizationModule. A hard paywall then closes only through purchase / restore /
+                // sync results.
                 observeProStatus = getOrNull()
             )
         }

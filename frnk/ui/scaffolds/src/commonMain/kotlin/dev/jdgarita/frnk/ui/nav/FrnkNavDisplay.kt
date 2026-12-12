@@ -39,11 +39,11 @@ fun rememberFrnkNavBackStack(
  * entry decorators (saveable-state-holder + ViewModel-store, so each entry keeps its `rememberSaveable`
  * state and its scoped `ViewModel`s) and the toolkit's slide [frnkEnterTransition]/[frnkExitTransition].
  *
- * The **host owns the back stack** (a `NavBackStack<NavKey>` from [rememberFrnkNavBackStack]). By default
- * routes resolve through Koin's [koinEntryProvider] (pair with the `navigation<Route> { … }` DSL); pass a
- * local `entryProvider { entry<Route> { … } }` to register destinations inline instead (the demo does this
- * because its screens share one host-scoped ViewModel). Transitions are overridable for hosts that want a
- * different motion; the back-stack mutation helpers ([navigateTo], [back], [clearAndNavigateTo]) drive it.
+ * The **host owns the back stack** (a `NavBackStack<NavKey>` from [rememberFrnkNavBackStack]). By
+ * default routes resolve through Koin's [koinEntryProvider] (pair with the `navigation<Route> { … }`
+ * DSL); pass a local `entryProvider { entry<Route> { … } }` to register destinations inline instead.
+ * Transitions are overridable for hosts that want a different motion; the back-stack mutation helpers
+ * ([navigateTo], [back], [clearAndNavigateTo]) drive it.
  */
 @OptIn(KoinExperimentalAPI::class)
 @Composable

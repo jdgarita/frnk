@@ -26,7 +26,7 @@ data class DemoHomeScreenState(
     val gallerySwitchOn: Boolean = true,
     val gallerySegmentIndex: Int = 0,
     val galleryNavIndex: Int = 0,
-    // Stage 11 capability scaffolds — Remote Config value + camera/permission no-op outcomes.
+    // Capability scaffolds: camera/permission no-op outcomes.
     val cameraResult: String = "Not captured",
     val cameraPermission: String = "",
     // Trial reminders — EntitlementStatus trial/expiry/renewal + the local-notification permission.
@@ -53,7 +53,7 @@ data class DemoHomeModelState(
     val gallerySwitchOn: Boolean = true,
     val gallerySegmentIndex: Int = 0,
     val galleryNavIndex: Int = 0,
-    // Stage 11 capability scaffolds — Remote Config value + camera/permission no-op outcomes.
+    // Capability scaffolds: camera/permission no-op outcomes.
     val cameraResult: String = "Not captured",
     val cameraPermission: String = "",
     // Trial reminders — EntitlementStatus trial/expiry/renewal + the local-notification permission.
@@ -116,7 +116,7 @@ sealed interface DemoHomeIntent : UiIntent {
         val index: Int
     ) : DemoHomeIntent
 
-    // Stage 11 capability scaffolds.
+    // Capability scaffolds.
 
     data object CapturePhoto : DemoHomeIntent
 

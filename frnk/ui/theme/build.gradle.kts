@@ -2,12 +2,11 @@ plugins {
     id("frnk.kmp.library.compose")
 }
 
-// :ui-theme — the toolkit design-system foundation (restructure Stage 7a): tokens (FrnkColors,
-// FrnkTypography, FrnkSpacing, FrnkShapes, FrnkIconSize) + the theme engine (FrnkTheme over
-// buildPlatformTheme, FrnkThemeConfig, FrnkStrings/FrnkIcons registries, FrnkRipple, the animated
-// light/dark appearance). Sits below :ui-components and :ui-scaffolds; depends on :haptics because
-// FrnkTheme installs LocalFrnkHaptics so atoms vibrate with zero host wiring (same precedent as the
-// ambient ripple). No upward ui deps.
+// :ui-theme — the toolkit design-system foundation: tokens (FrnkColors, FrnkTypography, FrnkSpacing,
+// FrnkShapes, FrnkIconSize) + the theme engine (FrnkTheme over buildPlatformTheme, FrnkThemeConfig,
+// FrnkStrings/FrnkIcons registries, FrnkRipple, the animated light/dark appearance). Sits below
+// :ui-components and :ui-scaffolds; depends on :haptics because FrnkTheme installs LocalFrnkHaptics so
+// atoms vibrate with zero host wiring (same precedent as the ambient ripple). No upward ui deps.
 kotlin {
     android {
         namespace = "${libs.versions.frnk.groupId.get()}.ui.theme"

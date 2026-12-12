@@ -25,7 +25,7 @@ internal object SentrySdkGateway : SentryGateway {
         throwable: Throwable,
         extras: Map<String, String>
     ) {
-        // Scoped to this one event: nothing leaks into the next report, unlike Crashlytics' global keys.
+        // Scoped to this one event: nothing leaks into the next report.
         Sentry.captureException(throwable) { scope ->
             extras.forEach { (key, value) -> scope.setExtra(key, value) }
         }
@@ -48,8 +48,8 @@ internal object SentrySdkGateway : SentryGateway {
  * call is wrapped in [runCatching] so an SDK that failed to start degrades to a logged no-op.
  *
  * On Apple targets `Sentry.init` installs the SDK's own Kotlin unhandled-exception hook, and
- * `captureException` carries the throwable's real Kotlin frames, so nothing here replaces CrashKiOS —
- * there is no native hook to install.
+ * `captureException` carries the throwable's real Kotlin frames, so there is no native hook to
+ * install.
  */
 internal class SentryCrashReporter(
     private val gateway: SentryGateway = SentrySdkGateway

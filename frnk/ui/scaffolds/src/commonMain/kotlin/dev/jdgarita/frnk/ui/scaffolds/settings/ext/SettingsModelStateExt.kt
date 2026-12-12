@@ -13,7 +13,7 @@ import dev.jdgarita.frnk.ui.theme.FrnkStringSource
 
 /**
  * Project the data-only [SettingsModelState] back into the rendered [SettingsScreenState] the UI
- * collects (the VM's `mapToUiState`). Field-for-field; `developerVisible` derives from the projected
+ * collects (the VM's `mapper`). Field-for-field; `developerVisible` derives from the projected
  * fields.
  */
 internal fun SettingsModelState.toUiState(): SettingsScreenState =
@@ -66,9 +66,9 @@ internal fun SettingsModelState.mergedWith(incoming: SettingsScreenState): Setti
         )
 
     // VM-owned interaction state carried across a config swap: toggle `checked` (reconciled above) and
-    // the dev-reveal counters below. Everything else — title, footer, sections, the selected theme — is
-    // adopted from [incoming]. When adding a new *user-mutated* field to the settings state, preserve it
-    // here too, or it will silently reset to the incoming seed on every ConfigChanged.
+    // the dev-reveal counters below. Footer, sections and the selected theme are adopted from [incoming];
+    // its top bar is not, because [toUiState] sets that. When adding a new *user-mutated* field
+    // to the settings state, preserve it here too, or it will silently reset to the incoming seed on every ConfigChanged.
     return SettingsModelState(
         sections = incoming.sections.map(::reconcile),
         footer = incoming.footer,
