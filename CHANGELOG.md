@@ -15,6 +15,32 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ## [Unreleased]
 
+### Added
+
+- **A failed RevenueCat entitlement verification is reported to Sentry** (`:monetization-impl`). When the
+  SDK returns `VerificationResult.FAILED`, frnk sends one handled error,
+  `EntitlementVerificationFailedException`, through `CrashReporter`. Its extras are the verification
+  result, the Pro entitlement id and whether the user is Pro. They add nothing else about the customer or
+  the purchase, but the event carries the usual Sentry user id (set when the app identifies the user) and
+  breadcrumbs. `isPro` and the result of a purchase or restore do not change.
+  **What hosts see:**
+  - At most one report per app launch, and nothing to set up. It counts the session as errored in Sentry,
+    on iOS too since sentry-cocoa 9.35.0 (see the Sentry entry below). A graph without a `CrashReporter`
+    sends nothing.
+  - The SDK keeps the result with its cached customer info, so one failure can be reported again on later
+    launches until a fresh response replaces the cache. The Sentry event count is not the number of failed
+    checks.
+  - With `verificationMode` set to `DISABLED` the SDK verifies nothing new, but an earlier failure can
+    still be reported from the cache until customer info is refreshed.
+  - Only customer info that reaches frnk is checked. A host that set its own `PurchasesDelegate` gets no
+    reports for background updates, only for frnk's own calls such as `refresh()`.
+- **`Modifier.frnkSwipeActionTarget()`** (`:ui-components`). Marks the element inside your own `FrnkSwipeable`
+  that offers the swipe actions to screen readers: a clickable card, the root of plain content, or a
+  `FrnkListRow` through its `modifier`. Outside a `FrnkSwipeable` it does nothing.
+- **`stringOnboardingPage`** (`:ui-theme`). What a screen reader says for the onboarding page dots: "Page
+  {current} of {total}" (EN + ES). A host that overrides it, or that ships another language, keeps both
+  placeholders.
+
 ### Changed
 
 - **The docs are consolidated.** `docs/ARCHITECTURE.md` is the only architecture document,
@@ -42,15 +68,46 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   `FrnkNavBarDefaults.reservedHeight` and `LocalFrnkBottomBarInset` now always clear the native bar.
   **What hosts see:** on an iPhone without a home indicator, such as the iPhone SE, they grow by 8 dp, from 80
   to 88, so scrolled content ends 8 dp higher. Other devices, older iOS and Android keep their values.
-
-### Added
-
-- **`Modifier.frnkSwipeActionTarget()`** (`:ui-components`). Marks the element inside your own `FrnkSwipeable`
-  that offers the swipe actions to screen readers: a clickable card, the root of plain content, or a
-  `FrnkListRow` through its `modifier`. Outside a `FrnkSwipeable` it does nothing.
-- **`stringOnboardingPage`** (`:ui-theme`). What a screen reader says for the onboarding page dots: "Page
-  {current} of {total}" (EN + ES). A host that overrides it, or that ships another language, keeps both
-  placeholders.
+- **Sentry is upgraded: sentry-kmp 0.30.0**, which bundles sentry-android 8.64.0 and is built against
+  sentry-cocoa 9.35.0. **iOS hosts must move their `sentry-cocoa` Swift package to 9.35.x** ("Up to Next
+  Minor" from 9.35.0), to match sentry-kmp.
+  **What iOS hosts see:** since sentry-cocoa 9.35.0 (getsentry/sentry-cocoa #9597), an error-level event
+  adds to the session's error count. A session with a handled error sent through
+  `CrashReporter.recordException` was counted healthy before and is now counted errored, so errored-session
+  numbers, and alerts on them, can rise.
+  **If you cannot upgrade frnk yet:** the prebuilt binary of sentry-cocoa 9.30.2, the version frnk asked
+  for before, was signed with a certificate revoked on 2026-11-13. Xcode reports that the signature of
+  "Sentry.xcframework" cannot be validated (`CSSMERR_TP_CERT_REVOKED`, see
+  https://github.com/getsentry/sentry-cocoa/issues/9645). Take 9.30.3, the same release re-signed, which
+  your existing "Up to Next Minor" from 9.30.2 rule already allows.
+  Android hosts change nothing, with one exception: since 8.64.0, a host that adds its own newer
+  `io.sentry:*` artifact raises every Sentry module to that version through Sentry's BOM. Do not add one
+  newer than 8.64.0. The Sentry Android Gradle plugin that `frnk.android.sentry` applies is now 6.29.0.
+- **RevenueCat is upgraded: purchases-kmp 4.4.0**, which brings purchases-android 11.7.0 and bundles
+  purchases-ios 5.107.0. **iOS hosts still must not link `purchases-ios`**: two copies crash at launch
+  (purchases-kmp #882, still open).
+  **What hosts see:**
+  - The SDK's `Store` enum has two new values, `ROKU` and `PAYPAL`. A host with an exhaustive `when` on it
+    must handle them to compile. frnk's own API does not expose `Store`.
+  - RevenueCat now checks the signature of entitlement responses by default: `verificationMode` is
+    `INFORMATIONAL`, it was `DISABLED`. A failed check is reported in the SDK's `VerificationResult` and
+    blocks nothing. frnk reports it to Sentry (see Added) but does not act on it, so `isPro` is decided as
+    before. To keep the old behaviour, set `verificationMode` to `DISABLED` in `Purchases.configure`. The
+    first launch after the upgrade clears RevenueCat's cached HTTP responses. From reading the SDK source,
+    the stored customer info is kept, although the SDK's docs say that cache is cleared; this was not
+    tested on a device.
+  - Promotional entitlements now end at their expiry date by the device clock, with no offline grace period.
+    Before, cached customer info fetched less than 3 days earlier kept them active. Store subscriptions keep
+    their grace period.
+  - When a promotional entitlement expires while the app runs, the SDK now notifies its delegate, so `isPro`
+    can turn off without a refresh. A host that set its own `PurchasesDelegate` gets that call instead.
+  - Android: Play Billing stays at 9.1.0. purchases-android fixes billing requests that hung while
+    connecting or retried without limit, and reconnects to the billing service automatically.
+- **frnk's own Gradle wrapper is 9.9.4** (was 9.6.0), which includes Gradle security fixes. It is used only
+  when frnk is built on its own. A host builds with its own wrapper, so this does not upgrade it.
+- **Other updates:** AGP 9.5.3, KSP 2.3.15 and navigation3-runtime 1.2.2. Hosts that read frnk's version
+  catalog get them with it. Robolectric, used only in tests, goes from 4.17 to 4.18.1, a minor update that
+  drops SDK 23. That matters only to hosts that take Robolectric from frnk's catalog.
 
 ### Fixed
 
@@ -100,6 +157,9 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
     and a `FrnkListRow` with `swipe` has its title and subtitle as its content description.
     `onNodeWithContentDescription` finds a swipe button by its `label` first. It now finds the search field by
     its placeholder when it has text.
+- **Android: a possible main-thread hang or ANR in Sentry** (`:crash-sentry`), at startup or on return to
+  the foreground, when Android is slow to register network callbacks. It affects sentry-android 8.60.0 to
+  8.63.0 (frnk shipped 8.61.0) and is fixed in 8.64.0.
 - **`scripts/doctor.sh` (`make doctor`) checks what the build and demos need today.** It fails when
   `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`
   for either demo or a missing `Secrets.xcconfig`. It also accepts a key set as a Gradle
@@ -109,6 +169,17 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 - **`validateFrnkBootstrap()` names both scaffolds that need monetization** (`:ui-app`). The message
   for a missing monetization stack said only the Settings scaffold needs it; it now says the Home
   and Settings scaffolds do.
+- **One Xcode build of the iOS demo contains the current Kotlin code.** The script that builds
+  `DemoKit.xcframework` ran after Xcode had already copied the framework, so the first build after a Kotlin
+  change linked the previous one. It now runs in an aggregate target, `BuildDemoKit`, that declares the
+  framework as its output. Release builds of the demo also linked the debug framework; they now link the
+  release one. **iOS hosts that followed `docs/HOST_INTEGRATION.md` have the first problem and must change
+  their Xcode project:** move the script from the app target to an aggregate target, declare the XCFramework
+  as its output, and make the app depend on that target. Turn User Script Sandboxing off on the new target,
+  and check that the app's XCFramework path is not fixed to `debug`. **CI and release jobs that build or
+  archive Release from a clean checkout must first run the `assemble<Name>ReleaseXCFramework` task**
+  (`:demo-shared:assembleDemoKitReleaseXCFramework` for the demo). Building only the debug framework first is
+  no longer enough. The steps are in "Xcode build phases".
 
 ## [0.14.1] - 2026-11-20
 

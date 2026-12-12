@@ -4,7 +4,7 @@
 # (`libs.versions.frnk.groupId.get()`). Lives here because the catalog is the one thing visible to BOTH
 # the build-logic included build and the module build scripts — buildSrc was visible only to the latter.
 frnk-groupId = "dev.jdgarita.frnk"
-agp = "9.5.1"
+agp = "9.5.3"
 kotlin = "2.4.21"
 compose-multiplatform = "1.12.2"
 compose-unstyled = "2.10.2"
@@ -15,7 +15,7 @@ datetime = "0.8.0"
 koin = "4.2.2"
 room = "2.8.5"
 sqlite = "2.7.1"
-ksp = "2.3.11"
+ksp = "2.3.15"
 settings = "1.3.0"
 viewmodel = "2.11.0"
 # Navigation3 (the toolkit's navigation engine). `navigation3-ui` is JetBrains' CMP port
@@ -28,27 +28,27 @@ viewmodel = "2.11.0"
 # group published what the other did:
 #   navigation3-ui:      https://repo.maven.apache.org/maven2/org/jetbrains/androidx/navigation3/navigation3-ui/maven-metadata.xml
 #   navigation3-runtime: https://dl.google.com/dl/android/maven2/androidx/navigation3/navigation3-runtime/maven-metadata.xml
-navigation3Runtime = "1.2.1"
+navigation3Runtime = "1.2.2"
 navigation3UI = "1.2.0"
 navigation3ViewModel = "2.11.0"
-# purchases-kmp 4.x bundles purchases-ios (4.1.0 carries 5.99.0) inside its klib. iOS hosts must NOT also
+# purchases-kmp 4.x bundles purchases-ios (4.4.0 carries 5.107.0) inside its klib. iOS hosts must NOT also
 # link purchases-ios via SPM: two copies crash at launch in Purchases.init (purchases-kmp #882).
-revenuecat = "4.1.0"
-# Sentry KMP 0.29.0 bundles sentry-android 8.61.0 and is built against sentry-cocoa 9.30.2 (its
+revenuecat = "4.4.0"
+# Sentry KMP 0.30.0 bundles sentry-android 8.64.0 and is built against sentry-cocoa 9.35.0 (its
 # CHANGELOG; 0.28.0 moved to Cocoa 9). Every iOS host — iosDemoApp included — must link sentry-cocoa
-# 9.30.x via SPM: an 8.x checkout fails the app link with undefined `_OBJC_CLASS_$_SentryId` / Swift
+# 9.35.x via SPM: an 8.x checkout fails the app link with undefined `_OBJC_CLASS_$_SentryId` / Swift
 # `Sentry*` symbols. Bump the Xcode SPM requirement whenever this crosses a Cocoa minor. The Android
 # Gradle plugin uploads R8 mappings; keep its `autoInstallation` OFF or it raises sentry-android past
 # what the KMP SDK expects (sentry-kotlin-multiplatform #450).
-sentry-kmp = "0.29.0"
-sentry-android-gradle = "6.26.0"
+sentry-kmp = "0.30.0"
+sentry-android-gradle = "6.29.0"
 # PostHog's KMP SDK wraps posthog-android (3.72.9 in 0.10.0) and posthog-ios. It does not bundle
 # posthog-ios: the consuming Xcode project links it (SPM product `PostHog`), as it does sentry-cocoa.
 posthog-kmp = "0.10.0"
 # Held at 0.3.2: 0.4.0 declares minCompileSdk 37.2 (AAR metadata), which would force every host onto the
 # minor-level compileSdk DSL and the 37.2 platform. Revisit when hosts move to 37.2+.
 multihaptic = "0.3.2"
-robolectric = "4.17"
+robolectric = "4.18.1"
 # AndroidX Compose UI version that compose-multiplatform 1.12.2 resolves to on Android, used only to
 # pin the matching ui-test-manifest artifact (provides the ComponentActivity the Compose test host launches).
 # ⚠️ BUMP TOGETHER WITH `compose-multiplatform`: this is the lone hand-pinned AndroidX Compose version in

@@ -237,6 +237,14 @@ old entry instead of stacking a new one on top.
   RevenueCat says the customer is `ELIGIBLE`; an unknown status shows the regular price. (2026-09-30)
 - **`proDetails` is a separate flow next to `isPro`.** Existing providers and fakes kept compiling.
   Providers publish details before turning `isPro` on, and after turning it off. (2026-11-17)
+- **A failed entitlement verification is reported, not acted on.** `:monetization-impl` sends one handled
+  error through `CrashReporter`, and `isPro` does not change. A failure alone does not prove that the
+  customer tampered with anything. Both native SDKs compare the signing key's expiry with the device
+  clock, so an honest customer whose clock is far enough ahead can fail. RevenueCat's docs describe
+  `VerificationResult.FAILED` as "possibly due to a MiTM attack". Their entry for the related error code
+  `SIGNATURE_VERIFICATION_FAILED` says it indicates a tampered request, and also says to check that a proxy
+  is not modifying the API's responses. Blocking could lock out someone who paid, and would be a separate
+  decision. (2026-12-11)
 - **God mode reports no trial, expiry or renewal**, so a forced-Pro session never schedules a reminder.
   (2026-11-17)
 - **RevenueCat Test Store products have no trial phase.** A device test there always shows
@@ -293,13 +301,22 @@ old entry instead of stacking a new one on top.
   app must supply an SDK. The bundled purchases-ios needs Swift compatibility libraries
   (`swiftCompatibility56` and others) that a Kotlin/Native test executable does not find, so its link fails
   with undefined symbols. (2026-12-11)
-- **sentry-cocoa must match the sentry-kmp in the catalog.** Version 0.29.0 needs 9.30.x. An older
-  version fails the app link with undefined `Sentry*` symbols. (2026-11-17)
+- **sentry-cocoa must match the sentry-kmp in the catalog.** Version 0.30.0 is built against 9.35.0,
+  so hosts link 9.35.x. An 8.x version fails the app link with undefined `Sentry*` symbols. (2026-12-11)
 - **`kotlin.disableSwiftPMImport=true`, in frnk and in hosts.** posthog-kmp declares Swift packages, so
   Kotlin 2.4 tries to link them itself, and that fails on Xcode 27. (2026-09-25)
 - **The demo's Xcode script hides Xcode's variables from Gradle** (`env -u ...`). With them, the Kotlin
   plugin switches to its own embed-and-sign integration. Suppressing only its check was rejected,
   because the generator still ran. (2026-09-22)
+- **An aggregate target builds the XCFramework, and its script declares the XCFramework as output.** Xcode
+  runs `ProcessXCFramework` before every phase of the target that links the framework, so a script in the app
+  target linked the previous framework on the first build after a Kotlin change. Both parts are needed. The
+  output declared in the app target is a dependency cycle, and the aggregate target without the output still
+  links the old framework. A scheme pre-action was rejected because its failure does not stop the build.
+  (2026-12-11)
+- **The app's XCFramework path uses `$(CONFIGURATION:lower)`.** It was fixed to `debug`, so Release builds
+  linked the debug framework. `FRAMEWORK_SEARCH_PATHS` did not help, because the copy made by
+  `ProcessXCFramework` comes first in the search order. (2026-12-11)
 
 ## Known issues and workarounds
 

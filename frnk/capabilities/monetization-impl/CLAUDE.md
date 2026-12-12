@@ -19,6 +19,17 @@ RevenueCat implementation of `:monetization-api`. Installed at runtime by passin
   `AlreadyOwned` (so the paywall can fall through to a restore), `NetworkError` → `NetworkUnavailable`,
   else `Unknown`. **It does NOT own the Free/Pro logic or god mode** — that's
   `DefaultEntitlementManager` (`:monetization-api`), which wraps this provider.
+- `EntitlementVerificationReporter.kt` — sends one handled error (`EntitlementVerificationFailedException`)
+  through `CrashReporter` when a `CustomerInfo` arrives with `entitlements.verification == FAILED`. Called
+  last in `updateFrom`, and by `managementUrl()`, which publishes no state, so it **never changes
+  `isPro`, `proDetails` or a returned result**, even if the reporter throws. At most one report per instance, so one per app launch. The SDK caches the result with
+  the customer info, so one failure can be reported again on later launches, even with `verificationMode`
+  `DISABLED`, until a fresh response replaces the cache. Only customer info that reaches frnk is checked: a
+  host with its own `PurchasesDelegate` gets no reports for background updates, only for frnk's own calls
+  such as `refresh()`. The extras are the verification result, the Pro entitlement id and the is-pro flag:
+  never add a user id, email, transaction id, receipt or RevenueCat URL. It takes a nullable
+  `CrashReporter`, so a graph without one still resolves and reports nothing. Why it does not block Pro:
+  `docs/DECISIONS.md`, Monetization.
 - `RevenueCatConfig.kt` — `data class RevenueCatConfig(proEntitlementId = "pro", paywallFallback, savingsBadgeTemplate)`.
   The entitlement identifier that means "Pro" (`customerInfo.entitlements[proEntitlementId]?.isActive == true`).
   Hosts whose dashboard uses a different id override `single { RevenueCatConfig(...) }` via Koin. Dashboard
@@ -40,8 +51,9 @@ RevenueCat implementation of `:monetization-api`. Installed at runtime by passin
   identity system without migrating entitlements or backend keys. Handing the same id to
   `EntitlementProvider.identify` is a no-op (the provider skips `logIn` when it already matches).
 - `RevenueCatModule.kt` — exports `val revenueCatModule = module { ... }` binding **`EntitlementProvider`**
-  (+ `RevenueCatConfig`) **only**, and `val revenueCatIdentityModule` binding **`AnonymousIdentityProvider`**
-  for the `frnkModules { identity = … }` slot — separate so RevenueCat monetization can pair with a
+  (+ `RevenueCatConfig`) **only** (it reads an optional `CrashReporter` from the graph), and
+  `val revenueCatIdentityModule` binding **`AnonymousIdentityProvider`** for the
+  `frnkModules { identity = … }` slot — separate so RevenueCat monetization can pair with a
   host-owned identity without two modules binding one type. `EntitlementManager` + `FeatureGate`
   come from `monetizationModule`.
 
@@ -62,7 +74,7 @@ demo's fake with `revenueCatModule` via Koin `allowOverride(true)` when a key is
 
 ## iOS native-framework contract (important)
 
-The RevenueCat KMP SDK cinterops with the native purchases-ios SDK, and since purchases-kmp 4.x the klib **bundles** purchases-ios (4.1.0 ↔ 5.99.0), so it ends up inside any umbrella framework that includes this module. The consumer Xcode project must **not** also link purchases-ios via SPM/CocoaPods: two copies crash at launch in `Purchases.init` (purchases-kmp #882). Umbrella XCFrameworks bundling this module (DemoKit, host frameworks) still set `linkerOpts("-undefined", "dynamic_lookup")` for the PostHog and Sentry SDKs, which the app does link.
+The RevenueCat KMP SDK cinterops with the native purchases-ios SDK, and since purchases-kmp 4.x the klib **bundles** purchases-ios (4.4.0 ↔ 5.107.0), so it ends up inside any umbrella framework that includes this module. The consumer Xcode project must **not** also link purchases-ios via SPM/CocoaPods: two copies crash at launch in `Purchases.init` (purchases-kmp #882). Umbrella XCFrameworks bundling this module (DemoKit, host frameworks) still set `linkerOpts("-undefined", "dynamic_lookup")` for the PostHog and Sentry SDKs, which the app does link.
 
 If you change anything that touches this contract — e.g. adding a new cinterop, depending on a different RC SDK module — document it in `docs/ARCHITECTURE.md` so consumers know what their Xcode project must link.
 

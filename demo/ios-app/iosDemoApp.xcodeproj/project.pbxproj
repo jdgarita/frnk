@@ -6,6 +6,20 @@
 	objectVersion = 56;
 	objects = {
 
+/* Begin PBXAggregateTarget section */
+		AA00000000000000000060 /* BuildDemoKit */ = {
+			isa = PBXAggregateTarget;
+			buildConfigurationList = AA00000000000000000061 /* Build configuration list for PBXAggregateTarget "BuildDemoKit" */;
+			buildPhases = (
+				AA00000000000000000024 /* Run Script: Build DemoKit.xcframework */,
+			);
+			dependencies = (
+			);
+			name = BuildDemoKit;
+			productName = BuildDemoKit;
+		};
+/* End PBXAggregateTarget section */
+
 /* Begin PBXBuildFile section */
 		69E1000000000000000000A2 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 69E1000000000000000000A1 /* Sentry */; };
 		69E1000000000000000000B2 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = 69E1000000000000000000B1 /* PostHog */; };
@@ -16,6 +30,16 @@
 		AA00000000000000000045 /* DemoKit.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA00000000000000000036 /* DemoKit.xcframework */; };
 		AA00000000000000000046 /* DemoKit.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = AA00000000000000000036 /* DemoKit.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AA00000000000000000064 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA00000000000000000060;
+			remoteInfo = BuildDemoKit;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		AA00000000000000000023 /* Embed Frameworks */ = {
@@ -38,7 +62,7 @@
 		AA00000000000000000034 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA00000000000000000050 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		AA00000000000000000035 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		AA00000000000000000036 /* DemoKit.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = DemoKit.xcframework; path = "../shared/build/XCFrameworks/debug/DemoKit.xcframework"; sourceTree = SOURCE_ROOT; };
+		AA00000000000000000036 /* DemoKit.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = DemoKit.xcframework; path = "../shared/build/XCFrameworks/$(CONFIGURATION:lower)/DemoKit.xcframework"; sourceTree = SOURCE_ROOT; };
 		AA00000000000000000037 /* iosDemoApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosDemoApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -109,7 +133,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = AA00000000000000000011 /* Build configuration list for PBXNativeTarget "iosDemoApp" */;
 			buildPhases = (
-				AA00000000000000000024 /* Run Script: Build DemoKit.xcframework */,
 				AA00000000000000000020 /* Sources */,
 				AA00000000000000000021 /* Resources */,
 				AA00000000000000000022 /* Frameworks */,
@@ -118,6 +141,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				AA00000000000000000065 /* PBXTargetDependency */,
 			);
 			name = iosDemoApp;
 			productName = iosDemoApp;
@@ -157,6 +181,7 @@
 			projectRoot = "";
 			targets = (
 				AA00000000000000000010 /* iosDemoApp */,
+				AA00000000000000000060 /* BuildDemoKit */,
 			);
 		};
 /* End PBXProject section */
@@ -187,6 +212,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
+				"$(SRCROOT)/../shared/build/XCFrameworks/$(CONFIGURATION:lower)/DemoKit.xcframework",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -206,6 +232,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA00000000000000000065 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA00000000000000000060 /* BuildDemoKit */;
+			targetProxy = AA00000000000000000064 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AA00000000000000000013 /* Debug */ = {
@@ -401,6 +435,20 @@
 			};
 			name = Release;
 		};
+		AA00000000000000000062 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		AA00000000000000000063 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -422,6 +470,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AA00000000000000000061 /* Build configuration list for PBXAggregateTarget "BuildDemoKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA00000000000000000062 /* Debug */,
+				AA00000000000000000063 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -430,7 +487,7 @@
 			repositoryURL = "https://github.com/getsentry/sentry-cocoa.git";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 9.30.2;
+				minimumVersion = 9.35.0;
 			};
 		};
 		69E1000000000000000000B0 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
