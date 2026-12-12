@@ -48,8 +48,10 @@ The build fails without the PostHog key. The Android demo also needs `SENTRY_DSN
 The iOS demo needs `demo/ios-app/Configuration/Secrets.xcconfig`. Copy the `.template` next to it and fill
 it in. Open the project in Xcode once so it resolves the Swift packages.
 
-**No CI runs a build or the tests.** The workflows in `.github/workflows/` only publish releases and answer
-`@claude` mentions. Run `make compile` and `make test` yourself before you report a change as done.
+**CI runs `make compile`, `make lint` and `make test`** on every pull request and on every push to `main`
+(`.github/workflows/ci.yml`). It does not cover iOS. Still run `make compile` and `make test` yourself before
+you push or report a change as done. For a change that affects iOS, also run `make test-ios` or
+`make xcframework`.
 
 ## Hard rules
 

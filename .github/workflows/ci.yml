@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Android and common code only. iOS is not covered: the XCFramework and the Kotlin/Native tests need
+  # macOS and Xcode. Run `make test-ios` and `make xcframework` locally for a change that affects iOS.
+  build:
+    name: compile, lint & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # A fake key, not a secret. The build only checks that the value starts with `phc_`, and CI ships
+      # nothing, so pull requests from forks work too. Never put the real key here.
+      POSTHOG_API_KEY: phc_ci_placeholder_not_a_real_key
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Also validates the Gradle wrapper. `basic` is the open-source cache provider. Only runs on `main`
+      # save the cache; pull requests restore it.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # There is no local.properties here: the Android SDK comes from the runner's ANDROID_HOME.
+      - name: Compile
+        run: make compile
+
+      - name: Lint
+        run: make lint
+
+      - name: Test
+        run: make test
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          if-no-files-found: ignore

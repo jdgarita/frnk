@@ -237,8 +237,10 @@ old entry instead of stacking a new one on top.
 - **Preview helpers need a different package per module.** `commonDebug` feeds iOS, and two klibs with
   the same signature fail the framework link ("IrSimpleFunctionSymbolImpl is already bound"). That is
   why `PreviewSurface` exists twice. (2026-06-11)
-- **No build or test CI.** It was removed on 2026-06-12 to save Actions minutes while the repo was
-  private. The repo is public now, but the job has not been restored (see Open work).
+- **CI builds with a placeholder PostHog key, not a secret.** The build only needs a value that starts with
+  `phc_`, and CI ships nothing. A secret would not reach pull requests from forks. (2026-12-11)
+- **CI does not cover iOS.** The framework build and the Kotlin/Native tests need macOS and Xcode, so they
+  stay local. (2026-12-11)
 
 ## iOS linking
 
@@ -282,8 +284,6 @@ old entry instead of stacking a new one on top.
 
 Public API candidates are tracked in [api-improvements](api-improvements/README.md).
 
-- **Restore build and test CI.** The plan was to bring it back once the repo became public. The build
-  needs `POSTHOG_API_KEY` as a secret.
 - **Settings as configuration (A4).** Proposal with open questions in
   [a4-settings-proposal.md](plans/a4-settings-proposal.md). It includes showing
   `NoSubscriptionFoundDialog` after an empty restore; today neither `rememberFrnkSettingsHandler` nor

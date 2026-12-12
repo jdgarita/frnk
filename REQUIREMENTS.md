@@ -28,7 +28,7 @@ monetization) on every new product.
   the rationale). Maven coordinates are kept stable so a later flip to published
   artifacts is non-breaking.
 - Downstream **Android** apps depend on the individual `dev.jdgarita.frnk:<module>`
-  coordinates they use (no aggregator — restructure Stage 1).
+  coordinates they use (there is no aggregator).
 - Downstream **iOS** apps build their own umbrella XCFramework exporting the frnk
   modules they use (the demo's `DemoKit` is the worked example; see
   `docs/HOST_INTEGRATION.md` §6).
@@ -65,30 +65,29 @@ descriptions.
   - **`*-impl`** — concrete bindings exposed as a Koin module.
 - Current api/impl pairs:
   - `:analytics-api` ↔ `:analytics-posthog` (analytics; PostHog) + `:crash-sentry` (crash; Sentry) — both mandatory, no no-op
-  - `:data-db-api` ↔ `:data-db-impl` (Room `DatabaseFactory` seam; split at restructure Stage 4)
-  - `:data-prefs-api` ↔ `:data-prefs-impl` (key-value; split at restructure Stage 4)
+  - `:data-db-api` ↔ `:data-db-impl` (Room `DatabaseFactory` seam)
+  - `:data-prefs-api` ↔ `:data-prefs-impl` (key-value)
   - `:monetization-api` ↔ `:monetization-impl` (RevenueCat)
   - `:local-notifications-api` ↔ `:local-notifications-impl` (WorkManager / `UNUserNotificationCenter`; OS APIs only)
   - `:identity-api` has no impl module of its own; `:monetization-impl` binds it (`revenueCatIdentityModule`)
-  - `:camera` / `:permissions` are api-only **scaffolds** (Stage 11) — interface + no-op default, no impl yet.
+  - `:camera` / `:permissions` are api-only **scaffolds** — interface + no-op default, no impl yet.
 - **Rule:** Domain code depends only on `*-api`. Toolkit code never imports an
   `*-impl` package — impls enter the graph only through the host's
   `initializeFrnk(modules = …)` list (demo wiring is the sanctioned exception;
-  the `DatabaseContext` bootstrap seam lives in `:core-di` itself since Stage 4).
+  the `DatabaseContext` bootstrap seam lives in `:core-di` itself).
 - `:core-mvi` owns the MVI engine and `:core-nav` the type-safe Navigation3
-  contract (split out of the old `shared-ui-api` at Stage 6). Both contain **no
-  composables** and do not apply the Compose compiler plugin. The Compose runtime
+  contract. Both contain **no composables** and do not apply the Compose compiler plugin. The Compose runtime
   artifact still arrives transitively, through the lifecycle and Navigation3 libraries.
 - `:core-platform` owns SDK-free host-service contracts for camera capture, image
   selection/decoding, application settings actions, and maps. It has no Compose or SDK dependencies.
 - The design system (tokens, theme engine, atoms, molecules, organisms,
-  scaffolds) lives across `:ui-theme` → `:ui-components` → `:ui-scaffolds` (split
-  out of the old `shared-ui-atoms` at Stage 7); `:ui-theme` is the lowest module
+  scaffolds) lives across `:ui-theme` → `:ui-components` → `:ui-scaffolds`;
+  `:ui-theme` is the lowest module
   allowed to depend on Compose.
 
 ### 2.2 Explicit-module-list bootstrap (MANDATORY)
 
-- There is **no aggregator** (restructure Stage 1, OQ-7): hosts depend on the
+- There is **no aggregator**: hosts depend on the
   individual modules they use. `:core-di` owns the bootstrap; `:ui-app` owns the
   app root (`FrnkApp`) + `frnkUiModules()`.
 - The one-shot bootstrap:
@@ -189,8 +188,8 @@ gaps against these targets is tracked in `docs/DECISIONS.md` ("Open work").
 - **Room KMP** for relational/structured persistence (it replaced SQLDelight on
   2026-09-18 so the toolkit and the blueprint host share one path). The toolkit
   owns the `DatabaseFactory` seam (`:data-db-api`, bound by `databaseModule` in
-  `:data-db-impl` over the bundled SQLite driver) — **never a schema**
-  (restructure Stage 4 / OQ-2): each host (and the demo, via its `DemoDatabase`)
+  `:data-db-impl` over the bundled SQLite driver) — **never a schema**:
+  each host (and the demo, via its `DemoDatabase`)
   owns its entities, DAOs and `@Database`, applies the Room + KSP plugins in that
   module, and opens the database through the factory.
 - **Local preferences** (key-value) via the `KeyValueStore` abstraction +
@@ -200,10 +199,8 @@ gaps against these targets is tracked in `docs/DECISIONS.md` ("Open work").
 
 ### 3.5 Remote config
 
-- **Not a toolkit concern.** The Stage 11 `:remote-config-api` / `:remote-config-impl` pair
-  (`RemoteConfigService` over Firebase Remote Config, successor of the Firestore-shaped `RemoteData`
-  stub) was retired on 2026-09-22 together with Firebase: with no toolkit backend, a contract + no-op
-  + `frnkModules` slot was dead optionality. A host that needs remote config owns its own interface
+- **Not a toolkit concern.** The toolkit has no remote-config contract, no-op or `frnkModules` slot,
+  because it has no backend to put behind one. A host that needs remote config owns its own interface
   and binding, outside frnk.
 
 ### 3.6 Analytics
@@ -258,16 +255,16 @@ review regardless of other merits.
 
 ## 5. Quality & process requirements
 
-- **CI:** there is **no build/test CI today**. The per-push `compile & test`
-  job (`main.yml`) and the auto PR review were removed while the repo was private,
-  to stay under the free-tier Actions cap, and have not been restored since it
-  became public (only `release.yml` + `claude.yml` exist). The same gate
-  runs **locally** before pushing: compile-only (`compileAndroidMain` + the demo
-  app's `compileDebugKotlin`) followed by `testAndroidHostTest` + the demo app's
-  `testDebugUnitTest`, both `--parallel --build-cache`. No `assemble`, no
-  `allTests`, no `ktlintCheck`.
-- **Style** is enforced **locally** by the `.githooks/pre-commit` hook running
-  `ktlintFormat` and re-staging — installed automatically via `installGitHooks`.
+- **CI:** `ci.yml` runs `make compile`, `make lint` and `make test` on every pull
+  request and on every push to `main`. It needs no secrets, so pull requests from
+  forks work. It does **not** cover iOS: no framework build and no Kotlin/Native
+  tests. The compile and test gates still run **locally** before pushing:
+  `make compile` (`compileAndroidMain` + the demo app's `compileDebugKotlin`), then
+  `make test` (`testAndroidHostTest` + the demo app's `testDebugUnitTest`). No
+  `assemble` and no `allTests` in either place.
+- **Style** is enforced by the `.githooks/pre-commit` hook, which runs
+  `ktlintFormat` and re-stages, and by `make lint` in CI. `installGitHooks`
+  installs the hook automatically.
   Bypass for one commit with `SKIP_KTLINT=1` or `--no-verify`.
 - **Tests:** ViewModels/reducers (pure) and api-layer logic are covered by
   `commonTest` + `androidHostTest`. KMP-Android modules run host unit tests under

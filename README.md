@@ -15,7 +15,7 @@ Give indie / small-team apps a fast-compiling foundation with a clean architectu
 
 ## 🏗️ Architecture
 
-Hosts depend on the **individual modules** they use (there is no aggregator), organized as an **api / impl** split: `*-api` modules hold only interfaces and DTOs; impl modules hold the concrete bindings (Room's bundled SQLite driver, PostHog, Sentry, RevenueCat) wired via Koin. All modules use flat Gradle paths (the last nested `:shared:backend:*` pair became `:analytics-api`/`:analytics-impl` at restructure Stage 5; the Firebase impl was retired in favour of `:analytics-posthog` + `:crash-sentry`). What runs is decided by the **explicit Koin module list** the host passes to `initializeFrnk(...)` — un-passed capability modules never enter the graph. Two parts are not optional extras. Observability is fixed: every host ships PostHog + Sentry via `frnkModules { observability(…) }`. Monetization is part of the standard graph, because the Home and Settings scaffolds and `validateFrnkBootstrap` require it. The host chooses the provider, and the one narrow opt-out is in [`docs/HOST_INTEGRATION.md`](docs/HOST_INTEGRATION.md#4-bootstrap-koin-with-an-explicit-module-list) §4.
+Hosts depend on the **individual modules** they use (there is no aggregator), organized as an **api / impl** split: `*-api` modules hold only interfaces and DTOs; impl modules hold the concrete bindings (Room's bundled SQLite driver, PostHog, Sentry, RevenueCat) wired via Koin. All modules use flat Gradle paths. What runs is decided by the **explicit Koin module list** the host passes to `initializeFrnk(...)` — un-passed capability modules never enter the graph. Two parts are not optional extras. Observability is fixed: every host ships PostHog + Sentry via `frnkModules { observability(…) }`. Monetization is part of the standard graph, because the Home and Settings scaffolds and `validateFrnkBootstrap` require it. The host chooses the provider, and the one narrow opt-out is in [`docs/HOST_INTEGRATION.md`](docs/HOST_INTEGRATION.md#4-bootstrap-koin-with-an-explicit-module-list) §4.
 
 ### Module map
 
@@ -36,7 +36,7 @@ Hosts depend on the **individual modules** they use (there is no aggregator), or
 | `analytics-posthog` | PostHog impl of `AnalyticsTracker` (official `posthog-kmp`) — the toolkit's only analytics provider. Exposes `postHogAnalyticsModule(PostHogAnalyticsConfig)`; a blank key fails at config construction. |
 | `crash-sentry` | Sentry impl of `CrashReporter` (official `sentry-kotlin-multiplatform`) — the toolkit's only crash reporter. Exposes `sentryCrashReportingModule(SentryCrashReportingConfig)`; a blank DSN fails at config construction. |
 | `identity-api` | SDK-free `AnonymousIdentityProvider` contract exposing UID state and `ensureSignedIn()`, plus `IdentitySource` — the shared `identify(id)` contract implemented by the analytics, crash and billing sinks. |
-| `camera` / `permissions` | api-only **scaffolds** (Stage 11) — interface + no-op default (`NoopCameraController` / `NoopPermissionController`) + Koin module (`cameraModule` / `permissionsModule`); no impl yet, no native cinterop. |
+| `camera` / `permissions` | api-only **scaffolds** — interface + no-op default (`NoopCameraController` / `NoopPermissionController`) + Koin module (`cameraModule` / `permissionsModule`); no impl yet, no native cinterop. |
 | `local-notifications-api` | `LocalNotificationScheduler` contract: schedule, cancel, and the notification permission. Local only, no push. |
 | `local-notifications-impl` | WorkManager (Android) / `UNUserNotificationCenter` (iOS) impl, OS APIs only. Exposes `localNotificationsModule`. |
 | `data-db-api` | The Room persistence seam: `DatabaseFactory` + the reified `roomDatabaseBuilder`/`databaseSingle` helpers (the toolkit owns no schema — hosts bring their own Room `@Database`; the demo's `DemoDatabase` is the worked example). |
@@ -159,11 +159,11 @@ Demo apps (the internal smoke harnesses) additionally need:
 
 > Under the AGP 9 KMP-Android plugin (`com.android.kotlin.multiplatform.library`), the per-module compile task is `compileAndroidMain` — `compileDebugKotlinAndroid` is the AGP 8 name and no longer exists for KMP-Android modules. The host unit-test task is likewise `testAndroidHostTest` (not `testDebugUnitTest`), and a module only gets it after opting in with `kotlin { android { withHostTest {} } }`. The demo app is a plain `com.android.application`, so it keeps `compileDebugKotlin` / `testDebugUnitTest`.
 
-Shared constants live in `gradle/libs.versions.toml` (there is no `buildSrc`): the `dev.jdgarita.frnk` group id is the `frnk-groupId` catalog entry (read via `libs.versions.frnk.groupId.get()` in build scripts, `findVersion("frnk-groupId")` in the convention plugin), and min/compile/target SDK live there too — read from the catalog rather than hardcoding. (The toolkit owns no Room schema since restructure Stage 4 — the demo's `DemoDatabase` applies the Room + KSP plugins inline in `demo/shared/build.gradle.kts`.)
+Shared constants live in `gradle/libs.versions.toml` (there is no `buildSrc`): the `dev.jdgarita.frnk` group id is the `frnk-groupId` catalog entry (read via `libs.versions.frnk.groupId.get()` in build scripts, `findVersion("frnk-groupId")` in the convention plugin), and min/compile/target SDK live there too — read from the catalog rather than hardcoding. (The toolkit owns no Room schema — the demo's `DemoDatabase` applies the Room + KSP plugins inline in `demo/shared/build.gradle.kts`.)
 
-## 🎨 Style: pre-commit hook, not CI
+## 🎨 Style: pre-commit hook
 
-Ktlint is enforced via a **git pre-commit hook** at `.githooks/pre-commit`. It runs `./gradlew ktlintFormat` against staged Kotlin files and re-stages the fixes, so commits land already-formatted and CI doesn't burn time on style.
+Ktlint is enforced via a **git pre-commit hook** at `.githooks/pre-commit`. It runs `./gradlew ktlintFormat` against staged Kotlin files and re-stages the fixes, so commits land already-formatted. CI runs `make lint` and fails on a violation, which catches commits made without the hook.
 
 Installation is automatic: the root build registers `installGitHooks`, wired to `prepareKotlinBuildScriptModel`, so it runs on IDE sync. To install on a fresh checkout without opening the IDE: `./gradlew installGitHooks`. To bypass for one commit: `SKIP_KTLINT=1 git commit ...` or `git commit --no-verify`.
 
@@ -177,7 +177,7 @@ Pre-1.0 versioning policy: `0.x.0` may break API, `0.x.y` is additive/fix-only. 
 
 All `git` + [`gh`](https://cli.github.com), from the repo root, with every wanted change already merged to `main`.
 
-**1. Validate locally.** There is no build/test CI (see [CI](#-ci)), so a tag push is the first automation that ever touches the code — nothing else will catch a broken `main` for you.
+**1. Validate.** Check that the `ci` run on `main` is green, then run the gates locally. CI does not cover iOS (see [CI](#-ci)), so a broken iOS build shows up only if you build the iOS demo yourself.
 
 ```bash
 git checkout main && git pull --ff-only origin main
@@ -258,14 +258,14 @@ If frnk saves you time, consider [sponsoring the project on GitHub](https://gith
 
 ## 🧪 CI
 
-**There is no build/test CI today.** The per-push job was removed while the repo was private, to save GitHub Actions minutes. The repo is public now, but the job has not been restored. Two workflows exist: **`release.yml`** (fires on a `v*` tag push to publish the GitHub Release or prerelease — see [`docs/RELEASING.md`](docs/RELEASING.md)) and an on-demand `@claude` assistant (`claude.yml`). Branch protection and PRs are enforced on `main` (one code-owner approval, no direct pushes).
+**`ci.yml`** runs `make compile`, `make lint` and `make test` on every pull request and on every push to `main`. It needs no secrets, so it also works for pull requests from forks: the PostHog key it builds with is a placeholder. **It does not cover iOS.** Two more workflows exist: **`release.yml`** (fires on a `v*` tag push to publish the GitHub Release or prerelease — see [`docs/RELEASING.md`](docs/RELEASING.md)) and an on-demand `@claude` assistant (`claude.yml`). Branch protection and PRs are enforced on `main` (one code-owner approval, no direct pushes).
 
-**Validate locally before pushing** (this is what the old CI job ran):
+**Validate locally before pushing:**
 
-1. `./gradlew compileAndroidMain :demo-android:compileDebugKotlin --parallel --build-cache` — covers every shared module's `commonMain` + `androidMain` plus the demo harness
-2. `./gradlew testAndroidHostTest :demo-android:testDebugUnitTest --parallel --build-cache` — covers every shared module's `commonTest` + `androidHostTest` (KMP host tests run under `testAndroidHostTest`, not `testDebugUnitTest`) plus the demo app's unit tests
+1. `make compile` (`./gradlew compileAndroidMain :demo-android:compileDebugKotlin`) — covers every shared module's `commonMain` + `androidMain` plus the demo harness
+2. `make test` (`./gradlew testAndroidHostTest :demo-android:testDebugUnitTest`) — covers every shared module's `commonTest` + `androidHostTest` (KMP host tests run under `testAndroidHostTest`, not `testDebugUnitTest`) plus the demo app's unit tests
 
-`assemble` and `ktlintCheck` are intentionally out — the local pre-commit hook (style) and downstream consumer builds cover them. `./gradlew allTests` is also available, but four modules skip their standalone iOS simulator test binaries. `analytics-posthog`, `crash-sentry` and `ui-app` skip them because those binaries have no Xcode target to supply the PostHog and Sentry SDKs. `monetization-impl` skips them because purchases-kmp bundles RevenueCat's Swift SDK, and the link does not find the Swift compatibility libraries it needs. Their common tests still run through `testAndroidHostTest`.
+The pre-commit hook covers style locally. `assemble` is intentionally out of both gates, because downstream consumer builds cover it. `./gradlew allTests` is also available, but four modules skip their standalone iOS simulator test binaries. `analytics-posthog`, `crash-sentry` and `ui-app` skip them because those binaries have no Xcode target to supply the PostHog and Sentry SDKs. `monetization-impl` skips them because purchases-kmp bundles RevenueCat's Swift SDK, and the link does not find the Swift compatibility libraries it needs. Their common tests still run through `testAndroidHostTest`.
 
 Validate the native Apple linkage of those modules through the demo host, which links Sentry and PostHog through SwiftPM:
 
