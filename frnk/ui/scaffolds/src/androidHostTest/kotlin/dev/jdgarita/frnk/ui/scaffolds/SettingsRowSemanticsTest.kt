@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,12 +28,16 @@ import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsAction
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsClickableRowState
+import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsFooter
+import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsFooterState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsIntent
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsRowState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsScreenContent
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsScreenState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsSectionState
+import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsThemeRowState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsToggleRowState
+import dev.jdgarita.frnk.ui.theme.Appearance
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
 import dev.jdgarita.frnk.ui.theme.FrnkStringSource
 import dev.jdgarita.frnk.ui.theme.iconNotifications
@@ -138,7 +143,7 @@ class SettingsRowSemanticsTest : RobolectricComposeTest() {
         }
 
     @Test
-    fun a_clickable_row_is_still_a_plain_click() =
+    fun a_clickable_row_is_one_named_button() =
         runComposeUiTest {
             setRow(
                 SettingsClickableRowState(
@@ -150,7 +155,10 @@ class SettingsRowSemanticsTest : RobolectricComposeTest() {
             )
 
             onNode(isToggleable()).assertDoesNotExist()
-            onNode(hasClickAction()).assertTextEquals("About").performClick()
+            onNode(hasClickAction())
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .assertTextEquals("About")
+                .performClick()
 
             runOnIdle {
                 assertEquals(
@@ -159,5 +167,42 @@ class SettingsRowSemanticsTest : RobolectricComposeTest() {
                 )
                 assertEquals(emptyList(), haptics.performed)
             }
+        }
+
+    @Test
+    fun the_theme_row_title_is_a_heading() =
+        runComposeUiTest {
+            setRow(
+                SettingsThemeRowState(
+                    title = FrnkStringSource.Raw("Appearance"),
+                    selected = Appearance.System,
+                    optionLabels = listOf("System", "Light", "Dark").map { FrnkStringSource.Raw(it) }
+                )
+            )
+
+            onNode(isHeading()).assertTextEquals("Appearance")
+        }
+
+    /** A hidden gesture, so it gets no button role, but a screen reader can still reach it. */
+    @Test
+    fun the_footer_version_is_a_click_without_a_role() =
+        runComposeUiTest {
+            var taps = 0
+            setFrnkContent {
+                SettingsFooter(
+                    footer =
+                        SettingsFooterState(
+                            text = FrnkStringSource.Raw("Made with care"),
+                            version = FrnkStringSource.Raw("1.0")
+                        ),
+                    onVersionTap = { taps++ }
+                )
+            }
+
+            onNodeWithText("1.0")
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+                .performClick()
+
+            runOnIdle { assertEquals(1, taps) }
         }
 }

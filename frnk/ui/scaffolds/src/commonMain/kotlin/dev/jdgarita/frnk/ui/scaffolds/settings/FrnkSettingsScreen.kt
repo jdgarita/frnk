@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkIcon
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
@@ -153,7 +155,11 @@ private fun SettingsRow(
                                 FrnkIconState.Content(icon = it, contentDescription = null, tint = colorPrimary)
                         )
                     }
-                    FrnkText(state = FrnkTextState.TitleMedium(content = row.title))
+                    // A heading, so a screen reader ties the segments below to it.
+                    FrnkText(
+                        state = FrnkTextState.TitleMedium(content = row.title),
+                        modifier = Modifier.semantics { heading() }
+                    )
                 }
                 FrnkSegmentedControl(
                     state =
@@ -174,7 +180,7 @@ private fun SettingsRow(
                 icon = row.icon,
                 title = row.title,
                 subtitle = row.subtitle,
-                modifier = Modifier.clickable { onIntent(SettingsIntent.RowClicked(row.action)) }
+                modifier = Modifier.clickable(role = Role.Button) { onIntent(SettingsIntent.RowClicked(row.action)) }
             ) {
                 FrnkIcon(
                     state =
@@ -289,6 +295,8 @@ fun SettingsFooter(
                     style = labelSmall,
                     color = colorOnSurfaceVariant
                 ),
+            // Deliberately a plain click with no button role: it is a hidden gesture, but it stays reachable
+            // because it is the only way a screen reader user can reveal the developer section.
             modifier = Modifier.clickable { onVersionTap() }
         )
     }

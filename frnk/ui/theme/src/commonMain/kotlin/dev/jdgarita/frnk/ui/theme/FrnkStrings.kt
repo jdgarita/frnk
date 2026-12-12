@@ -14,6 +14,9 @@ val stringBack = ThemeToken<String>("string_back")
 val stringNext = ThemeToken<String>("string_next")
 val stringGetStarted = ThemeToken<String>("string_get_started")
 val stringSearch = ThemeToken<String>("string_search")
+
+/** What a screen reader says for the onboarding page dots. `{current}` and `{total}` are replaced at render. */
+val stringOnboardingPage = ThemeToken<String>("string_onboarding_page")
 val stringGenericError = ThemeToken<String>("string_generic_error")
 
 // Bottom-nav scaffold strings. The Settings tab reuses [stringSettings].
@@ -111,6 +114,7 @@ internal val DefaultFrnkStrings: Map<ThemeToken<String>, String> =
         stringNext to "Next",
         stringGetStarted to "Get Started",
         stringSearch to "Search",
+        stringOnboardingPage to "Page {current} of {total}",
         stringGenericError to "Something went wrong.",
         stringNavHome to "Home",
         stringSettings to "Settings",
@@ -196,6 +200,7 @@ internal val EsFrnkStrings: Map<ThemeToken<String>, String> =
         stringNext to "Siguiente",
         stringGetStarted to "Comenzar",
         stringSearch to "Buscar",
+        stringOnboardingPage to "Página {current} de {total}",
         stringGenericError to "Algo salió mal.",
         stringNavHome to "Inicio",
         stringSettings to "Ajustes",

@@ -1,0 +1,59 @@
+package dev.jdgarita.frnk.ui.scaffolds.onboarding
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.runComposeUiTest
+import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.atoms.RobolectricComposeTest
+import dev.jdgarita.frnk.ui.theme.FrnkLanguage
+import dev.jdgarita.frnk.ui.theme.FrnkTheme
+import dev.jdgarita.frnk.ui.theme.FrnkThemeConfig
+import dev.jdgarita.frnk.ui.theme.stringOnboardingPage
+import kotlin.test.Test
+
+/** The page dots are one node that says which page is shown, in the theme's language. */
+@OptIn(ExperimentalTestApi::class)
+class FrnkOnboardingScreenTest : RobolectricComposeTest() {
+    private fun ComposeUiTest.setOnboarding(config: FrnkThemeConfig) =
+        setContent {
+            FrnkTheme(config = config) {
+                FrnkOnboardingScreen(
+                    state =
+                        OnboardingScreenState(
+                            pages = List(3) { OnboardingPageState(title = FrnkTextState.Title(text = "Title $it")) },
+                            currentPageIndex = 1
+                        ),
+                    onIntent = {}
+                )
+            }
+        }
+
+    @Test
+    fun pips_areOneNodeThatSaysWhichPageIsShown() =
+        runComposeUiTest {
+            setOnboarding(FrnkThemeConfig(language = FrnkLanguage.En))
+
+            onNodeWithContentDescription("Page 2 of 3").onChildren().assertCountEquals(0)
+        }
+
+    @Test
+    fun pips_areReadInSpanish() =
+        runComposeUiTest {
+            setOnboarding(FrnkThemeConfig(language = FrnkLanguage.Es))
+
+            onNodeWithContentDescription("Página 2 de 3").assertExists()
+        }
+
+    @Test
+    fun pips_useTheHostsOverride_inItsOwnOrder() =
+        runComposeUiTest {
+            setOnboarding(
+                FrnkThemeConfig(stringOverrides = mapOf(stringOnboardingPage to "{total} pages, now {current}"))
+            )
+
+            onNodeWithContentDescription("3 pages, now 2").assertExists()
+        }
+}

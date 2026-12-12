@@ -22,6 +22,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
@@ -44,6 +46,7 @@ import dev.jdgarita.frnk.ui.theme.spacingXs
 import dev.jdgarita.frnk.ui.theme.stringBack
 import dev.jdgarita.frnk.ui.theme.stringGetStarted
 import dev.jdgarita.frnk.ui.theme.stringNext
+import dev.jdgarita.frnk.ui.theme.stringOnboardingPage
 import dev.jdgarita.frnk.ui.theme.strings
 
 /**
@@ -158,6 +161,11 @@ private fun OnboardingNavigationRow(
     }
 }
 
+/** The placeholders the [stringOnboardingPage] token carries for the 1-based page and the page count. */
+private const val CURRENT_PAGE_PLACEHOLDER = "{current}"
+private const val PAGE_COUNT_PLACEHOLDER = "{total}"
+
+/** The page dots. One node for a screen reader, "Page 2 of 3", never [pageCount] separate shapes. */
 @Composable
 private fun OnboardingPips(
     pageCount: Int,
@@ -166,8 +174,12 @@ private fun OnboardingPips(
 ) {
     val activeColor = Theme[colors][colorPrimary]
     val inactiveColor = Theme[colors][colorOutline]
+    val description =
+        Theme[strings][stringOnboardingPage]
+            .replace(CURRENT_PAGE_PLACEHOLDER, (currentPage + 1).toString())
+            .replace(PAGE_COUNT_PLACEHOLDER, pageCount.toString())
     Row(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXs]),
         verticalAlignment = Alignment.CenterVertically
     ) {
