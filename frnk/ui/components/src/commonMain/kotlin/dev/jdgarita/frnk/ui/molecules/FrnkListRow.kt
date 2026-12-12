@@ -9,10 +9,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
@@ -24,7 +28,7 @@ import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
-import dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActionTarget
+import dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActions
 import dev.jdgarita.frnk.ui.theme.colorBackground
 import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.shapeMedium
@@ -62,7 +66,11 @@ sealed interface FrnkListRowState {
  * reported through [onSwipeAction]. While swiping, the sliding row paints an opaque [surfaceColor] so
  * the action panel only shows once dragged aside; set [surfaceColor] to the host's backdrop when the
  * row sits on a non-default surface (e.g. a `colorSurface` card) — it defaults to [colorBackground].
- * A screen reader gets the same actions on the row itself, so give each one a name (see [FrnkSwipeable]).
+ * A screen reader gets the same actions on the row itself, so give each one a different name (see
+ * [FrnkSwipeable]). They sit on the row's button, or without [onClick] on the element that takes
+ * [modifier], together with the row's text and a control the modifier adds, such as `combinedClickable`.
+ * `customActions` set in [modifier] then replace them. Do not wrap the row in a clickable parent: the row
+ * is a stop of its own, so the parent would have no name.
  *
  * **A switch in [trailing] needs a name.** The row's title does not name it, because the switch is a
  * control of its own. Choose one:
@@ -84,19 +92,55 @@ fun FrnkListRow(
     onSwipeAction: (FrnkSwipeAction) -> Unit = {},
     surfaceColor: ThemeToken<Color> = colorBackground
 ) {
-    if (swipe == null || state is FrnkListRowState.Skeleton) {
+    if (swipe == null || state !is FrnkListRowState.Content) {
         FrnkListRowContent(state = state, onClick = onClick, trailing = trailing, modifier = modifier)
     } else {
-        FrnkSwipeable(
+        val controller = rememberFrnkSwipeController()
+        val swipeActions = rememberFrnkSwipeActions(swipe, controller, onSwipeAction)
+        // The actions sit on the row's control. Without onClick that is the caller's modifier, which may hold
+        // a combinedClickable of its own, so the text and the actions join that node.
+        val clickable = onClick != null
+        FrnkSwipeableLayout(
             state = swipe,
             onAction = onSwipeAction,
-            modifier = modifier,
-            contentBackground = surfaceColor
+            modifier =
+                if (clickable) {
+                    modifier
+                } else {
+                    modifier.frnkSwipeActions(swipeActions, rememberNameWhileAside(state, controller))
+                },
+            controller = controller,
+            contentBackground = surfaceColor,
+            describeIdlePanel = clickable
         ) {
-            FrnkListRowContent(state = state, onClick = onClick, trailing = trailing)
+            FrnkListRowContent(
+                state = state,
+                onClick = onClick,
+                trailing = trailing,
+                swipeActions = if (clickable) swipeActions else emptyList()
+            )
         }
     }
 }
+
+/**
+ * The row's text while its content is dragged aside, `null` at rest. Android then drops the text that is
+ * covered or off the screen, and a row that stays in place would lose its name.
+ */
+@Composable
+private fun rememberNameWhileAside(
+    state: FrnkListRowState.Content,
+    controller: FrnkSwipeController
+): State<String?> =
+    remember(state, controller) {
+        derivedStateOf {
+            if (controller.isRevealed || controller.offsetX.value != 0f) {
+                listOfNotNull(state.title, state.subtitle).joinToString()
+            } else {
+                null
+            }
+        }
+    }
 
 /** The row body shared by the plain and swipe-wrapped paths. */
 @Composable
@@ -104,10 +148,9 @@ private fun FrnkListRowContent(
     state: FrnkListRowState,
     onClick: (() -> Unit)?,
     trailing: (@Composable () -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    swipeActions: List<CustomAccessibilityAction> = emptyList()
 ) {
-    // Called for the skeleton too, so a wrapping FrnkSwipeable does not offer actions on an empty block.
-    val swipeActionTarget = Modifier.frnkSwipeActionTarget()
     val content =
         when (state) {
             is FrnkListRowState.Content -> state
@@ -134,7 +177,7 @@ private fun FrnkListRowContent(
                     } else {
                         it
                     }
-                }.then(swipeActionTarget)
+                }.frnkSwipeActions(swipeActions)
                 .padding(horizontal = Theme[spacing][spacingMd], vertical = Theme[spacing][spacingSm]),
         horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingMd]),
         verticalAlignment = Alignment.CenterVertically
