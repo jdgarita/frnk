@@ -1,10 +1,9 @@
 package dev.jdgarita.frnk.backend.posthog
 
-import com.posthog.kmp.PersonProfiles
 import com.posthog.kmp.PostHog
-import com.posthog.kmp.PostHogConfig
 import com.posthog.kmp.PostHogContext
 import dev.jdgarita.frnk.backend.AnalyticsTracker
+import dev.jdgarita.frnk.backend.posthog.ext.toPostHogConfig
 import dev.jdgarita.frnk.utils.PrintLogger
 import org.koin.core.module.Module
 import org.koin.core.scope.Scope
@@ -43,25 +42,7 @@ private fun setUpPostHogOnce(
     runCatching {
         val platformContext = context()
         PostHog.setup(
-            config =
-                PostHogConfig(
-                    apiKey = config.apiKey,
-                    host = config.host,
-                    debug = config.debug,
-                    optOut = config.optOut,
-                    captureApplicationLifecycleEvents = config.captureApplicationLifecycleEvents,
-                    // Screens come through AnalyticsTracker.screen; the SDK's Activity-based capture
-                    // sees one Activity in a Compose app and would report nothing useful.
-                    captureScreenViews = false,
-                    // Off: posthog-android's default records every opened deep link as a
-                    // `Deep Link Opened` event carrying the full URL and its query parameters —
-                    // a web-purchase redemption link's one-time token among them — and screens
-                    // and the host's own events are all the toolkit reports. Android-only in the SDK.
-                    captureDeepLinks = false,
-                    // Anonymous events create no person until identify(); the toolkit identifies
-                    // with the app's anonymous id at bootstrap, which merges them in.
-                    personProfiles = PersonProfiles.IDENTIFIED_ONLY
-                ),
+            config = config.toPostHogConfig(),
             context = platformContext
         )
         PostHog.register(ENVIRONMENT_PROPERTY, config.environment)
