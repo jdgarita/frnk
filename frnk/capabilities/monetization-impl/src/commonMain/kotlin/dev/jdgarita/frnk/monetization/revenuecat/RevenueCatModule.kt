@@ -12,7 +12,13 @@ import org.koin.dsl.module
 val revenueCatModule =
     module {
         single { RevenueCatConfig() }
-        single<EntitlementProvider> { RevenueCatEntitlementProvider(get()) }
+        single<EntitlementProvider> {
+            RevenueCatEntitlementProvider(
+                config = get(),
+                // Optional: a graph without a CrashReporter still resolves, and then nothing is reported.
+                verificationReporter = EntitlementVerificationReporter(getOrNull())
+            )
+        }
     }
 
 /**

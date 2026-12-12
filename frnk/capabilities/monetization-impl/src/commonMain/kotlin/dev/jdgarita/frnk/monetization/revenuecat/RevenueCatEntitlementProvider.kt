@@ -60,7 +60,8 @@ import kotlin.time.Instant
  * unconfigured `Purchases.sharedInstance` degrades to a safe failure/no-op instead of throwing.
  */
 internal class RevenueCatEntitlementProvider(
-    private val config: RevenueCatConfig
+    private val config: RevenueCatConfig,
+    private val verificationReporter: EntitlementVerificationReporter
 ) : EntitlementProvider {
     private val _isPro = MutableStateFlow(false)
     override val isPro: StateFlow<Boolean> = _isPro.asStateFlow()
@@ -269,9 +270,10 @@ internal class RevenueCatEntitlementProvider(
     /**
      * The single path every CustomerInfo (refresh, purchase, restore, sync, login, web redemption,
      * delegate push) flows through. Details are published before Pro turns on and after it turns
-     * off, so `DefaultEntitlementManager`'s combine never pairs Pro with stale details.
+     * off, so `DefaultEntitlementManager`'s combine never pairs Pro with stale details. A failed
+     * entitlement verification is reported last and changes neither.
      */
-    private fun updateFrom(customerInfo: CustomerInfo) {
+    internal fun updateFrom(customerInfo: CustomerInfo) {
         val active = customerInfo.entitlements.active
         val pro = isProFor(active.keys, config.proEntitlementId)
         val details = proEntitlementDetailsFor(active, config.proEntitlementId)
@@ -282,6 +284,11 @@ internal class RevenueCatEntitlementProvider(
             _isPro.value = false
             _proDetails.value = details
         }
+        verificationReporter.onVerification(
+            result = customerInfo.entitlements.verification,
+            proEntitlementId = config.proEntitlementId,
+            isPro = pro
+        )
     }
 
     private suspend fun extractPaywallMetadata(offering: Offering): ProMetadata =
