@@ -9,17 +9,19 @@ doc is the recipe. (The former `HOST_ALIGNMENT.md` was folded in here — §7–
 
 ## 0. Module coordinates
 
-Hosts depend on the individual modules they use — there is no aggregator. Android hosts use the
-Maven coordinate `dev.jdgarita.frnk:<name>` (composite-build substitution matches by group:name);
-the typesafe accessor column is for builds (frnk's own + a host that `includeBuild`s frnk) that read
-`projects.<accessor>`. `settings.gradle.kts` is the source of truth for names → dirs.
+Hosts depend on the individual modules they use — there is no aggregator. Every host build script,
+Android or KMP, uses the Maven coordinate `"dev.jdgarita.frnk:<name>"` with no version (composite-build
+substitution matches by group:name). The accessor column is for frnk's own build only: Gradle generates
+`projects.<accessor>` from the `settings.gradle.kts` of the build that uses it, so a host that
+`includeBuild`s frnk does not get these accessors. `settings.gradle.kts` is the source of truth for
+names → dirs.
 
 | Module | Coordinate (`dev.jdgarita.frnk:`) | Accessor | Purpose |
 | --- | --- | --- | --- |
 | `:core-di` | `core-di` | `projects.coreDi` | Bootstrap: `initializeFrnk(modules, validate, validator)` + `requireFrnkKoin()`. |
 | `:shared-utils` | `shared-utils` | `projects.sharedUtils` | Root utils: coroutines, datetime, `AppResult`, `PlatformInfo`, `Frnk.VERSION`. |
-| `:core-mvi` | `core-mvi` | `projects.coreMvi` | MVI engine (`MviViewModel`, `UiText`); no Compose. |
-| `:core-nav` | `core-nav` | `projects.coreNav` | Navigation3 contract (`FrnkTabRoute` / `FrnkRootRoute`, back-stack helpers); no Compose. |
+| `:core-mvi` | `core-mvi` | `projects.coreMvi` | MVI engine (`MviViewModel`, `UiText`). No composables and no Compose compiler plugin; the Compose runtime artifact arrives transitively. |
+| `:core-nav` | `core-nav` | `projects.coreNav` | Navigation3 contract (`FrnkTabRoute` / `FrnkRootRoute`, back-stack helpers). No composables and no Compose compiler plugin; the Compose runtime artifact arrives transitively. |
 | `:core-platform` | `core-platform` | `projects.corePlatform` | SDK-free camera, image, settings, and maps host-service contracts. |
 | `:haptics` | `haptics` | `projects.haptics` | `HapticFeedback`/`HapticType` contract + multihaptic engine. |
 | `:ui-theme` | `ui-theme` | `projects.uiTheme` | `FrnkTheme` + tokens (compose-unstyled). |
@@ -51,7 +53,7 @@ never host-consumable.)
 The toolkit owns the **database factory** (`DatabaseFactory`, `:data-db-api`, bound by
 `databaseModule` from `:data-db-impl`), never a schema. Your entities, DAOs and `@Database` class
 live in a module of yours, which applies the Room and KSP Gradle plugins — the toolkit cannot do
-that for you (its convention plugins are not consumable through the composite build), so the
+that for you (frnk offers no Room or KSP convention plugin), so the
 schema-owning module's build script looks like this:
 
 ```kotlin
@@ -187,11 +189,23 @@ all toolkit copy immediately. A missing translation in a non-English catalog fal
 token, never to a blank. Billing errors surface through the same axis: `PaywallViewModel` maps
 `MonetizationError` to the `stringError*` tokens (`MonetizationError.toStringSource()`), so never render
 `AppError.message` directly — it is the enum's English diagnostic. RevenueCat hosts localize the offline
-paywall fallback via `RevenueCatConfig(paywallFallback = ProMetadata(…), savingsBadgeTemplate = "…%1$d…")`
-— that copy is the host's, not the toolkit's.
+paywall fallback and the savings badge through `RevenueCatConfig`. That copy is the host's, not the
+toolkit's. Both fields are suspend lambdas, called on each fetch, so they can read localized resources:
+
+```kotlin
+// In a host module listed after revenueCatModule, so it replaces the default config.
+single {
+    RevenueCatConfig(
+        paywallFallback = {
+            ProMetadata(title = "Acme Pro", subtitle = "Everything, unlocked.", benefits = emptyList())
+        },
+        savingsBadgeTemplate = { "Save %1\$d%" }   // keep the %1$d placeholder; `\$` stops Kotlin interpolation
+    )
+}
+```
 
 **Custom icon pack.** The toolkit ships a default Lucide-backed icon registry (`iconBack`, `iconClose`,
-`iconSearch`, `iconSettings`, …). A host overrides any or all of them — **or adds brand-specific icons** —
+`iconSearch`, `iconNavSettings`, …). A host overrides any or all of them — **or adds brand-specific icons** —
 through `iconOverrides`. `Theme[icons][token]` resolves overrides transparently at every call site, so
 atoms don't know or care whether an icon is a Lucide default or a host glyph. Hosts that never reference
 Lucide icons by name don't take the Lucide dependency at all.
@@ -247,10 +261,10 @@ initializeFrnk(
     modules = frnkUiModules() +                  // :ui-app — scaffold VMs (Home/Settings/Onboarding/BottomNav) + frnkShellModule (FrnkStackShell)
         listOf(
             databaseModule,                      // :data-db-impl — Room DatabaseFactory (bring your own schema, §1)
-            prefsModule,                         // :data-prefs-impl — KeyValueStore (multiplatform-settings)
+            prefsModule,                         // :data-prefs-impl — KeyValueStore (multiplatform-settings); monetizationModule needs it
             postHogAnalyticsModule(PostHogAnalyticsConfig(environment = env)),                // AnalyticsTracker — MANDATORY; key ships in frnk
             sentryCrashReportingModule(SentryCrashReportingConfig(dsn = BuildConfig.SENTRY_DSN, environment = env)), // CrashReporter — MANDATORY; YOUR Sentry project
-            // Monetization stack (optional — omit all three to run without entitlements):
+            // Monetization stack. The Home and Settings scaffolds need it; you choose the provider and the identity:
             revenueCatModule,                    // :monetization-impl — EntitlementProvider
             revenueCatIdentityModule,            // :monetization-impl — AnonymousIdentityProvider (or your own binding)
             monetizationModule,                  // :monetization-api — EntitlementManager/FeatureGate
@@ -270,9 +284,19 @@ initializeFrnk(
   shadow them; on the raw list, keep the two provider modules last yourself.
 - The Android overload also sets `DatabaseContext.application` and registers `androidContext(...)`,
   so the §1 context line is only needed if you bypass `initializeFrnk`.
-- **Monetization opt-out:** don't pass the three monetization modules. A host using a different
-  provider passes its own `EntitlementProvider` (optionally with the toolkit's `monetizationModule` /
-  `paywallScaffoldModule` over it).
+- **Monetization is part of the standard graph. The provider is your choice.** The Home and Settings
+  scaffold ViewModels require `ObserveProStatusUseCase`, which `monetizationModule` binds. They have no
+  fallback without it.
+  - **Another provider:** replace `revenueCatModule` with a module that binds your own
+    `EntitlementProvider`, and keep `monetizationModule`. Keep `paywallScaffoldModule` if you show the
+    toolkit's paywall. `revenueCatIdentityModule` needs RevenueCat, so also bind your own
+    `AnonymousIdentityProvider`.
+  - **`monetizationModule` needs a `KeyValueStore`** (it stores god mode), so install `prefsModule` or
+    your own binding with it. `validateFrnkBootstrap` does not catch a missing one (§4.1).
+  - **Opt-out:** only for a host that uses none of the Home scaffold, the Settings scaffold and the
+    toolkit's paywall. It leaves out the four modules of the stack (`revenueCatModule`,
+    `revenueCatIdentityModule`, `monetizationModule`, `paywallScaffoldModule`) and does not run
+    `validateFrnkBootstrap`, which always reports a missing stack.
 - **Web purchases (RevenueCat Web Billing + Redemption Links).** A purchase made on the web reaches
   the phone as a one-time deep link, `rc-<rc-app-id>://redeem_web_purchase?redemption_token=…`
   (each RevenueCat *app* has its own scheme — copy it from the dashboard). The toolkit owns the
@@ -329,8 +353,10 @@ fun bootstrapMyAppKit(): KoinApplication =
     initializeFrnk(modules = frnkUiModules() + databaseModule + prefsModule + /* … */ myAppModules)
 ```
 
-After bootstrap, `FrnkApp(onSavedStateConfiguration, onNavigationModule)` (§8) is the app root; it fails
-fast with an explanation if `initializeFrnk` didn't run.
+After bootstrap, `FrnkApp(onSavedStateConfiguration, onNavigationModule)` (§8) is the app root. It injects
+the `AppearanceController` from Koin, so if `initializeFrnk` didn't run, the first composition fails with
+Koin's own "not started" error. For an error that names the missing call, call `requireFrnkKoin()`
+(`:core-di`) before you compose `FrnkApp`.
 
 ### Supplying per-app keys — the standard
 
@@ -404,7 +430,7 @@ add `Configuration/Secrets.xcconfig` to `.gitignore`. The demo is the worked exa
 layout: `demo/android-app/build.gradle.kts` + `DemoApplication.kt` (Android) and
 `demo/ios-app/Configuration/*` + `Info.plist` + `demo/shared`'s `DemoSdks.kt` (iOS).
 
-### 4.1 Optional: the `frnkModules { }` builder + `validate = true` (Tier 2.2)
+### 4.1 Optional: the `frnkModules { }` builder + `validate = true`
 
 The explicit list above stays the canonical path. Two **additive** opt-ins (both in `:ui-app`) remove the
 two footguns it leaves to host discipline:
@@ -428,15 +454,18 @@ initializeFrnk(
   PostHog + Sentry pair (you never import a provider module or hold a PostHog key): the `postHog` parameter is
   optional and defaults to `PostHogAnalyticsConfig(environment = sentry.environment)` on the toolkit-wide project —
   pass it only to tune a flag (`debug`, `optOut`, …); `identity` is a single slot (unset until you
-  choose), so installing two identity bindings — the silent-shadowing footgun — is **unrepresentable**; `monetization(provider)` auto-bundles the trio so you
-  can't forget `monetizationModule`/`paywallScaffoldModule`; `frnkUiModules()` is always included. The other impl
+  choose), so installing two identity bindings — the silent-shadowing footgun — is **unrepresentable**; `monetization(provider)` also installs `monetizationModule` and
+  `paywallScaffoldModule`, so you can't forget them (you still add `prefsModule` yourself); `frnkUiModules()` is always included. The other impl
   `val`s (`revenueCatModule`, `revenueCatIdentityModule`, …) you still import yourself and assign to a slot.
 - **`validate = true` + `validator = Koin::validateFrnkBootstrap`** runs a post-`startKoin` check that throws a
   message naming the exact missing module (one analytics, one crash-reporting, the monetization
-  stack the Settings scaffold needs and the `AnonymousIdentityProvider` it reads). This catches the *missing-module* footgun on **either** path — it works with a raw
+  stack the Home and Settings scaffolds need and the `AnonymousIdentityProvider` it reads). This catches the *missing-module* footgun on **either** path — it works with a raw
   `initializeFrnk(modules = …)` list too. Note it runs after start, so it can detect a *missing* module but **not**
   a *duplicate* one (two bindings for one slot collapse to one) — that's what the builder's single slots
-  prevent. `KeyValueStore`/`DatabaseFactory` are treated as optional (a local-only host omits them).
+  prevent. It never checks `KeyValueStore` or `DatabaseFactory`. `monetizationModule` does need a
+  `KeyValueStore`, so install `prefsModule` with it: a definition that exists but cannot be built counts as
+  bound, so validation passes and the app crashes when a screen first resolves the stack. A missing
+  `EntitlementProvider` is hidden in the same way.
 
 ## 5. Custom analytics
 
@@ -445,7 +474,7 @@ through whichever `AnalyticsTracker` is bound. Push your own events through the 
 
 ```kotlin
 val analytics: AnalyticsTracker by inject()
-analytics.trackCustom("Recipe_Saved", mapOf("recipe_id" to id))
+analytics.trackCustom("recipe_saved", mapOf("recipe_id" to id))
 ```
 
 ## 6. iOS: build your own umbrella framework
@@ -456,10 +485,10 @@ modules it uses, `export(...)`s them from an `XCFramework("<YourAppKit>")`, and 
 Xcode. `demo/shared/build.gradle.kts` is the worked example; everything below is lifted from it and
 generalized so you can copy it without opening the demo.
 
-Two rules carry over from the old packaging:
+Three rules for the framework and its build:
 
-- `isStatic = true` + `linkerOpts("-undefined", "dynamic_lookup")` on the framework — bundled impls
-  (`:monetization-impl`, and the always-present `:analytics-posthog` + `:crash-sentry`) reference
+- `isStatic = true` + `linkerOpts("-undefined", "dynamic_lookup")` on the framework — the
+  always-present `:analytics-posthog` + `:crash-sentry` reference
   native iOS SDKs (posthog-ios, sentry-cocoa) that **your app** supplies via SPM; deferred symbol
   resolution lets the framework link without them. purchases-ios is the exception: purchases-kmp 4.x
   bundles its own copy in the klib, so it ends up inside your framework (see RevenueCat setup below).
@@ -470,11 +499,13 @@ Two rules carry over from the old packaging:
   them itself, which conflicts with the app supplying them — and fails outright on Xcode 27, whose
   linker flags the import's clang wrapper rejects.
 
-The same ownership boundary applies to tests. `:analytics-posthog`, `:crash-sentry`, `:ui-app` and
-`:monetization-impl` run their common tests through `testAndroidHostTest`, but skip standalone iOS
-simulator test executables: those executables have no consuming Xcode target from which to obtain
-PostHog, Sentry or RevenueCat.
-Validate their native Apple linkage through an integration host that supplies both packages. The
+The same ownership boundary applies to tests. `:analytics-posthog`, `:crash-sentry` and `:ui-app` run
+their common tests through `testAndroidHostTest`, but skip standalone iOS simulator test executables:
+those executables have no consuming Xcode target to supply the native SDKs. `:monetization-impl` skips
+them too, because the bundled purchases-ios needs Swift compatibility libraries that the test link does
+not find.
+Validate their native Apple linkage through an integration host that supplies the `PostHog` and `Sentry`
+packages. RevenueCat needs no package, because purchases-kmp bundles purchases-ios. The
 repository demo is the canonical gate:
 
 ```bash
@@ -490,7 +521,7 @@ xcodebuild build \
 
 `export(...)` is **non-transitive**, so list every frnk module whose Swift API you want visible —
 depending on it via `api(...)` is not enough. Each exported module must *also* be a direct `api(...)`
-dependency.
+dependency. Use the Maven coordinates from §0: `projects.…` accessors do not exist in a host build.
 
 ```kotlin
 kotlin {
@@ -501,21 +532,21 @@ kotlin {
             xcf.add(this)
             isStatic = true
             // Export every frnk module whose symbols Swift calls (export is non-transitive).
-            export(projects.sharedUtils)
-            export(projects.coreMvi)
-            export(projects.coreNav)
-            export(projects.haptics)
-            export(projects.uiTheme)
-            export(projects.uiComponents)
-            export(projects.uiScaffolds)
-            export(projects.uiBottomNav)
-            export(projects.analyticsApi)
-            export(projects.dataDbApi)
-            export(projects.dataPrefsApi)
-            export(projects.monetizationApi)
-            export(projects.sharedMonetizationUi)
-            export(projects.uiApp)
-            // Defer native RevenueCat/Sentry/PostHog symbols to the app's own link step.
+            export("dev.jdgarita.frnk:shared-utils")
+            export("dev.jdgarita.frnk:core-mvi")
+            export("dev.jdgarita.frnk:core-nav")
+            export("dev.jdgarita.frnk:haptics")
+            export("dev.jdgarita.frnk:ui-theme")
+            export("dev.jdgarita.frnk:ui-components")
+            export("dev.jdgarita.frnk:ui-scaffolds")
+            export("dev.jdgarita.frnk:ui-bottom-nav")
+            export("dev.jdgarita.frnk:analytics-api")
+            export("dev.jdgarita.frnk:data-db-api")
+            export("dev.jdgarita.frnk:data-prefs-api")
+            export("dev.jdgarita.frnk:monetization-api")
+            export("dev.jdgarita.frnk:shared-monetization-ui")
+            export("dev.jdgarita.frnk:ui-app")
+            // Defer the native Sentry/PostHog symbols to the app's own link step.
             linkerOpts("-undefined", "dynamic_lookup")
         }
     }
@@ -523,9 +554,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // One api(...) per export(...) above.
-            api(projects.sharedUtils)
+            api("dev.jdgarita.frnk:shared-utils")
             // …
-            api(projects.uiApp)
+            api("dev.jdgarita.frnk:ui-app")
         }
     }
 }
@@ -535,7 +566,7 @@ Keep the **common** surface free of *optional* `*-impl` modules so the framework
 cinterop it doesn't need. PostHog + Sentry are the exception by design — `:ui-app` carries them, so
 every umbrella framework references posthog-ios + sentry-cocoa and the Xcode project links the
 `PostHog` + `Sentry` SPM products. RevenueCat goes **only** in `iosMain` (the demo adds
-`monetizationImpl` + `revenuecat.core` there). purchases-kmp 4.x carries purchases-ios inside the klib,
+`:monetization-impl` + purchases-kmp's core artifact there). purchases-kmp 4.x carries purchases-ios inside the klib,
 so the framework is self-contained for RevenueCat and the Xcode project must **not** add it again.
 
 Build it with the generated task `assemble<Name>{Debug,Release}XCFramework` — e.g.
@@ -543,9 +574,10 @@ Build it with the generated task `assemble<Name>{Debug,Release}XCFramework` — 
 
 ### Xcode build phases
 
-Two **Run Script** phases wire the framework + symbolication into the Xcode build (the demo's
-`iosDemoApp.xcodeproj` is the working reference). Add both with **"Based on dependency analysis"
-unchecked** so they run every build.
+Two **Run Script** phases wire the framework + symbolication into the Xcode build. Add both with
+**"Based on dependency analysis" unchecked** so they run every build. The demo's `iosDemoApp.xcodeproj`
+is the working reference for the first phase only. It has no dSYM upload phase, so add that one from
+this guide.
 
 **1. Build the XCFramework** — place this *above* "Compile Sources" so the framework exists before the
 app compiles:
@@ -553,12 +585,16 @@ app compiles:
 ```sh
 set -e
 cd "$SRCROOT/../.."   # adjust to your repo root
-if [ "$CONFIGURATION" = "Release" ]; then
-  ./gradlew :your-shared:assembleYourAppKitReleaseXCFramework
-else
-  ./gradlew :your-shared:assembleYourAppKitDebugXCFramework
-fi
+TASK=:your-shared:assembleYourAppKitDebugXCFramework
+if [ "$CONFIGURATION" = "Release" ]; then TASK=:your-shared:assembleYourAppKitReleaseXCFramework; fi
+env -u ACTION -u ARCHS -u BUILT_PRODUCTS_DIR -u CONFIGURATION -u DWARF_DSYM_FOLDER_PATH \
+    -u ENABLE_USER_SCRIPT_SANDBOXING -u EXPANDED_CODE_SIGN_IDENTITY -u FRAMEWORKS_FOLDER_PATH \
+    -u KOTLIN_FRAMEWORK_BUILD_TYPE -u PROJECT_FILE_PATH -u SDK_NAME -u TARGET_BUILD_DIR \
+    ./gradlew "$TASK"
 ```
+
+`env -u` hides Xcode's variables from Gradle, because with them the Kotlin plugin switches to its own
+embed-and-sign integration and tries to link the Swift packages itself.
 
 **2. Upload dSYMs to Sentry** — the last phase; uploads the app dSYM (which, because the framework
 is static, already carries frnk's Kotlin frames) so crashes symbolicate. See
@@ -583,7 +619,7 @@ The toolkit never calls `Purchases.configure(...)`; the consumer app must:
 Until configured, `EntitlementManager` degrades to a safe no-op (`isPro == false`) — every SDK
 call is `runCatching`-wrapped.
 
-### Gating features with `FeatureGate` (Tier 3.1)
+### Gating features with `FeatureGate`
 
 `Feature` is an **open marker interface** (`interface Feature { val id: String }`), so gates are
 type-safe and host-extensible — there's no public `Feature("…")` constructor to fat-finger. The toolkit
@@ -600,7 +636,7 @@ enum class AppFeature(override val id: String) : Feature {
 if (gate.canUse(AppFeature.CloudSync)) sync() else navigate(gate.requestUpgrade(source = "sync_button"))
 ```
 
-`canUse` / `observe` return Pro-or-free; `requestUpgrade(source)` logs `Paywall_Viewed` and returns the
+`canUse` / `observe` return Pro-or-free; `requestUpgrade(source)` logs `paywall_viewed` and returns the
 toolkit paywall route key. `FeatureGate(freeFeatures = …)` whitelists features for Free users (matched by
 `Feature.id`) — but note it's **not wired through `monetizationModule`** today (binds the empty default),
 so configuring it means overriding the `FeatureGate` Koin binding.
@@ -716,7 +752,9 @@ though frnk also includes `build-logic` from its own `pluginManagement`.
 Two plugins are host-facing (`frnk.kmp.library` for host-owned KMP modules, `frnk.android.sentry` for the application module):
 
 - **`frnk.kmp.library`** *(optional)* — for host-owned KMP library modules: jvmToolchain 17 + Android
-  SDK levels + bare iOS targets in one line, identical to what frnk's own modules get.
+  SDK levels + bare iOS targets in one line, identical to what frnk's own modules get. It reads the host's
+  own `libs` catalog, not `frnkLibs`, so `libs` must define the versions `android-compileSdk`,
+  `android-minSdk` and `frnk-groupId`. It also sets the module's Maven group to `frnk-groupId`.
 - **`frnk.android.sentry`** *(for every Android host — Sentry is mandatory)* — apply it in
   the **application** module:
 
@@ -792,6 +830,14 @@ tabbed surface — **`FrnkNestedNavScaffold`** — at the `Tab` destination. Not
 paywall, onboarding, and tab navigation yourself:
 
 ```kotlin
+private val libraryTab = FrnkCustomTab(
+    route = FrnkTabRoute.Custom("Library"),
+    icon = FrnkIconSource.Token(iconNavComponent),   // or FrnkIconSource.Vector(yourImageVector)
+    iosSystemIcon = "books.vertical",
+    label = "Library",
+)
+
+@OptIn(KoinExperimentalAPI::class)
 fun myRootNavigationModule(backStack: NavBackStack<NavKey>) = module {
     navigation<FrnkRootRoute.Onboarding> {
         MyOnboardingScreen(onDone = { backStack.clearAndNavigateTo(FrnkRootRoute.Tab) })
@@ -799,8 +845,8 @@ fun myRootNavigationModule(backStack: NavBackStack<NavKey>) = module {
 
     navigation<FrnkRootRoute.Tab> {
         FrnkNestedNavScaffold(
-            onSavedStateConfiguration = { frnkNestedNavConfig(myHostRoutes) },
-            onNestedNavigationModule = { nestedBackStack -> myNestedModule(nestedBackStack) },
+            customTab = libraryTab,
+            onNestedNavigationModule = { tabBackStack -> myTabNavigationModule(backStack, tabBackStack) },
         )
     }
 
@@ -808,18 +854,37 @@ fun myRootNavigationModule(backStack: NavBackStack<NavKey>) = module {
         FrnkPaywallDestination(features = listOf("Unlimited everything", "No ads"), onClose = { backStack.back() })
     }
 }
+
+@OptIn(KoinExperimentalAPI::class)
+fun myTabNavigationModule(rootBackStack: NavBackStack<NavKey>, tabBackStack: NavBackStack<NavKey>) = module {
+    navigation<FrnkTabRoute.Home> {
+        MyHomeScreen(onUpgrade = { rootBackStack.navigateTo(FrnkRootRoute.Paywall) })
+    }
+
+    // The middle tab's root and the screens pushed onto it share this route type. Tell them apart by id.
+    navigation<FrnkTabRoute.Custom> { route ->
+        if (route.id == "Library") {
+            MyLibraryScreen(onOpen = { id -> tabBackStack.navigateTo(FrnkTabRoute.Custom(id)) })
+        } else {
+            MyLibraryDetailScreen(id = route.id, onBack = { tabBackStack.back() })
+        }
+    }
+
+    navigation<FrnkTabRoute.Settings> { MySettingsScreen() }
+}
 ```
 
-- **`FrnkNestedNavScaffold(onSavedStateConfiguration, onNestedNavigationModule)`** is a **fixed three-tab**
-  (`Home · Components · Settings`) multiple-back-stack tabbed scaffold. The bar items (labels, theme icon
-  tokens, SF-Symbols, and the routes `FrnkTabRoute.Home` / `FrnkTabRoute.Custom("Components")` /
-  `FrnkTabRoute.Settings`) are defined **inside** the scaffold; you supply only the saved-state config and a
-  nested navigation module that registers the destinations behind those three routes. The scaffold owns the
-  `FrnkNavDisplay` + the persistent adaptive bottom bar, and reserves the bottom inset via
-  `LocalFrnkBottomBarInset`. Selection lives in the MVI `FrnkNestedNavViewModel` (registered by
-  `frnkNestedNavModule`, which `frnkUiModules()` carries), not in `remember`. **Interim:** a single shared
-  back stack currently drives every tab; per-tab back stacks and the back-from-a-non-home-tab-root → home
-  convention are a planned follow-up.
+- **`FrnkNestedNavScaffold(customTab, modifier, onNestedNavigationModule)`** is a **fixed three-tab**
+  (`Home · <custom> · Settings`) scaffold with one back stack per tab. The toolkit owns the Home and Settings
+  items and their routes (`FrnkTabRoute.Home` / `FrnkTabRoute.Settings`). You supply the middle tab as a
+  `FrnkCustomTab` and a Koin navigation module that registers the destinations behind the three routes. The
+  middle route can be a `FrnkTabRoute.Custom` or your own `NavKey`. The scaffold owns the `FrnkNavDisplay` and
+  the persistent adaptive bottom bar, and reserves the bottom inset via `LocalFrnkBottomBarInset`.
+- Tab selection and the **per-tab back stacks** live in the MVI `FrnkNestedNavViewModel` (registered by
+  `frnkNestedNavModule`, which `frnkUiModules()` carries), not in `remember`. The `tabBackStack` you receive
+  is the live stack of the active tab. Tapping the active tab again pops it to its root. System back at the
+  root of another tab returns to Home. The stacks are in memory: they survive recomposition and configuration
+  changes, not process death, so the scaffold takes no saved-state configuration.
 - Drive navigation through the MVI effect channel: a ViewModel emits a navigation `UiEffect`, a single
   effect collector (e.g. `FrnkScreen`'s `onEffect`) mutates the host-owned `NavBackStack`
   (`backStack.navigateTo` / `back` / `clearAndNavigateTo`) — collect it in exactly one place (single-consumer channel).
@@ -847,21 +912,28 @@ fun myRootNavigationModule(backStack: NavBackStack<NavKey>) = module {
   `value` + `unit`, `approximateDays`) carries the store's trial length for it — on iOS only when RevenueCat
   says the customer is eligible for the introductory offer, so the line never promises a trial they won't get.
 - `:demo-shared`'s `FrnkDemoApp` is the reference integration — the single shared composable both
-  `demo-android` and `iosDemoApp` call. Its `RootNavigationModule` (root) + `NestedNavigationModule` (tabs)
-  are the canonical example of this shape: a Home / Components / Settings tabbed surface, with the demo wiring
-  its own paywall and onboarding.
+  `demo-android` and `iosDemoApp` call. It builds this same graph with `frnkTabbedRootModule`: a Home /
+  Components / Settings tabbed surface, where "Components" is the demo's `customTab`, plus its own onboarding
+  and paywall slots.
 
 ### 8.1 Bottom-nav icons — fixed, theme-token driven, no host asset step
 
-`FrnkNestedNavScaffold`'s three items are fixed and defined inside the scaffold — `Home`
-(`FrnkIconSource.Token(iconNavHome)`, SF-Symbol `"house"`), `Components`
-(`FrnkIconSource.Token(iconNavComponent)`, SF-Symbol `"square.grid.2x2"`), and `Settings`
-(`FrnkIconSource.Token(iconNavSettings)`, SF-Symbol `"gearshape"`) — so there is **nothing for the host to
-declare** here. On **Android** the bar is a Material3 Expressive `HorizontalFloatingToolbar` that resolves each
-`FrnkIconSource.Token` to an `ImageVector` and renders it directly — it never touches `DrawableResource`, so
+The toolkit owns the icons of the two fixed tabs. You supply the middle one through `FrnkCustomTab`:
+
+| Tab | Android icon (`FrnkIconSource`) | iOS 26+ icon (SF Symbol) |
+| --- | --- | --- |
+| Home | `Token(iconNavHome)` | `"house"` |
+| Middle | `customTab.icon`: a `Token`, or a `Vector` for your own `ImageVector` | `customTab.iosSystemIcon` |
+| Settings | `Token(iconNavSettings)` | `"gearshape"` |
+
+On **Android** the bar is a Material3 Expressive `HorizontalFloatingToolbar` that resolves each
+`FrnkIconSource` to an `ImageVector` and renders it directly. It never touches `DrawableResource`, so
 **there is no host-side asset-bundling step** (the old `MissingResourceException` / `assets/composeResources/…`
-workaround is gone). iOS-only: the library's older-iOS Compose fallback needs a `DrawableResource`, which the
-toolkit supplies internally via a single bundled placeholder — again nothing for the host to do.
+workaround is gone). `FrnkThemeConfig.iconOverrides` changes `Token` icons, on Android only.
+
+On **iOS 26 and later** the native `UITabBar` renders the SF Symbols. On **older iOS** the Compose fallback
+bar needs a `DrawableResource`, so the toolkit passes one bundled placeholder for every item. You have nothing
+to configure, but all three tabs then show the same house glyph, and the bar shows no labels.
 
 ## 9. Component style guide — the component `*State` taxonomy
 

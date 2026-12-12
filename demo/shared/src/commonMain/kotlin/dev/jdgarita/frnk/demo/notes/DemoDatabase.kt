@@ -6,7 +6,7 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 
 /**
- * The demo-owned Room database (restructure Stage 4 / OQ-2): the worked example of a host schema
+ * The demo-owned Room database (the toolkit owns no schema): the worked example of a host schema
  * opened through the toolkit's `DatabaseFactory` (`demoNotesModule`). The exported schema lives
  * under `demo/shared/schemas/` the way a host's should, so a version bump is reviewable.
  */

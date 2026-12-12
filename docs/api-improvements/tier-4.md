@@ -17,6 +17,8 @@ Larger / future work. Rounds out the toolkit but isn't blocking host adoption; e
 
 ## 4.2 — Remote-config fetch guidance + state
 
+> **Obsolete.** The remote-config capability was removed on 2026-09-22, so this item no longer applies.
+
 - **Problem:** `RemoteConfigService` getters are synchronous while `fetchAndActivate()` is `suspend`; the docs
   don't say where to call it in the init flow, and there's no fetch-state signal. A host that forgets reads
   only bundled defaults, silently. (`:remote-config-api`.)

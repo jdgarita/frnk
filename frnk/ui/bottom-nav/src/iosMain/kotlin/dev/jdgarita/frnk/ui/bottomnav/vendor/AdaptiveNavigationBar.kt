@@ -59,9 +59,8 @@ import platform.objc.objc_setAssociatedObject
  * static views **once**, and the `update` block drives the changing state — selection sync and theme-color
  * re-application — without a recreate.
  *
- * The bar is **full-width and static** (no FAB): the toolkit's primary action is a permanent centered nav
- * item (Mode B), not a separate FAB. iOS-26+ renders the native glass `UITabBar`; older iOS falls back to
- * [ComposeNavigationBar].
+ * The bar is **full-width and static** (no FAB). iOS-26+ renders the native glass `UITabBar`; older iOS
+ * falls back to [ComposeNavigationBar].
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable

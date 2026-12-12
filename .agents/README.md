@@ -17,5 +17,5 @@ directory, from an agents-config checkout run:
 node scripts/sync-project.mjs /path/to/frnk
 ```
 
-Keep these files short. Rules live in `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md` and
-`CONVENTIONS.md`; the agents point there instead of repeating them.
+Keep these files short. Rules live in `AGENTS.md`, `docs/ARCHITECTURE.md`,
+`docs/CONVENTIONS.md` and `docs/DECISIONS.md`; the agents point there instead of repeating them.

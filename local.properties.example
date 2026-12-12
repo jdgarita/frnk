@@ -4,10 +4,9 @@
 #
 #     cp local.properties.example local.properties
 #
-# The toolkit modules under frnk/ need nothing from this file. Only the Android SDK location is
-# required to configure the build at all, plus POSTHOG_API_KEY to compile :analytics-posthog; the
-# rest feeds the demo harnesses — SENTRY_DSN is required for the Android demo to boot, the RevenueCat
-# key is optional (fake provider when absent).
+# The Android SDK location is required to configure the build at all, and POSTHOG_API_KEY to compile
+# :analytics-posthog. The rest feeds the Android demo: SENTRY_DSN is required for it to boot, the
+# RevenueCat key is optional (fake provider when absent).
 # Never commit this file or demo/ios-app/Configuration/Secrets.xcconfig.
 
 # --- Android SDK (required by Gradle) -----------------------------------------------------------
@@ -18,7 +17,7 @@ sdk.dir=/Users/<you>/Library/Android/sdk
 # PUBLIC Android SDK key of the demo's RevenueCat app: RevenueCat → Project settings → API keys →
 # App-specific keys. Starts with `goog_` (an iOS `appl_` key will not work). Exposed to
 # :demo-android as BuildConfig.REVENUECAT_ANDROID_API_KEY for the real-path purchase smoke test.
-# Blank or absent = the demo falls back to the in-memory fake EntitlementManager.
+# Blank or absent = the demo falls back to the in-memory FakeEntitlementProvider.
 REVENUECAT_ANDROID_API_KEY=
 
 # --- PostHog, TOOLKIT-WIDE (REQUIRED to build :analytics-posthog) -------------------------------

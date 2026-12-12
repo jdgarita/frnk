@@ -5,7 +5,7 @@ import androidx.navigation3.runtime.NavKey
 /**
  * Marker mix-in for a [NavKey] route that should be shown **full-screen** — without a tabbed scaffold's
  * bottom navigation bar (and reserving no bottom inset for it). A route opts in by also implementing this
- * interface, e.g. `data object Onboarding : DemoRoute, FrnkFullScreenRoute`.
+ * interface, e.g. `data object Onboarding : MyAppRoute, FrnkFullScreenRoute`.
  *
  * A route carries this marker to declare "no bottom bar" **on the route itself** (next to where it's
  * defined and registered) rather than via a separate predicate that can drift out of sync.

@@ -2,7 +2,7 @@
 
 Pure-interface monetization contract. No RevenueCat, no Play Billing, no StoreKit.
 
-## Contents — the frnk-owned Free/Pro layer (P3-3)
+## Contents — the frnk-owned Free/Pro layer
 
 Two layers, so god mode + Pro logic stay independent of any billing SDK:
 
@@ -20,14 +20,14 @@ Two layers, so god mode + Pro logic stay independent of any billing SDK:
   `syncPurchases`. **Also extends `IdentitySource`**, delegating `identify(id)` straight to the
   provider; this is the one sink `DefaultSyncAuthUseCase` gates on.
 - `monetization/Feature.kt` — the **open marker** `interface Feature { val id: String }`. Type-safe and
-  host-extensible (Tier 3.1): hosts implement it (typically via their own enum:
+  host-extensible: hosts implement it (typically via their own enum:
   `enum class AppFeature(override val id: String) : Feature { … }`), so `Feature("typo")` no longer
   compiles. Mirrors the `NavKey`-marker / `FrnkTabRoute`-catalogue split.
 - `monetization/FrnkFeature.kt` — the toolkit's own catalogue: `enum class FrnkFeature(override val id) :
   Feature { Premium, UnlimitedExports, AdFree }` — closed, exhaustive, the shape hosts copy.
 - `monetization/DefaultEntitlementManager.kt` — the pure-Kotlin impl. `isPro = provider.isPro || godMode`;
   god mode persisted via `KeyValueStore`'s typed `booleanPreference("frnk.god_mode", default = false)`
-  (P4-3 — same key/representation as a raw `putBoolean`); sets analytics user-properties
+  (same key/representation as a raw `putBoolean`); sets analytics user-properties
   `is_pro`/`pro_source`/`god_mode` and emits the purchase funnel events. Construction launches
   `provider.refresh()` in the injected scope so purchased state hydrates on cold launch (a provider
   whose `isPro` starts `false` would otherwise report Free until some paywall interaction fetched
@@ -46,14 +46,15 @@ Two layers, so god mode + Pro logic stay independent of any billing SDK:
   means "the store says you already own this" — callers recover by falling through to a restore
   instead of dead-ending (the paywall does exactly that).
 - `monetization/FeatureGate.kt` — gating helper over the manager: `canUse(feature)`, reactive
-  `observe(feature)`, `requestUpgrade(source)` (emits `Paywall_Viewed`, returns `PAYWALL_ROUTE_KEY`),
+  `observe(feature)`, `requestUpgrade(source)` (emits `paywall_viewed`, returns `PAYWALL_ROUTE_KEY`),
   host-configurable `freeFeatures` (matched by `Feature.id`, so the check is correct across any `Feature`
   impl). Note: `freeFeatures` is **not** wired through `monetizationModule` today (binds the `emptySet()`
   default) — configuring it requires overriding the `FeatureGate` Koin binding.
 - `monetization/usecase/ObserveProStatusUseCase.kt` — the toolkit's **first use case**: an injectable
   `fun interface` returning `StateFlow<Boolean>` so ViewModels read Free/Pro via Koin instead of having
   it threaded down through Compose. `DefaultObserveProStatusUseCase` re-exposes `EntitlementManager.isPro`.
-  Consumed by `:ui-scaffolds`' `SettingsViewModel`.
+  Consumed by `:ui-scaffolds`' `HomeViewModel` and `SettingsViewModel`, which require it, and by
+  `:shared-monetization-ui`'s `PaywallViewModel`.
 - `monetization/usecase/PaywallPurchaseUseCase.kt` — the paywall's **purchase use case**: an injectable
   `interface` exposing `offerings()`/`purchase(id)`/`restore()`/`sync()` (all `AppResult`, never throw) so
   `PaywallViewModel` runs the billing flow via Koin instead of depending on `EntitlementManager`
@@ -93,12 +94,11 @@ Two layers, so god mode + Pro logic stay independent of any billing SDK:
   (Adapty, …) implements `EntitlementProvider` in its own `*-impl` module, installed by the host's
   `initializeFrnk(...)` module list; `monetizationModule` is unchanged.
 - **No DI-bootstrap seam here.** Host-facing Koin assembly lives entirely in `:core-di`
-  (`initializeFrnk` + `requireFrnkKoin`); the vestigial `di/ToolkitDiModule.kt` expect/actual
-  (both actuals returned `emptyList()`) was deleted at restructure Stage 8.
+  (`initializeFrnk` + `requireFrnkKoin`).
 - `api`-exports `:analytics-api` (`AnalyticsTracker`, `AppResult`/error types), `:data-prefs-api`
   (`KeyValueStore` + the typed `Preference` layer, for god-mode persistence in
   `DefaultEntitlementManager` — monetization never touches the SQL driver SPI, so `:data-db-api`
-  is deliberately NOT a dependency since the Stage 4 split), **and** `:identity-api`
+  is deliberately NOT a dependency), **and** `:identity-api`
   (`AnonymousIdentityProvider`, the identity half of `SyncAuthUseCase`).
 - `koin.core` is on the `api` surface — these types are resolved via Koin at call sites.
 

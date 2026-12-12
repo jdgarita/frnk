@@ -20,10 +20,12 @@ import org.koin.core.error.InstanceCreationException
  * **Required** (missing ⇒ throw): the observability pair (`AnalyticsTracker` = PostHog,
  * `CrashReporter` = Sentry — `frnkModules { observability(…) }` cannot omit them, so these two checks
  * only ever fire on a hand-built `initializeFrnk(modules = listOf(…))` list) and the monetization stack
- * (`ObserveProStatusUseCase` + `EntitlementManager` — the always-installed Settings scaffold reads
+ * (`ObserveProStatusUseCase` + `EntitlementManager` — the Home and Settings scaffolds read
  * pro-status) together with the `AnonymousIdentityProvider` its `SyncAuthUseCase` fans out from.
- * **Optional** (never checked): `KeyValueStore` / `DatabaseFactory`, which a local-only host
- * legitimately omits.
+ * **Never checked:** `DatabaseFactory`, which a host without a database omits, and `KeyValueStore` and
+ * `EntitlementProvider`, which `monetizationModule` needs. If one of those two is missing, this check
+ * passes and the app crashes when a screen first resolves the stack, so install `prefsModule` and a
+ * provider with `monetizationModule`.
  *
  * This runs **after** `startKoin`, so it can only detect *missing* bindings — it cannot see a *duplicate*
  * install (two modules collapse to one binding). Preventing that double-install is [frnkModules]'s
@@ -46,13 +48,13 @@ fun Koin.validateFrnkBootstrap() {
             }
             if (!isBound<ObserveProStatusUseCase>() || !isBound<EntitlementManager>()) {
                 add(
-                    "monetization — the Settings scaffold needs ObserveProStatusUseCase; install " +
+                    "monetization — the Home and Settings scaffolds need ObserveProStatusUseCase; install " +
                         "monetizationModule (:monetization-api) over an EntitlementProvider " +
                         "(e.g. revenueCatModule from :monetization-impl) + paywallScaffoldModule"
                 )
             } else if (!isBound<AnonymousIdentityProvider>()) {
                 // Only reported once the stack is there: SyncAuthUseCase (monetizationModule) is the
-                // sole toolkit consumer, and a host without monetization has no need for an identity.
+                // sole toolkit consumer of an identity.
                 add(
                     "identity — monetizationModule's SyncAuthUseCase needs an AnonymousIdentityProvider; " +
                         "assign frnkModules { identity = revenueCatIdentityModule } (:monetization-impl, " +
@@ -74,10 +76,11 @@ fun KoinApplication.checkFrnkModules() = koin.validateFrnkBootstrap()
 
 /**
  * Whether [T] has a binding the host installed. A definition that is present but fails to construct
- * because a *transitive* dep is missing ([InstanceCreationException]) counts as bound — the missing
- * leaf dep is reported by its own check, so we don't double-report (e.g. a missing `AnalyticsTracker`
- * surfaces as "analytics", not as a misleading "monetization missing" when `monetizationModule`
- * is in fact installed). Only a truly absent definition (`getOrNull` returns `null`) is unbound.
+ * because a *transitive* dep is missing ([InstanceCreationException]) counts as bound, so a
+ * leaf that has its own check is reported once (e.g. a missing `AnalyticsTracker` surfaces as
+ * "analytics", not as a misleading "monetization missing" when `monetizationModule` is in fact
+ * installed). A missing `KeyValueStore` or `EntitlementProvider` has no check and is not reported. Only
+ * a truly absent definition (`getOrNull` returns `null`) is unbound.
  */
 private inline fun <reified T : Any> Koin.isBound(): Boolean =
     try {

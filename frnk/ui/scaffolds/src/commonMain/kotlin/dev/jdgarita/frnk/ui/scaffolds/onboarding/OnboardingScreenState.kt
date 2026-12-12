@@ -66,7 +66,7 @@ object OnboardingModelStateFactory : ModelStateFactory<OnboardingModelState> {
 
 /**
  * The rendered state [FrnkOnboardingScreen] collects — derived from [OnboardingModelState] via the VM's
- * `mapToUiState`. Tolerates an empty [pages] list: the engine maps the empty initial model into a
+ * `mapper`. Tolerates an empty [pages] list: the engine maps the empty initial model into a
  * UiState once at VM construction, before `onAttached` seeds the pages. The non-empty guarantee lives on
  * [OnboardingArguments] (the input), not here.
  */

@@ -9,9 +9,9 @@ plugins {
     id("frnk.android.sentry")
 }
 
-// RevenueCat real-path smoke test (BACKLOG P3-2): the demo configures RevenueCat with a public
-// Android SDK key read from local.properties (gitignored). When absent (e.g. CI, fresh checkout)
-// the key is "" and DemoApplication falls back to the in-memory fake EntitlementManager.
+// RevenueCat real-path smoke test: the demo configures RevenueCat with a public Android SDK key read
+// from local.properties (gitignored). When absent (e.g. CI, fresh checkout) the key is "" and
+// DemoApplication keeps the in-memory FakeEntitlementProvider.
 val localProperties: Properties =
     Properties().apply {
         val f = rootProject.file("local.properties")
@@ -60,10 +60,9 @@ android {
 }
 
 dependencies {
-    // Toolkit surface — the individual modules this harness actually uses, like a real host
-    // (the :shared/:androidApp aggregators died at restructure Stage 1). Atoms/theme/scaffolds/utils
-    // arrive transitively via :demo-shared's api() deps.
-    implementation(projects.uiApp) // FrnkAppScaffold — now wrapped by :demo-shared's DemoScreen (also transitive)
+    // Toolkit surface: the individual modules this harness actually uses, like a real host.
+    // Atoms/theme/scaffolds/utils arrive transitively via :demo-shared's api() deps.
+    implementation(projects.uiApp) // FrnkApp, wrapped by :demo-shared's FrnkDemoApp (also transitive)
     implementation(projects.analyticsPosthog) // PostHogAnalyticsConfig(debug = …) — the key itself ships in the module
     implementation(projects.crashSentry) // SentryCrashReportingConfig — the demo's own DSN from local.properties
     implementation(projects.monetizationImpl) // revenueCatModule override
@@ -72,7 +71,7 @@ dependencies {
     // Shared demo Composable + MVI + Koin module (also consumed by iosDemoApp).
     implementation(projects.demoShared)
 
-    // RevenueCat KMP SDK — for the host's Purchases.configure(...) call (BACKLOG P3-2).
+    // RevenueCat KMP SDK — for the host's Purchases.configure(...) call.
     implementation(libs.revenuecat.core)
 
     // Compose runtime + UI primitives (multiplatform artifacts).

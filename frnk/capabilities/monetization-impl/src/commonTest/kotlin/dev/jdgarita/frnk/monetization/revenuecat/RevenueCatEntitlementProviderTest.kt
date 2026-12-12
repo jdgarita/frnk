@@ -15,7 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Unit coverage for the RevenueCat provider wiring (BACKLOG P3-2/P3-3). The SDK boundary
+ * Unit coverage for the RevenueCat provider wiring. The SDK boundary
  * (`Purchases.sharedInstance`) is a static singleton that can't be faked in a host test, so the real
  * logic lives in the pure [isProFor] mapper (tested below) and the provider is covered by a
  * Koin-resolution test that proves the graph builds without touching the unconfigured SDK.

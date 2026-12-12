@@ -30,9 +30,8 @@ import dev.jdgarita.frnk.ui.theme.ext.resolve
  * Themed from `FrnkTheme` tokens (the vendored defaults take no `MaterialTheme`): selected = `colorPrimary`,
  * unselected = `colorOnSurfaceVariant`, indicator = `colorPrimaryContainer`, surface = `colorSurface`.
  *
- * The toolkit's primary action is a permanent centered nav item (Mode B, injected by the scaffold), so the
- * bar has no FAB. The vendored `AdaptiveNavigationBar` still owns its `UIKitView` update block, so selection
- * and theme-color changes are re-applied in place (no recreate, no snap).
+ * The bar has no FAB. The vendored `AdaptiveNavigationBar` still owns its `UIKitView` update block, so
+ * selection and theme-color changes are re-applied in place (no recreate, no snap).
  */
 @Composable
 actual fun FrnkBottomFloatingBar(

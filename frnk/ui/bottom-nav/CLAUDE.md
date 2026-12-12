@@ -7,8 +7,7 @@ on `:ui-scaffolds` (tokens, theme, `FrnkScreen`, `FrnkNavDisplay`).
 
 ## The adaptive bar (`FrnkBottomFloatingBar`)
 
-`FrnkBottomFloatingBar` is an **`expect`/`actual` composable** — each platform renders with its own engine, so
-Material3 never leaves Android:
+`FrnkBottomFloatingBar` is an **`expect`/`actual` composable** — each platform renders with its own engine:
 - **Android** (`androidMain/FrnkBottomFloatingBar.android.kt`) — a Material3 *Expressive*
   `HorizontalFloatingToolbar` floating pill, drawing each item's `ImageVector` directly via `IconButton` +
   `Icon`. Renders the items only — no FAB.
@@ -25,7 +24,7 @@ custom one are assembled inside `FrnkNestedNavScaffold` (below), with no FAB. Ea
 tab** with its **own back stack** (selection highlight, re-tap-to-root). The old dynamic primary-action / FAB /
 Mode-B mechanism (`FrnkNavPrimaryAction`,
 `FrnkPrimaryActionRegistry`, `FrnkPrimaryActionHandler`, `onPrimaryAction`) was removed — see
-`mobiai brain search "fixed three-tab bottom bar"`.
+"Bottom navigation" in [`docs/DECISIONS.md`](../../../docs/DECISIONS.md).
 
 > **History.** Originally one of *two* engines: [Calf](https://github.com/MohamedRejeb/Calf) and
 > adaptive-nav-bar, A/B-selectable via `FrnkAdaptiveNavEngine`. Calf was removed when adaptive-nav-bar became
@@ -33,14 +32,14 @@ Mode-B mechanism (`FrnkNavPrimaryAction`,
 > Material3 Expressive `HorizontalFloatingToolbar` and the common API moved from `DrawableResource` to
 > `ImageVector` (adaptive-nav-bar kept on iOS only, then **vendored** into `ui.bottomnav.vendor`); the FAB was
 > retired for a centered bar item (Mode B), and the dynamic primary-action mechanism was later dropped
-> entirely for the fixed three-tab `Home · feature · Settings` bar. The spike + decision history is in the
-> MobiAI brain (`mobiai brain search "adaptive bottom nav"`).
+> entirely for the fixed three-tab `Home · feature · Settings` bar. The decisions still in force are in
+> [`docs/DECISIONS.md`](../../../docs/DECISIONS.md).
 
 ## Icons: `ImageVector` (Android) + SF-Symbol (iOS)
 
 The common bar item carries **two** icon forms because the engines consume different things. The item is
-`FrnkNavBarItem` (`key`, `icon: FrnkIconSource`, `iosSystemIcon`, `label`); `FrnkNestedNavViewModel`'s factory
-builds the two fixed items with theme icon tokens (`FrnkIconSource.Token(iconNavHome)` for Home,
+`FrnkNavBarItem` (`key`, `icon: FrnkIconSource`, `iosSystemIcon`, `label: FrnkStringSource`);
+`FrnkNestedNavViewModel.onAttached` builds the two fixed items with theme icon tokens (`FrnkIconSource.Token(iconNavHome)` for Home,
 `FrnkIconSource.Token(iconNavSettings)` for Settings) and uses the host's `FrnkCustomTab` (icon + SF-Symbol)
 for the middle tab:
 - `icon: FrnkIconSource` — resolved to a Compose `ImageVector` on Android (via `.resolve()`), rendered
@@ -49,13 +48,13 @@ for the middle tab:
   `FrnkIconSource.Vector` for a fully host-owned icon.
 - `iosSystemIcon: String` — an SF-Symbol name. The native iOS 26+ `UITabBar` renders a UIKit symbol, not a
   Compose vector, so this identifier stays explicit. The two fixed SF-Symbols (`"house"` / `"gearshape"`) are
-  defined in the VM factory; the middle tab's comes from `FrnkCustomTab.iosSystemIcon`.
+  defined in `FrnkNestedNavViewModel.onAttached`; the middle tab's comes from `FrnkCustomTab.iosSystemIcon`.
 
 The vendored bar's `NavigationItem.icon` is a non-null `DrawableResource` (used only on the older-iOS Compose
 fallback bar), but the API no longer carries one — so the **iOS** actual feeds the
 vendored bar a single bundled placeholder, `commonMain/composeResources/drawable/frnk_nav_placeholder.xml` (in
 commonMain because the Compose-resources plugin generates the `Res` accessor there regardless; only the iOS
-actual references it). On iOS 26+ it is never shown (the glass bar uses `systemIcon`). `compose.components.resources`
+actual references it). On iOS 26+ it is never shown (the glass bar uses `systemIcon`). On older iOS every tab shows that same glyph. `compose.components.resources`
 is a commonMain dependency for that generated accessor; no Material3 rides on it. The library adds no native
 cinterop, so the XCFrameworks still link under `dynamic_lookup`.
 
@@ -67,14 +66,14 @@ Material3 Expressive `HorizontalFloatingToolbar`, and the **vendored** iOS bar's
 rather than smeared across the design-system modules `:ui-theme`/`:ui-components`/`:ui-scaffolds` (which stay
 Material-free, `compose-unstyled` only). The dependency is **split by source set** — `compose.material3`
 (pinned to `1.10.0-alpha05` for `HorizontalFloatingToolbar`) in `androidMain`, `compose.material3` (for the
-vendored fallback) + `compose.components.resources` in `iosMain` — but it's all in this one module's `build.gradle.kts`, so the
+vendored fallback) in `iosMain` — but it's all in this one module's `build.gradle.kts`, so the
 quarantine holds. `:ui-app` `api`-depends on this module, so **Material3 reaches every consumer of the nav
 layer** — a deliberate, host-approved trade.
 
-> **Why `1.10.0-alpha05`?** Compose Multiplatform 1.11.1 resolves `compose.material3` to **1.9.0**, which
+> **Why `1.10.0-alpha05`?** The `compose.material3` version that Compose Multiplatform resolves on its own
 > ships only `FloatingToolbarTokens` — the `HorizontalFloatingToolbar` composable (`@ExperimentalMaterial3ExpressiveApi`)
-> first appears in `1.10.0-alpha05`. The catalog pins it as `compose-material3-expressive`; bump it (and drop
-> the override) once CMP's bundled material3 catches up.
+> first appears in `1.10.0-alpha05`. The catalog pins it as `compose-material3-expressive`, and the comment there
+> (`gradle/libs.versions.toml`) says when to bump it. Drop the override once CMP's bundled material3 catches up.
 
 adaptive-nav-bar is pure Kotlin/Compose (no extra native cinterop / SPM package), so the XCFramework still
 links under the consumer's existing `-undefined dynamic_lookup`.
@@ -98,23 +97,27 @@ links under the consumer's existing `-undefined dynamic_lookup`.
   → returns to Home. **Per-tab back stacks** are in-memory (survive recomposition + config change, not full
   process death). It does **not** yet implement full-screen bar hiding (`hideBarFor`).
 - `FrnkCustomTab.kt` — the public **host-provided middle-tab descriptor**: `FrnkCustomTab(route: NavKey,
-  icon: FrnkIconSource, iosSystemIcon: String, label: String)`. Home/Settings stay toolkit-fixed; the host
+  icon: FrnkIconSource, iosSystemIcon: String, label: FrnkStringSource, key: String = "custom")`, plus a
+  constructor that takes a raw `label: String` and uses it as the `key`. The `key` must differ from `"Home"` and
+  `"Settings"`. Home/Settings stay toolkit-fixed; the host
   supplies this one tab (and registers the destination behind `route` via `onNestedNavigationModule`).
 - `FrnkNestedNavViewModel.kt` — the `MviViewModel` backing the scaffold. Owns the bar's `items` +
   `selectedIndex` **and the per-tab navigation**: a single live `backStack: NavBackStack<NavKey>` (rendered by
-  the scaffold + handed to the host module, seeded with `FrnkTabRoute.Home`) plus `savedStacks` snapshots per tab;
+  the scaffold + handed to the host module, seeded with `FrnkTabRoute.Home`) plus `savedStacks` snapshots per tab
+  (held in the model state);
   on tab switch it snapshots the active stack and swaps in the target tab's (canonical nav3 multiple-back-stack
   pattern). `NavBackStack` is constructed outside composition via its public `NavBackStack(vararg)` ctor.
-  Constructed with the host's `FrnkCustomTab`; registered by `frnkNestedNavModule`.
-- `FrnkNestedNavMviContract.kt` — the MVI contract: `FrnkNestedNavArguments` (empty `data object`, only
-  satisfies the MVI generic), `FrnkNestedNavModelState(items, selectedIndex)`,
+  It has no constructor parameters: the host's `FrnkCustomTab` arrives in `onAttached` as
+  `FrnkNestedNavArguments`, where the three items, roots and stacks are seeded. Registered by
+  `frnkNestedNavModule`.
+- `FrnkNestedNavMviContract.kt` — the MVI contract: `FrnkNestedNavArguments(customTab)`,
+  `FrnkNestedNavModelState(items, roots, savedStacks, selectedIndex)`,
   `FrnkNestedNavScreenState(items, selectedIndex)`, `FrnkNestedNavIntent.Tap(index)` + `FrnkNestedNavIntent.Back`,
   the empty `FrnkNestedNavEffect` (navigation is VM-internal now — no `Navigate` effect), the bar item model
   `FrnkNavBarItemModel(key, icon: FrnkIconSource, iosSystemIcon, label, route: NavKey)`, and
-  `FrnkNestedNavModelStateFactory(customTab)` (seeds the fixed Home/Settings items + the host's custom tab).
+  `FrnkNestedNavModelStateFactory` (an `object` that returns the empty initial model).
 - `FrnkNestedNavModule.kt` — `frnkNestedNavModule`, the Koin module binding
-  `viewModel { params -> FrnkNestedNavViewModel(customTab = params.get()) }` (included in `FrnkAppModule` /
-  the core UI modules).
+  `viewModel { FrnkNestedNavViewModel() }` (included in `:ui-app`'s `frnkUiModules()`).
 
 - `FrnkBottomFloatingBar.kt` (common) — the `expect fun FrnkBottomFloatingBar(items, selectedIndex,
   onItemSelected, modifier)` + `FrnkNavBarItem` (`key`, `icon: FrnkIconSource`, `iosSystemIcon`,
@@ -142,11 +145,11 @@ The tab shape is **fixed at three** — `Home · <custom> · Settings` — with 
 host customizes the **middle tab** via `customTab: FrnkCustomTab` (route + icon + SF-Symbol + label) and the
 destinations behind the three routes via the nested-nav Koin module (`onNestedNavigationModule`, handed the
 live back stack — register destinations there). The fixed icon tokens are overridable via
-`FrnkThemeConfig.iconOverrides`. frnk owns the `FrnkNavDisplay` + persistent bar + selection state + the
-per-tab back stacks (all in `FrnkNestedNavViewModel`) + bar-inset. The reference integration is `:demo-shared`,
-which mounts
-`FrnkNestedNavScaffold(customTab = FrnkCustomTab(route = FrnkTabRoute.Custom("Components"), …), onNestedNavigationModule = { nestedBackStack -> nestedNavigationModule(nestedBackStack) { … } })`
-inside the `FrnkRootRoute.Tab` destination, under `:ui-app`'s `FrnkApp` root.
+`FrnkThemeConfig.iconOverrides` (Android only; the iOS SF Symbols are fixed). frnk owns the `FrnkNavDisplay` + persistent bar + selection state + the
+per-tab back stacks (all in `FrnkNestedNavViewModel`) + bar-inset. The reference integration is `:demo-shared`'s
+`FrnkDemoApp`, which passes `FrnkCustomTab(route = FrnkTabRoute.Custom("Components"), …)` to `:ui-app`'s
+`frnkTabbedRootModule`. That helper mounts `FrnkNestedNavScaffold` at the `FrnkRootRoute.Tab` destination, under
+`FrnkApp`'s root.
 
 ## Dependencies
 

@@ -1,7 +1,7 @@
 package dev.jdgarita.frnk.permissions
 
 /**
- * Capability **scaffold** (restructure Stage 11 / D4): the minimal cross-platform runtime-permission
+ * Capability **scaffold**: the minimal cross-platform runtime-permission
  * contract. Api-only for now — there is **no** `expect/actual` or native cinterop, only
  * [NoopPermissionController]. A real platform implementation is future feature work, out of scope.
  */

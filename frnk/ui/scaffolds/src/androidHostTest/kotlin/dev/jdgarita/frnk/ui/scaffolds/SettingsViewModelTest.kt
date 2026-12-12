@@ -3,6 +3,7 @@ package dev.jdgarita.frnk.ui.scaffolds
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import dev.jdgarita.frnk.monetization.usecase.ObserveProStatusUseCase
+import dev.jdgarita.frnk.ui.atoms.FrnkTopAppBarAction
 import dev.jdgarita.frnk.ui.atoms.FrnkTopAppBarState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsAction
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsClickableRowState
@@ -246,6 +247,53 @@ class SettingsViewModelTest {
 
             assertTrue(vm.state.value.developerRevealed)
             assertEquals(SettingsScreenState.DEVELOPER_REVEAL_TAPS, vm.state.value.versionTapCount)
+        }
+
+    @Test
+    fun top_bar_title_is_frnk_until_the_host_sends_a_catalogue() =
+        runTest(dispatcher) {
+            val vm = SettingsViewModel(proStatus())
+
+            assertEquals(FrnkTopAppBarState(title = FrnkStringSource.Raw("Frnk")), vm.state.value.topBar)
+        }
+
+    @Test
+    fun config_changed_adopts_the_incoming_top_bar_and_preserves_interaction_state() =
+        runTest(dispatcher) {
+            val vm = settingsVm(state(freeSubscriptionRows(), notificationsChecked = true))
+            vm.send(SettingsIntent.ToggleChanged("notifications", false))
+            repeat(SettingsScreenState.DEVELOPER_REVEAL_TAPS) { vm.send(SettingsIntent.VersionTapped) }
+            runCurrent()
+
+            val topBar =
+                FrnkTopAppBarState(
+                    title = FrnkStringSource.Raw("Preferences"),
+                    navigationIcon = icon,
+                    navigationContentDescription = "Back",
+                    actions = listOf(FrnkTopAppBarAction(icon = icon, contentDescription = "Help"))
+                )
+            vm.send(SettingsIntent.ConfigChanged(state(freeSubscriptionRows(), notificationsChecked = true).copy(topBar = topBar)))
+            runCurrent()
+
+            val s = vm.state.value
+            assertEquals(topBar, s.topBar)
+            assertFalse((s.row("notifications") as SettingsToggleRowState).checked)
+            assertTrue(s.developerRevealed)
+            assertEquals(SettingsScreenState.DEVELOPER_REVEAL_TAPS, s.versionTapCount)
+        }
+
+    @Test
+    fun a_later_config_changed_replaces_the_top_bar() =
+        runTest(dispatcher) {
+            val first = FrnkTopAppBarState(title = FrnkStringSource.Raw("First"), navigationIcon = icon)
+            val second = FrnkTopAppBarState(title = FrnkStringSource.Raw("Second"))
+            val vm = settingsVm(state(freeSubscriptionRows()).copy(topBar = first))
+            assertEquals(first, vm.state.value.topBar)
+
+            vm.send(SettingsIntent.ConfigChanged(state(freeSubscriptionRows()).copy(topBar = second)))
+            runCurrent()
+
+            assertEquals(second, vm.state.value.topBar)
         }
 
     @Test

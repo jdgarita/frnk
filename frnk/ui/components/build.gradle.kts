@@ -3,14 +3,14 @@ plugins {
 }
 
 // :ui-components — the design-system component tier: atoms, molecules, organisms, and the vendored
-// placeholder/skeleton machinery, built on compose-unstyled (headless, NOT Material3). Extracted from
-// :shared-ui-atoms at restructure Stage 7b; sits above :ui-theme, below :ui-scaffolds. Kotlin packages
-// unchanged (dev.jdgarita.frnk.ui.{atoms,molecules,organisms,placeholder}).
+// placeholder/skeleton machinery, built on compose-unstyled (headless, NOT Material3). Sits above
+// :ui-theme, below :ui-scaffolds. Kotlin packages:
+// dev.jdgarita.frnk.ui.{atoms,molecules,organisms,placeholder}.
 //
 // The composehosttest convention plugin supplies: frnk.kmp.library.compose, withHostTest { isInclude…},
 // the commonDebug @Preview source set + its dependsOn edges, and the androidHostTest test bundle
-// (kotlin-test, coroutines-test, compose-ui-test, ui-test-manifest, robolectric) — extracted from this
-// module's former hand-written build so :ui-scaffolds shares it.
+// (kotlin-test, coroutines-test, compose-ui-test, ui-test-manifest, robolectric), shared with
+// :ui-scaffolds.
 kotlin {
     android {
         namespace = "${libs.versions.frnk.groupId.get()}.ui.components"

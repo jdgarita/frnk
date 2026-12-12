@@ -6,7 +6,7 @@ import org.koin.dsl.module
 
 /**
  * RevenueCat binds **only** the [EntitlementProvider]. The frnk-owned `EntitlementManager` + `FeatureGate`
- * come from `monetizationModule` (`shared-monetization-api`), so god mode / the Free-Pro layer stay
+ * come from `monetizationModule` (`:monetization-api`), so god mode / the Free-Pro layer stay
  * independent of RevenueCat. Identity is a separate slot — see [revenueCatIdentityModule].
  */
 val revenueCatModule =

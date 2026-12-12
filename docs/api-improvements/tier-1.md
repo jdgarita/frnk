@@ -19,7 +19,7 @@ wins; mostly additive-or-deletion.
 - **Host benefit:** the docs (a host's contract) match reality; no chasing non-existent helpers.
 - **Effort:** S · **Risk:** none (docs only) · **Doc-only vs API:** doc-only · **Status:** Done
 - **Note:** actually *implementing* `EffectCollector` (+ `SyncMviConfig`) was considered and moved to
-  [tier-2.md](tier-2.md#26--implement-effectcollector--syncmviconfig) — they're small and genuinely useful, but
+  [tier-2.md](tier-2.md#26--implement-effectcollector--syncmviconfig--wont-do) — they're small and genuinely useful, but
   adding API is beyond Tier 1's hygiene scope.
 
 ## 1.2 — Delete the dead legacy config cluster

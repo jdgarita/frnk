@@ -18,7 +18,7 @@ import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
 /**
  * Per-module copy of the preview surface helper. The original lives in `:ui-components`'s `commonDebug`
  * under `…ui.atoms.previews`; `commonDebug` is a custom intermediate source set that isn't shared across
- * modules, so `:ui-scaffolds`' scaffold previews carry their own copy (restructure Stage 7b).
+ * modules, so `:ui-scaffolds`' scaffold previews carry their own copy.
  *
  * It lives in **this** module's own `…ui.scaffolds.previews` package — NOT the original `…ui.atoms.previews`
  * — deliberately: `commonDebug` feeds `iosMain`, so two identical `PreviewSurface` signatures across the two

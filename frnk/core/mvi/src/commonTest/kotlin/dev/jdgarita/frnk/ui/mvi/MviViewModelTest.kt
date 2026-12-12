@@ -21,7 +21,7 @@ import kotlin.test.assertEquals
 
 /**
  * Verifies the [MviViewModel] engine via a minimal in-test subclass: the initial UiState is the
- * factory's model mapped through [MviViewModel.mapToUiState]; mutating the model via
+ * factory's model mapped through the constructor `mapper`; mutating the model via
  * [MviViewModel.updateModel] re-derives the UiState automatically; and an intent emits a one-shot
  * effect. The reusable template for testing real model-first reducers.
  */

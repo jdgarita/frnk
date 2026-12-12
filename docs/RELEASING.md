@@ -25,7 +25,7 @@ Prerelease tags follow the `vX.Y.Z-alphaN` / `-betaN` / `-rcN` shape (e.g. `v0.2
 
 ## How to cut a release
 
-You need: a clean `main` with all wanted changes landed and **validated locally** — build/test CI is paused while the repo is private (only `release.yml` runs, on tag push), so run `./gradlew compileAndroidMain :demo-android:compileDebugKotlin` and `./gradlew testAndroidHostTest :demo-android:testDebugUnitTest` yourself before tagging.
+You need: a clean `main` with all wanted changes landed and the `ci` workflow green on its last commit. Run `make compile` and `make test` yourself too. CI does not cover iOS, so also build the iOS demo (`make xcframework`, then the app in Xcode) before tagging.
 
 `main` is protected: direct pushes are rejected, and a PR needs one **code-owner approval** (plus re-approval after any further push to it). The release bookkeeping commit therefore goes through a PR like every other change, and the tag is pushed **only once that PR has merged** — see the callout in step 5.
 

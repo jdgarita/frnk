@@ -1,6 +1,6 @@
 # Room Database Seam Implementation Plan
 
-> **For agentic workers:** Use `mobiai-mobile-executing-plans-with-subagents` (recommended) or `mobiai-mobile-executing-plans` to implement this plan task-by-task. Steps use checkbox syntax for tracking.
+> **For agentic workers:** Implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
 **Goal:** Make Room KMP the toolkit's one relational persistence seam, replacing SQLDelight, so the blueprint host (Faint, already on Room) builds its database through frnk instead of carrying its own platform builders.
 
@@ -62,13 +62,13 @@
 - [x] **Step 3:** `demoNotesModule = module { databaseSingle<DemoDatabase>("demo.db"); single<NoteStore> { RoomNoteStore(get()) } }`.
 - [x] **Step 4:** Build file: apply `androidx.room` + `ksp`, add `kspAndroid`/`kspIosArm64`/`kspIosSimulatorArm64` compiler deps, `room { schemaDirectory(...) }`; host test gets Robolectric and builds an in-memory database on `AndroidSQLiteDriver`.
 
-### Task 5: Documentation and the brain
+### Task 5: Documentation and the decision record
 
 **Files:**
 - Modify: `README.md`, `CLAUDE.md`, `REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/HOST_INTEGRATION.md`, the two module `CLAUDE.md`s, KDoc in `DatabaseContext.kt`, `FrnkInitializer*.kt`, `FrnkUiModules.kt`
 
 - [x] **Step 1:** Every SQLDelight mention becomes the Room equivalent; §1 of `HOST_INTEGRATION.md` shows the host's entity module wiring (plugins, KSP, `databaseSingle`).
-- [x] **Step 2:** `mobiai brain save decision` recording why Room replaced SQLDelight (blueprint alignment; Faint's on-disk paths preserved).
+- [x] **Step 2:** Record the decision: why Room replaced SQLDelight (blueprint alignment; Faint's on-disk paths preserved).
 
 ### Task 6: Verify
 

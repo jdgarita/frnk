@@ -18,12 +18,12 @@ import org.robolectric.annotation.GraphicsMode
  *
  * The atoms/scaffolds are headless `@Composable`s, so their state-driven behavior is verified by driving
  * a real composition with `runComposeUiTest` and querying the semantics tree. These run as JVM **host**
- * tests (`testAndroidHostTest` — what CI gates) under Robolectric, so the suite needs no device/emulator.
+ * tests (`testAndroidHostTest`) under Robolectric, so the suite needs no device/emulator.
  *
  * `@RunWith` and Robolectric's `@Config` are `@Inherited`, so subclasses pick them up. `sdk = [34]` pins
- * the emulated framework to a level Robolectric 4.15.x ships. `GraphicsMode.LEGACY` is deliberate: these
+ * the emulated framework level, independent of compileSdk. `GraphicsMode.LEGACY` is deliberate: these
  * tests only assert semantics + inject gestures (no pixel/screenshot assertions), so they don't need the
- * heavier NATIVE (Skia) runtime — and LEGACY avoids loading a platform-native graphics lib on CI.
+ * heavier NATIVE (Skia) runtime — and LEGACY avoids loading a platform-native graphics lib on the host.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.LEGACY)

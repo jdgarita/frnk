@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Covers the recording fakes (BACKLOG P1-5): they capture what was emitted, so downstream tests can
+ * Covers the recording fakes: they capture what was emitted, so downstream tests can
  * assert on them. There is no production no-op to cover — every host installs PostHog + Sentry.
  */
 class ObservabilityTest {

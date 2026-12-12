@@ -57,7 +57,7 @@ class DemoHomeViewModel(
         entitlements.isGodMode
             .onEach { god -> updateModel { copy(isGodMode = god) } }
             .launchIn(viewModelScope)
-        // Stage 11: seed the current camera permission from its no-op provider.
+        // Seed the current camera permission from its no-op provider.
         updateModel { copy(cameraPermission = permissions.status(Permission.Camera).name) }
         viewModelScope.launch { loadNotes() }
         viewModelScope.launch {
@@ -140,15 +140,12 @@ class DemoHomeViewModel(
 
             DemoHomeIntent.ForceUnhandledCrash -> {
                 // Throw an *uncaught* Kotlin exception on a background dispatcher with no handler, so it
-                // escapes to the platform's uncaught-exception handler. On iOS that path is what the
-                // provider's hook (Sentry.init's own under sentryCrashReportingModule, CrashKiOS under
-                // sentryCrashReportingModule) intercepts and forwards symbolicated — unlike
-                // RecordTestCrash above, which is an explicitly-caught non-fatal. On Android the SDK's
-                // own handler catches it. The demo's logging
-                // fakes have no such hook, so under DemoKit this simply terminates the process.
+                // escapes to the platform's uncaught-exception handler. The hook Sentry.init installs on
+                // both platforms reports it as a crash, unlike RecordTestCrash above, which is an
+                // explicitly-caught non-fatal.
                 emit(DemoHomeEffect.Toast("Forcing an unhandled crash…"))
                 CoroutineScope(Dispatchers.Default).launch {
-                    throw RuntimeException("Demo UNHANDLED Kotlin exception (exercises the iOS CrashKiOS hook)")
+                    throw RuntimeException("Demo UNHANDLED Kotlin exception (exercises Sentry's unhandled-exception hook)")
                 }
             }
 

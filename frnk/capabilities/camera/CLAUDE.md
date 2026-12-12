@@ -1,6 +1,6 @@
 # :camera
 
-Capability **scaffold** (restructure Stage 11 / D4) — api-only. A minimal cross-platform camera
+Capability **scaffold** — api-only. A minimal cross-platform camera
 contract + a no-op default + a Koin module. **No `expect/actual`, no native cinterop**, so the
 XCFrameworks stay clean. A real CameraX / AVFoundation implementation is future feature work,
 explicitly out of scope for now.

@@ -16,8 +16,8 @@ interface AnonymousIdentityProvider {
     val uid: StateFlow<String?>
 
     /**
-     * Resolves the id, creating it on first use where the provider has to (a network round trip
-     * for Firebase; a local read for RevenueCat). Failure means the provider is unconfigured or
+     * Resolves the id, creating it on first use where the provider has to (a local read
+     * for RevenueCat; another provider may need a network round trip). Failure means the provider is unconfigured or
      * unreachable, and [uid] is left as it was.
      */
     suspend fun ensureSignedIn(): AppResult<String, CommonError>

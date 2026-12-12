@@ -16,10 +16,10 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
-            // Apex of the ui column: FrnkAppShell + the adaptive bar (Material3 arrives transitively
-            // from here — the accepted batteries-included trade), the paywall view layer, and the
-            // observability contracts. EntitlementManager is resolved from Koin at runtime; hosts
-            // install the monetization/database/prefs impl modules they choose.
+            // Apex of the ui column: the app root (FrnkApp) + the adaptive bar (Material3 arrives
+            // transitively from here — the accepted batteries-included trade), the paywall view layer,
+            // and the observability contracts. EntitlementManager is resolved from Koin at runtime;
+            // hosts install the monetization/database/prefs impl modules they choose.
             api(projects.uiBottomNav)
             api(projects.sharedMonetizationUi)
             api(projects.analyticsApi)
@@ -30,7 +30,7 @@ kotlin {
             // adds nothing a host would not otherwise carry.
             api(projects.analyticsPosthog)
             api(projects.crashSentry)
-            // The bootstrap FrnkAppScaffold's fail-fast assertion points hosts at.
+            // initializeFrnk, the bootstrap a host runs before FrnkApp.
             api(projects.coreDi)
             // Multiplatform BackHandler — FrnkStackShell's host-window fallback for a visible sheet.
             implementation(libs.compose.ui.backhandler)

@@ -15,14 +15,14 @@ exercises the MVI engine + `FeatureGate` via fakes.
 
 `DemoKit.xcframework` exports the toolkit's **`*-api`** modules plus
 `:ui-theme`/`:ui-components`/`:ui-scaffolds` + `:ui-bottom-nav` + `:ui-app`. Its common surface carries
-no *optional* `*-impl` module; it references three native SDKs (each supplied by this app via SPM under
-`dynamic_lookup`):
+no *optional* SDK-backed `*-impl` module. It uses three native SDKs: Sentry and PostHog, supplied by this
+app via SPM under `dynamic_lookup`, and RevenueCat, which is bundled inside DemoKit:
 - **Sentry + PostHog** — the toolkit's **mandatory** crash-reporting and analytics providers
   (`sentryCrashReportingModule` / `postHogAnalyticsModule`, carried by `:ui-app` for every host),
   installed by `DemoSdksKt.bootstrapDemoKoinWithSdks()` from the keys in
   `Configuration/Secrets.xcconfig` (below). **The DSN and API key are required** — the demo is a real
   host, there is no logging fake, and a blank value fails at bootstrap with a message naming it.
-- **RevenueCat** (BACKLOG P3-3, `iosMain` only) — the paywall runs against the RevenueCat **Test
+- **RevenueCat** (`iosMain` only) — the paywall runs against the RevenueCat **Test
   Store** (real `RevenueCatEntitlementProvider` + `revenueCatIdentityModule`, parity with
   `demo-android`), through the same `bootstrapDemoKoinWithSdks(...)` call.
 
@@ -42,15 +42,15 @@ The paywall runs against the RevenueCat **Test Store** — no App Store Connect 
 tester needed. **Don't add the `purchases-ios` Swift package**: purchases-kmp 4.x already bundles
 purchases-ios inside DemoKit, and a second copy crashes the app at launch in `Purchases.init`.
 
-The Test Store `test_` API key is already wired in `iosDemoAppApp.swift`
-   (`bootstrapDemoKoinWithSdks`). It's a public key for the throwaway `frnk-demo`
-   project; swap it (and the dashboard products/offering) for your own to use a different store.
+Put the Test Store `test_` API key in `Configuration/Secrets.xcconfig` as `REVENUECAT_API_KEY` (see
+below). It is the public key of the `frnk-demo` project; use your own key, products and offering for
+a different store.
 
 `Purchases.configure(...)` runs inside the Kotlin bootstrap helper — no Swift configure call needed.
 
 ## Sentry + PostHog setup (one-time)
 
-Both packages are already declared in `iosDemoApp.xcodeproj` (`sentry-cocoa` 8.58.x, product
+Both packages are already declared in `iosDemoApp.xcodeproj` (`sentry-cocoa` 9.30.x, product
 `Sentry`; `posthog-ios` 3.64+, product `PostHog`) — Xcode resolves them on first open. Keys follow
 Faint's approach — an xcconfig, not Swift constants:
 
@@ -90,10 +90,10 @@ up a fresh framework — no manual gradle invocation needed.
 
 - Compose Multiplatform UI rendered inside SwiftUI via
   `UIViewControllerRepresentable` (`ComposeViewController.swift`).
-- MVI effects (`DemoEffect.Toast`, `DemoEffect.Navigate`) routed from Compose
-  back to a SwiftUI toast overlay (`ContentView.swift`).
+- MVI effects (`DemoHomeEffect.Toast`, `DemoHomeEffect.Navigate`) handled in shared Compose code; toasts
+  are drawn by `DemoMessageOverlay`, so Swift handles no effects.
 - Theming via a `FrnkThemeConfig` demo palette (applied through `:ui-app`'s `FrnkApp`/`FrnkTheme`) —
   the same palette Android uses, defined once in `:demo-shared` commonMain.
 - `FeatureGate` exercised against the **real** RevenueCat Test Store provider (offerings,
-  sandbox purchase, restore) — plus the frnk-owned **god mode** override (Settings → tap the
-  version 7× → Developer), which forces Pro independent of RevenueCat.
+  sandbox purchase, restore) — plus the frnk-owned **god mode** override (the
+  **God mode** button on the Home tab), which forces Pro independent of RevenueCat.

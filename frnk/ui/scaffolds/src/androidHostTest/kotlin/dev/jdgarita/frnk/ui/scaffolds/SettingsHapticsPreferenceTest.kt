@@ -25,7 +25,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The Settings haptics row and the stored switch (A5) must agree: a fresh ViewModel shows the stored
+ * The Settings haptics row and the stored switch must agree: a fresh ViewModel shows the stored
  * value (not the catalogue's hardcoded "on"), follows later writes, and keeps it across a
  * `ConfigChanged` whose seed says otherwise.
  */

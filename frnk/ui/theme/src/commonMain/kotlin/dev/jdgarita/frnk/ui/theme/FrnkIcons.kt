@@ -43,7 +43,7 @@ val iconWarning = ThemeToken<ImageVector>("icon_warning")
 val iconReceipt = ThemeToken<ImageVector>("icon_receipt")
 
 // Settings scaffold icons. Used by the default settings catalog
-// (SettingsDefaults.rememberDefaultSettingsState); hosts override per token.
+// (`defaultSettingsState` in :ui-scaffolds); hosts override per token.
 val iconChevronRight = ThemeToken<ImageVector>("icon_chevron_right")
 val iconUpgrade = ThemeToken<ImageVector>("icon_upgrade")
 val iconRestore = ThemeToken<ImageVector>("icon_restore")

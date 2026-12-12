@@ -1,6 +1,6 @@
 # :permissions
 
-Capability **scaffold** (restructure Stage 11 / D4) — api-only. A minimal cross-platform runtime
+Capability **scaffold** — api-only. A minimal cross-platform runtime
 permission contract + a no-op default + a Koin module. **No `expect/actual`, no native cinterop**, so
 the XCFrameworks stay clean. A real platform implementation is future feature work, out of scope.
 

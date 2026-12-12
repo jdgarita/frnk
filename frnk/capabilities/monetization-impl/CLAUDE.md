@@ -4,8 +4,8 @@ RevenueCat implementation of `:monetization-api`. Installed at runtime by passin
 
 ## Contents
 
-- `RevenueCatEntitlementProvider.kt` — **`EntitlementProvider`** backed by the RevenueCat KMP SDK
-  (BACKLOG P3-2/P3-3). Reactive `isPro` (a `PurchasesDelegate` pushes background customer-info updates;
+- `RevenueCatEntitlementProvider.kt` — **`EntitlementProvider`** backed by the RevenueCat KMP SDK.
+  Reactive `isPro` (a `PurchasesDelegate` pushes background customer-info updates;
   `refresh()` reads `awaitCustomerInfoResult()`); `offerings()` maps `Offerings.current` packages →
   `ProProduct` (`PackageType`→`ProPlan`, `Price.formatted`/`pricePerMonth`, the raw `Price.amountMicros` +
   `currencyCode` as `ProPrice`, trial via `introductoryDiscount`,
@@ -48,7 +48,7 @@ RevenueCat implementation of `:monetization-api`. Installed at runtime by passin
 ## Configuration is the host's job (not the toolkit's)
 
 The toolkit **never** calls `Purchases.configure(...)`. The host configures RevenueCat — platform
-context + public SDK key + the native iOS pod — before the gate is used (Android captures the context
+context + public SDK key — before the gate is used (Android captures the context
 automatically via RevenueCat's `androidx.startup` initializer, so `Purchases.configure(apiKey)` in
 `Application.onCreate` is enough). Every SDK access in the manager is wrapped in the private `sdkCall`
 helper (a `runCatching`-alike that rethrows `CancellationException` so cancelled callers aren't handed
@@ -64,7 +64,7 @@ demo's fake with `revenueCatModule` via Koin `allowOverride(true)` when a key is
 
 The RevenueCat KMP SDK cinterops with the native purchases-ios SDK, and since purchases-kmp 4.x the klib **bundles** purchases-ios (4.1.0 ↔ 5.99.0), so it ends up inside any umbrella framework that includes this module. The consumer Xcode project must **not** also link purchases-ios via SPM/CocoaPods: two copies crash at launch in `Purchases.init` (purchases-kmp #882). Umbrella XCFrameworks bundling this module (DemoKit, host frameworks) still set `linkerOpts("-undefined", "dynamic_lookup")` for the PostHog and Sentry SDKs, which the app does link.
 
-If you change anything that touches this contract — e.g. adding a new cinterop, depending on a different RC SDK module — document it in `docs/ARCHITECTURE.md` so consumers know what extra pod to add.
+If you change anything that touches this contract — e.g. adding a new cinterop, depending on a different RC SDK module — document it in `docs/ARCHITECTURE.md` so consumers know what their Xcode project must link.
 
 ## Rules
 
@@ -73,15 +73,14 @@ If you change anything that touches this contract — e.g. adding a new cinterop
 
 ## Consumer checklist (iOS)
 
-1. Add the native `PurchasesHybridCommon` framework (CocoaPods `pod 'PurchasesHybridCommon'` or SPM).
-2. Call `Purchases.configure(apiKey:)` (RevenueCat's native iOS SDK or the KMP `configure`) on launch,
-   before using `FeatureGate`.
-3. Upload dSYMs as usual. The umbrella XCFramework's `linkerOpts("-undefined", "dynamic_lookup")` is
-   what lets it link without the pod present locally; the consumer's link step resolves it.
+1. Do not add any RevenueCat package or pod to the Xcode project: the klib already bundles purchases-ios.
+2. Call purchases-kmp's `Purchases.configure(apiKey)` from the Kotlin bootstrap on launch, before using
+   `FeatureGate`. The Swift API would need the package from point 1.
+3. Upload dSYMs as usual.
 
 ## Dependencies
 
 - `api(projects.monetizationApi)`.
-- `implementation`: `koin.core`, `revenuecat.{core,result,datetime}`.
+- `implementation`: `koin.core`, `revenuecat.{core,result}`.
 - `commonTest`: `kotlin.test` (host tests opted in via `kotlin { android { withHostTest {} } }`;
   run with `./gradlew :monetization-impl:testAndroidHostTest`).

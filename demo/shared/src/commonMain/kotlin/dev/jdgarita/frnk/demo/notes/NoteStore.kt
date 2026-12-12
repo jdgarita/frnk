@@ -5,7 +5,7 @@ import dev.jdgarita.frnk.utils.CommonError
 import kotlinx.datetime.Instant
 
 /**
- * A persisted note — demo scaffolding (restructure Stage 4 / OQ-2) demonstrating the end-to-end
+ * A persisted note — demo scaffolding demonstrating the end-to-end
  * Room path a real host wires: a demo-owned schema ([DemoDatabase]) opened through the toolkit's
  * `DatabaseFactory` (`:data-db-api`). This is the domain model: the [NoteEntity] row never
  * crosses this boundary.
@@ -19,7 +19,7 @@ data class Note(
 /**
  * Typed access over the `note` table. Follows the toolkit's `*-api` convention — returns
  * [AppResult] and never throws, so callers handle failures with an exhaustive `when`. The real
- * Room binding is [RoomNoteStore] (`demoNotesModule`); `demoModule` binds the in-memory
+ * Room binding is [RoomNoteStore] (`demoNotesModule`); `frnkAppModule` binds the in-memory
  * `FakeNoteStore` by default so DemoKit stays free of the bundled SQLite driver.
  */
 interface NoteStore {

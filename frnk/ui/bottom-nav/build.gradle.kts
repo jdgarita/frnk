@@ -3,12 +3,12 @@ plugins {
     id("frnk.kmp.library.hosttest")
 }
 
-// A single bundled placeholder drawable, referenced ONLY by the iOS actual to satisfy adaptive-nav-bar's
-// non-null `NavigationItem.icon`/`IosFabItem.icon` (`DrawableResource`) — the visible iOS 26+ glass icon
-// comes from the SF-Symbol `systemIcon`; the drawable only surfaces on the older-iOS Compose fallback. It
-// lives in commonMain/composeResources because the Compose-resources plugin generates the `Res` accessor
-// into commonMain regardless; Android code never reads it, so no host asset-packaging step is needed. Pin
-// the accessor's package so the call site imports `…ui.bottomnav.generated.resources.Res` deterministically.
+// A single bundled placeholder drawable, referenced ONLY by the iOS actual to satisfy the vendored bar's
+// non-null `NavigationItem.icon` (`DrawableResource`) — the visible iOS 26+ glass icon comes from the
+// SF-Symbol `systemIcon`; the drawable only surfaces on the older-iOS Compose fallback. It lives in
+// commonMain/composeResources because the Compose-resources plugin generates the `Res` accessor into
+// commonMain regardless; Android code never reads it, so no host asset-packaging step is needed. Pin the
+// accessor's package so the call site imports `…ui.bottomnav.generated.resources.Res` deterministically.
 compose.resources {
     publicResClass = true
     packageOfResClass = "${libs.versions.frnk.groupId.get()}.ui.bottomnav.generated.resources"
@@ -21,10 +21,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // The design system + Compose MVI/Nav bindings (transitively :ui-components → :ui-theme →
-            // :haptics, plus the core-mvi/core-nav contracts). Re-pointed off the deleted :shared-ui-atoms
-            // facade at restructure Stage 9; :ui-scaffolds covers every ui.{atoms,theme,mvi,nav,scaffolds}
-            // import this module uses (incl. LocalFrnkBottomBarInset). No Material3 / no nav-bar library in
-            // commonMain — the engine is `expect`/`actual`, so each platform pulls only what it renders with.
+            // :haptics, plus the core-mvi/core-nav contracts). It covers every
+            // ui.{atoms,theme,mvi,nav,scaffolds} import this module uses (incl.
+            // LocalFrnkBottomBarInset). No Material3 / no nav-bar library in commonMain — the engine is
+            // `expect`/`actual`, so each platform pulls only what it renders with.
             api(projects.uiScaffolds)
             // Runtime for the generated `Res` accessor (the iOS placeholder drawable). Must be commonMain:
             // the Compose-resources plugin generates the accessor into commonMain even for the single
@@ -34,9 +34,9 @@ kotlin {
         }
         androidMain.dependencies {
             // Android bar = a Material3 *Expressive* HorizontalFloatingToolbar (floating pill) over
-            // `ImageVector` icons. Pinned to 1.10.0-alpha05 (overrides the 1.9.0 the CMP plugin resolves,
-            // which lacks the FloatingToolbar composables). This is the toolkit's SOLE Material3 dependency
-            // — quarantined to this module's androidMain. Do not add Material3 to any other module.
+            // `ImageVector` icons. Pinned to 1.10.0-alpha05 (overrides the 1.9.0 the CMP plugin
+            // resolves, which lacks the FloatingToolbar composables). Material3 is allowed only in this
+            // module (here and in iosMain below). Do not add it to any other.
             implementation(libs.compose.material3.expressive)
         }
         iosMain.dependencies {

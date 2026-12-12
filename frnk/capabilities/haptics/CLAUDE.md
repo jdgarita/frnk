@@ -1,14 +1,9 @@
 # haptics
 
 The toolkit's haptics capability — the Compose-free **contract** plus the `multihaptic`-backed **engine
-binding** + `LocalFrnkHaptics` composition local. The engine moved down here from `:shared-ui-atoms` at
-restructure **Stage 7a** (it needs a Compose `Vibrator`, so the module now applies
-`frnk.kmp.library.compose`). Treated as a UI-feedback concern (like the ripple), **not** an api/impl
-backend split.
-
-Extracted from the old `:shared-ui-api` at restructure Stage 6 (contract) then completed at Stage 7a
-(engine). The `dev.jdgarita.frnk:shared-ui-api` facade that re-exported this module was deleted at
-Stage 9. Kotlin package is unchanged (`dev.jdgarita.frnk.ui.haptics`).
+binding** + `LocalFrnkHaptics` composition local. The engine needs a Compose `Vibrator`, so the module
+applies `frnk.kmp.library.compose`. Treated as a UI-feedback concern (like the ripple), **not** an api/impl
+backend split. Kotlin package: `dev.jdgarita.frnk.ui.haptics`.
 
 ## Contents
 
@@ -18,11 +13,11 @@ Stage 9. Kotlin package is unchanged (`dev.jdgarita.frnk.ui.haptics`).
 - `ui/haptics/DefaultHapticFeedback.kt` — frnk-owned `HapticFeedback`: holds the in-memory enabled flag, gates `perform`, delegates to a `HapticEngine` (mirrors `DefaultEntitlementManager` wrapping a provider).
 - `ui/haptics/NoOpHapticFeedback.kt` — the no-op `HapticFeedback`.
 
-**Engine binding (Compose, Stage 7a):**
+**Engine binding (Compose):**
 - `ui/haptics/MultiHapticEngine.kt` — `HapticEngine` impl that maps each `HapticType` to a `top.ltfan.multihaptic` primitive composition and plays it through a `Vibrator` (no-op when `isVibrationSupported` is false, e.g. an iOS simulator). Reads the current `Vibrator` through a provider lambda so it stays stable across rebuilds.
 - `ui/haptics/FrnkHaptics.kt` — `LocalFrnkHaptics` (the ambient `HapticFeedback`, default `NoOpHapticFeedback`); `rememberFrnkHaptics()` resolves the platform `Vibrator` via `multihaptic-compose`'s `rememberVibrator()` (reads `LocalContext` on Android — **no Context plumbing**) and wraps it in `DefaultHapticFeedback`. **Rebuilds the `Vibrator` on every return to foreground** (keyed off an `ON_STOP`→`ON_START` counter via `LocalLifecycleOwner`) because multihaptic 0.3.2 doesn't restart its iOS `CHHapticEngine` after backgrounding — without this, haptics silently die after leaving the app and coming back. `HAPTICS_TOGGLE_ID = "haptics"` is the stable id of the default Settings toggle.
 
-**Persisted switch (A5, from Faint's `HapticsPreferenceDataSource`):**
+**Persisted switch (from Faint's `HapticsPreferenceDataSource`):**
 - `ui/haptics/HapticsPreference.kt` — the durable on/off contract (`isEnabled: StateFlow<Boolean>` + `setEnabled`). Compose-free.
 - `ui/haptics/KeyValueHapticsPreference.kt` — stored in the host's `KeyValueStore` (`:data-prefs-api`) under a **host-supplied key** (required, never a toolkit namespace); a missing key reads as `default` (on).
 - `ui/haptics/PersistentHapticFeedback.kt` — a `HapticFeedback` whose flag *is* the preference: `setEnabled` writes it, `perform` is gated by it. One source of truth, no sync effect (Faint needed `FaintHapticsPreferenceSync`; frnk does not).

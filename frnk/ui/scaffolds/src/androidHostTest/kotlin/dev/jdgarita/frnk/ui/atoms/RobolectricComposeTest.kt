@@ -11,19 +11,19 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Per-module copy of the Robolectric Compose-host test base. The original lives in `:ui-components`'s
- * `androidHostTest`; that source set isn't shared across modules, so `:ui-scaffolds`' Compose host tests
- * (e.g. `SettingsDefaultsTest`) carry their own copy (kept in the same `…ui.atoms` package so those test
- * files import `RobolectricComposeTest` / `setFrnkContent` unchanged — restructure Stage 7b). Keep the two
- * copies in sync; if a third module ever needs Compose host tests, promote to a shared test-fixtures set.
+ * `androidHostTest`; that source set isn't shared across modules, so `:ui-scaffolds`' Compose host
+ * tests (e.g. `FrnkModalSheetTest`) carry their own copy (kept in the same `…ui.atoms` package so
+ * those test files import `RobolectricComposeTest` / `setFrnkContent` unchanged). `:ui-app` has a
+ * third copy. Keep the copies in sync.
  *
  * The atoms/scaffolds are headless `@Composable`s, so their state-driven behavior is verified by driving
  * a real composition with `runComposeUiTest` and querying the semantics tree. These run as JVM **host**
- * tests (`testAndroidHostTest` — what CI gates) under Robolectric, so the suite needs no device/emulator.
+ * tests (`testAndroidHostTest`) under Robolectric, so the suite needs no device/emulator.
  *
  * `@RunWith` and Robolectric's `@Config` are `@Inherited`, so subclasses pick them up. `sdk = [34]` pins
- * the emulated framework to a level Robolectric 4.15.x ships. `GraphicsMode.LEGACY` is deliberate: these
+ * the emulated framework level, independent of compileSdk. `GraphicsMode.LEGACY` is deliberate: these
  * tests only assert semantics + inject gestures (no pixel/screenshot assertions), so they don't need the
- * heavier NATIVE (Skia) runtime — and LEGACY avoids loading a platform-native graphics lib on CI.
+ * heavier NATIVE (Skia) runtime — and LEGACY avoids loading a platform-native graphics lib on the host.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.LEGACY)

@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
  * @param observeProStatus the Free/Pro use case, resolved via Koin. Exposed as [isPro] for internal
  *   use — groundwork for the Settings VM to own the subscription catalogue (today the Free/Pro rows
  *   are still built upstream).
- * @param hapticsPreference the stored haptics switch (A5), when the host binds one
+ * @param hapticsPreference the stored haptics switch, when the host binds one
  *   (`hapticsPreferenceModule`; resolved with `getOrNull()`). The `HAPTICS_TOGGLE_ID` row then starts
  *   at the stored value instead of the catalogue's "on", follows every later write, and keeps that
  *   value across [SettingsIntent.ConfigChanged]. The VM only *reads* it: the write stays with the

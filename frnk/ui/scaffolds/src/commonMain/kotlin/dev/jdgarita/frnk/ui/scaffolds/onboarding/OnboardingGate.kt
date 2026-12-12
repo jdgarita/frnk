@@ -47,7 +47,7 @@ class OnboardingGate internal constructor(
 /**
  * Resolves an [OnboardingGate] from the Koin graph's [KeyValueStore], or `null` when no store is bound
  * (a host that installs no `prefsModule` simply has no first-launch persistence — gating no-ops rather
- * than crashing, matching how `FrnkApp` resolves `EntitlementManager` leniently).
+ * than crashing, as `FrnkApp` does with an unbound `HapticsPreference`).
  */
 @Composable
 fun rememberOnboardingGate(key: String = OnboardingGate.DEFAULT_KEY): OnboardingGate? {

@@ -14,8 +14,7 @@ import kotlinx.serialization.modules.polymorphic
  * `polymorphic(NavKey::class) { subclass(...) }` block.
  *
  * The **root** back stack uses [frnkRootNavConfig] instead — symmetric with this builder (same
- * `hostRoutes` extension point). Together they replace the old single `frnkNavConfiguration`, which was
- * removed when navigation went two-level.
+ * `hostRoutes` extension point).
  *
  * @param hostRoutes the host's own `@Serializable` `NavKey` routes, merged alongside the toolkit's.
  */

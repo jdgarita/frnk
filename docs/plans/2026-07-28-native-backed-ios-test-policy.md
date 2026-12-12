@@ -1,6 +1,9 @@
 # Native-backed iOS Test Policy Implementation Plan
 
-> **For agentic workers:** Use `mobiai-mobile-executing-plans-with-subagents` (recommended) or `mobiai-mobile-executing-plans` to implement this plan task-by-task. Steps use checkbox syntax for tracking.
+> **Historical.** `:analytics-impl` and Firebase are gone. purchases-kmp now bundles purchases-ios, so an app
+> must not link it. For today's setup, see [iOS linking](../ARCHITECTURE.md#ios-linking).
+
+> **For agentic workers:** Implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
 **Goal:** Keep `frnk`'s aggregate Gradle tests green without pretending standalone Kotlin/Native test executables can link consumer-owned Firebase and RevenueCat Apple SDKs.
 

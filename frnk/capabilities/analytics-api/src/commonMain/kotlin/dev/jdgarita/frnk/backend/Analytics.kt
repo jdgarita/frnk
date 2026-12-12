@@ -4,7 +4,7 @@ import dev.jdgarita.frnk.identity.IdentitySource
 
 /**
  * Analytics surface used by toolkit + host. The toolkit emits a generic event vocabulary
- * (App_Opened, Paywall_Viewed, …) via [AnalyticsTracker.track]; host apps can route any
+ * (`app_opened`, `paywall_viewed`, …) via [AnalyticsTracker.track]; host apps can route any
  * extra events through the same instance via [trackCustom], and report navigation through
  * [screen] so a provider can use its native screen-view primitive.
  */
@@ -20,9 +20,9 @@ interface AnalyticsTracker : IdentitySource {
     )
 
     /**
-     * A screen became visible. Providers map this onto their own screen-view primitive (PostHog's
-     * `screen`, Firebase's `screen_view` event) rather than a custom event, so the provider's
-     * navigation reports and session views understand it. [name] is the host's stable screen id.
+     * A screen became visible. Providers map this onto their own screen-view primitive
+     * (PostHog's `screen`) rather than a custom event, so the provider's navigation reports and
+     * session views understand it. [name] is the host's stable screen id.
      */
     fun screen(
         name: String,
@@ -39,8 +39,8 @@ interface AnalyticsTracker : IdentitySource {
  * The toolkit's generic event vocabulary.
  *
  * [key] is lowercase `snake_case`: letters, digits and underscores, starting with a letter. That
- * is the intersection every provider accepts — Firebase Analytics silently drops anything else
- * (hyphens included), and PostHog reserves the `$` prefix for its own events and properties.
+ * is the safe subset across analytics providers (some silently drop anything else, hyphens
+ * included), and PostHog reserves the `$` prefix for its own events and properties.
  * Every tracker wraps its SDK calls in `runCatching`, so a malformed key fails invisibly.
  */
 enum class ToolkitEvent(

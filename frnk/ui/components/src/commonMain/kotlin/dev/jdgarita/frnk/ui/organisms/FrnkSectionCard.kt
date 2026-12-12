@@ -34,10 +34,9 @@ import dev.jdgarita.frnk.ui.theme.spacingXs
  * module) and the Settings scaffold's private `SettingsSection` (a heterogeneous sealed row hierarchy,
  * in `:ui-scaffolds`) — the card chrome lives here once; only the row rendering differs per caller.
  *
- * **Public** (was `internal`): the restructure Stage 7b split moved the scaffolds into `:ui-scaffolds`,
- * a separate module, so this shared chrome primitive crosses a module boundary and can't stay
- * module-private. It remains a low-level building block — hosts normally compose sections via the
- * higher-level [FrnkListSection] / Settings entry points, not this directly.
+ * **Public** because the Settings scaffold uses it from another module (`:ui-scaffolds`). It remains a
+ * low-level building block — hosts normally compose sections via the higher-level [FrnkListSection] /
+ * Settings entry points, not this directly.
  *
  * Caller contract: [rows] is expected non-empty. An empty list still paints the surface/title/footnote
  * chrome around zero rows (a near-zero-height card), which reads as a stray gap — render a

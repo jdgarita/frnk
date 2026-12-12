@@ -16,9 +16,10 @@ kotlin {
     }
 }
 
-// RevenueCat's Apple SDK is supplied by the consuming Xcode target, so this module cannot link a
-// standalone Kotlin/Native test executable. Its common tests still run via testAndroidHostTest;
-// native linkage is verified by the demo Xcode integration build.
+// purchases-kmp bundles RevenueCat's Swift SDK, which needs Swift compatibility libraries
+// (swiftCompatibility56, ...) that a standalone Kotlin/Native test executable does not find, so its link
+// fails with undefined symbols. The common tests still run via testAndroidHostTest; native linkage is
+// verified by the demo Xcode integration build.
 listOf("linkDebugTestIosSimulatorArm64", "iosSimulatorArm64Test").forEach { taskName ->
     tasks.named(taskName) {
         enabled = false

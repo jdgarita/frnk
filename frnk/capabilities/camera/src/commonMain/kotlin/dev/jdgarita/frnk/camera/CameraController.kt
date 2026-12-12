@@ -4,7 +4,7 @@ import dev.jdgarita.frnk.utils.AppResult
 import dev.jdgarita.frnk.utils.CommonError
 
 /**
- * Capability **scaffold** (restructure Stage 11 / D4): the minimal cross-platform camera contract.
+ * Capability **scaffold**: the minimal cross-platform camera contract.
  * Api-only for now — there is **no** `expect/actual` or native cinterop, only [NoopCameraController].
  * A real CameraX / AVFoundation implementation is future feature work, explicitly out of scope.
  */

@@ -57,7 +57,8 @@ PostHog demands.
 
 `posthog-kmp` compiles against `posthog-ios` through a bundled cinterop klib; the framework itself is
 **not** vendored. The consuming Xcode project links the SPM product `PostHog` (the version this SDK
-wraps — see `gradle/libs.versions.toml`), exactly as it links RevenueCat's and Sentry's. Umbrella
+wraps — see `gradle/libs.versions.toml`), exactly as it links Sentry's. (RevenueCat is
+different: purchases-kmp bundles purchases-ios, so the app must not link it.) Umbrella
 frameworks defer the symbols with `linkerOpts("-undefined", "dynamic_lookup")`.
 
 ## Rules

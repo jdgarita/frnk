@@ -10,7 +10,7 @@ struct iosDemoAppApp: App {
         // Bootstrap the demo with the REAL providers over the fakes — parity with demo-android.
         // Sentry + PostHog are mandatory (a missing Secrets.xcconfig fails here naming the key);
         // Sentry.init hooks uncaught Kotlin exceptions itself, so the "Force crash" panic button
-        // needs no native wiring. No Firebase on iOS: nothing in the demo's iOS path reads it.
+        // needs no native wiring.
         DemoSdksKt.bootstrapDemoKoinWithSdks()
     }
 

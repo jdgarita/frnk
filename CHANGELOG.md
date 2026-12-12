@@ -15,6 +15,35 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ## [Unreleased]
 
+### Changed
+
+- **The docs are consolidated.** `docs/ARCHITECTURE.md` is the only architecture document,
+  `docs/CONVENTIONS.md` holds the coding rules (it was at the repo root), and the new
+  `docs/DECISIONS.md` records why things are the way they are.
+- **Build and test CI is restored** in `.github/workflows/ci.yml`.
+- **The Settings top bar a host supplies now shows** (`:ui-scaffolds`). `SettingsViewModel` ignored the
+  `topBar` sent through `SettingsIntent.ConfigChanged` and always showed "Frnk"; it now adopts the whole
+  bar (title, navigation icon and actions). `defaultSettingsState(title = …)`, which had no effect, sets
+  the title. **What hosts see:** a host that sends `defaultSettingsState(...)` without a title now sees
+  its `stringAppName`, which is "frnk" unless overridden. A host that sends nothing still sees "Frnk".
+  A host that already sends a navigation icon or actions now sees them. Taps on them do nothing unless it
+  passes `onNavigationClick` / `onActionClick` to `FrnkSettingsScreen`.
+  A hand-built `SettingsScreenState.topBar` now shows too, including a placeholder title.
+  `SettingsModelState` gains a last `topBar` parameter, and its default `title` is now "Frnk". Swift code
+  that constructs `SettingsModelState` directly must pass the new `topBar` argument.
+
+### Fixed
+
+- **`scripts/doctor.sh` (`make doctor`) checks what the build and demos need today.** It fails when
+  `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`
+  for either demo or a missing `Secrets.xcconfig`. It also accepts a key set as a Gradle
+  property, in `ORG_GRADLE_PROJECT_POSTHOG_API_KEY` or `gradle.properties`, but cannot see `-P`. The
+  two checks for retired Firebase files are gone, and the Android SDK line prints the value of
+  `ANDROID_HOME`.
+- **`validateFrnkBootstrap()` names both scaffolds that need monetization** (`:ui-app`). The message
+  for a missing monetization stack said only the Settings scaffold needs it; it now says the Home
+  and Settings scaffolds do.
+
 ## [0.14.1] - 2026-11-20
 
 ### Fixed
@@ -161,7 +190,7 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 - **Hard paywall** (`:shared-monetization-ui`): `dismissible: Boolean = true` on `PaywallScreen`,
   `FrnkPaywallDestination`, `frnkPaywallNavigation` and `PaywallArguments`. When `false` the paywall has no
   close button, swallows system back and the iOS back swipe (also under a `FrnkNavDisplay`), and
-  `PaywallViewModel` ignores `PaywallIntent.Close` (no `Dismiss`, no `Paywall_Dismissed`). It closes only on
+  `PaywallViewModel` ignores `PaywallIntent.Close` (no `Dismiss`, no `paywall_dismissed`). It closes only on
   Pro: a purchase that activated it, a restore, the silent receipt sync, or — through the new optional
   `ObserveProStatusUseCase` dependency of `PaywallViewModel` (resolved with `getOrNull()` in
   `paywallScaffoldModule`) — Pro arriving any other way (an approved pending purchase, a late sync, another

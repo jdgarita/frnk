@@ -47,7 +47,7 @@ Your report lists:
 
 Never claim that tests pass. Say that they have not been run.
 
-- Tests use `kotlin.test`. Follow the existing tests in the module and the "Tests" section of `CONVENTIONS.md`, and read `.mobiai/brain/memories/testing.md` (the project's testing patterns; a plain file you can open with Read).
+- Tests use `kotlin.test`. Follow the existing tests in the module and the "Tests" section of `docs/CONVENTIONS.md`. Read that section first.
 - Platform-agnostic tests (reducers, `*-api` logic) go in the module's `commonTest` source set. Tests that need a platform runtime (Compose UI, Robolectric) go in `androidHostTest`.
 - You may write only inside test source sets: `**/src/*Test/**` and `:demo-android`'s `src/test/**`. You can write only with Edit and Write, and a hook blocks every other path.
 - Use the `Fake*` implementations that live in the `*-api` modules' `commonTest`. Do not add a mocking library: it would not run on Kotlin/Native.

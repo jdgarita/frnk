@@ -4,7 +4,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /**
- * Koin bindings for the home scaffold. Hosts that use the VM-backed [HomeScreen] convenience
+ * Koin bindings for the home scaffold. Hosts that use the VM-backed [FrnkHomeScreen] convenience
  * composable must install this module (or `includes(homeScaffoldModule)` it from a parent module);
  * `frnkUiModules()` in `:ui-app` includes it.
  *

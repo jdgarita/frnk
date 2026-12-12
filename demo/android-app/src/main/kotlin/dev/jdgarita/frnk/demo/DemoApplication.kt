@@ -33,16 +33,13 @@ class DemoApplication : Application() {
                 debug = BuildConfig.DEBUG
             )
         // The demo's fakes cover the paid-SDK seams; on Android we override selected ones with the
-        // REAL toolkit modules to smoke-test the SDKs on a device. No Firebase anywhere in the demo:
-        // remote config stays on the toolkit's no-op default (the "Capabilities" section shows the
-        // bundled fallback), identity is RevenueCat's or the in-memory fake.
+        // REAL toolkit modules to smoke-test the SDKs on a device:
         //  - databaseModule + demoNotesModule — the real Room path: the toolkit's DatabaseFactory
-        //    (:data-db-impl) opening the demo-owned DemoDatabase, replacing the in-memory FakeNoteStore
-        //    (restructure Stage 4 / OQ-2).
-        //  - revenueCatModule + revenueCatIdentityModule — real RevenueCat EntitlementManager
-        //    (BACKLOG P3-2) + the app user id as the identity, installed only when a public Android
+        //    (:data-db-impl) opening the demo-owned DemoDatabase, replacing the in-memory FakeNoteStore.
+        //  - revenueCatModule + revenueCatIdentityModule: the real RevenueCat EntitlementProvider
+        //    + the app user id as the identity, installed only when a public Android
         //    SDK key is present in local.properties. Purchases.configure(...) must run before the
-        //    override so the manager reads a configured SDK; the Android context is captured
+        //    override so the provider reads a configured SDK; the Android context is captured
         //    automatically by RevenueCat's androidx.startup initializer before onCreate. With no key
         //    the demo's FakeEntitlementProvider / FakeAnonymousIdentityProvider stay in place.
         val rcKey = BuildConfig.REVENUECAT_ANDROID_API_KEY
