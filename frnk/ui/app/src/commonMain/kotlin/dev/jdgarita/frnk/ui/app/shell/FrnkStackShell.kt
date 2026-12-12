@@ -50,7 +50,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * key no [FrnkShellSheet] declares renders nothing. Which sheets are up lives in an MVI ViewModel ([frnkShellModule], in `frnkUiModules()`),
  * not in `remember`. Every presentation composes the sheet's content afresh under its own
  * [FrnkPresentationViewModelStore], so a `koinViewModel()` inside it starts from scratch each time, even
- * when re-presented before the previous exit slide has finished.
+ * when re-presented before the previous exit slide has finished. An open sheet keeps its ViewModels across
+ * an Android configuration change.
  *
  * **Back.** Within the stack, back pops (the NavDisplay owns it); [FrnkShellNavigator.back] at the start
  * route is a no-op. A dismissible sheet closes on back — through the sheet's own handler, which is where
