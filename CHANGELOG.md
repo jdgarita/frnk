@@ -152,6 +152,17 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 - **`validateFrnkBootstrap()` names both scaffolds that need monetization** (`:ui-app`). The message
   for a missing monetization stack said only the Settings scaffold needs it; it now says the Home
   and Settings scaffolds do.
+- **One Xcode build of the iOS demo contains the current Kotlin code.** The script that builds
+  `DemoKit.xcframework` ran after Xcode had already copied the framework, so the first build after a Kotlin
+  change linked the previous one. It now runs in an aggregate target, `BuildDemoKit`, that declares the
+  framework as its output. Release builds of the demo also linked the debug framework; they now link the
+  release one. **iOS hosts that followed `docs/HOST_INTEGRATION.md` have the first problem and must change
+  their Xcode project:** move the script from the app target to an aggregate target, declare the XCFramework
+  as its output, and make the app depend on that target. Turn User Script Sandboxing off on the new target,
+  and check that the app's XCFramework path is not fixed to `debug`. **CI and release jobs that build or
+  archive Release from a clean checkout must first run the `assemble<Name>ReleaseXCFramework` task**
+  (`:demo-shared:assembleDemoKitReleaseXCFramework` for the demo). Building only the debug framework first is
+  no longer enough. The steps are in "Xcode build phases".
 
 ## [0.14.1] - 2026-11-20
 

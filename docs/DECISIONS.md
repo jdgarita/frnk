@@ -291,6 +291,15 @@ old entry instead of stacking a new one on top.
 - **The demo's Xcode script hides Xcode's variables from Gradle** (`env -u ...`). With them, the Kotlin
   plugin switches to its own embed-and-sign integration. Suppressing only its check was rejected,
   because the generator still ran. (2026-09-22)
+- **An aggregate target builds the XCFramework, and its script declares the XCFramework as output.** Xcode
+  runs `ProcessXCFramework` before every phase of the target that links the framework, so a script in the app
+  target linked the previous framework on the first build after a Kotlin change. Both parts are needed. The
+  output declared in the app target is a dependency cycle, and the aggregate target without the output still
+  links the old framework. A scheme pre-action was rejected because its failure does not stop the build.
+  (2026-12-11)
+- **The app's XCFramework path uses `$(CONFIGURATION:lower)`.** It was fixed to `debug`, so Release builds
+  linked the debug framework. `FRAMEWORK_SEARCH_PATHS` did not help, because the copy made by
+  `ProcessXCFramework` comes first in the search order. (2026-12-11)
 
 ## Known issues and workarounds
 
