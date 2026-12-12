@@ -32,14 +32,16 @@ hosts never bind their own `AnalyticsTracker`; they inject this one for their ow
   `IllegalArgumentException` in `init`** — never silently dropped events.
 - `PostHogAnalyticsModule.kt` — `postHogAnalyticsModule(config)`. The `AnalyticsTracker` single is
   `createdAtStart`, so `PostHog.setup` runs inside `startKoin` and the SDK's lifecycle events see
-  the launch. Setup is once-per-process and `runCatching`-wrapped. Two SDK choices are made here on
-  purpose: `captureScreenViews = false` (the SDK's Activity-based capture sees one Activity in a
+  the launch. Setup is once-per-process and `runCatching`-wrapped. These SDK choices are made here on
+  purpose: `surveys = false` and `preloadFeatureFlags = false` (frnk uses neither; see
+  `docs/DECISIONS.md`), `captureDeepLinks = false`, `captureScreenViews = false` (the SDK's Activity-based capture sees one Activity in a
   Compose app) — screens come through `AnalyticsTracker.screen` — and
   `personProfiles = IDENTIFIED_ONLY` (anonymous events create no person until `identify`, which the
   toolkit calls with the app's anonymous id at bootstrap and which merges them in).
-  `Scope.platformPostHogContext()` is the module's only `expect/actual`: Android reads the
+  The module has two `expect/actual`s. `Scope.platformPostHogContext()`: Android reads the
   `Application` from Koin's `androidContext()` (the Android `initializeFrnk` overload registers it),
-  iOS needs nothing.
+  iOS needs nothing. `platformBeforeSend`: empty on Android; on iOS it drops
+  `$push_notification_opened`, which posthog-ios captures by default and posthog-kmp cannot turn off.
 - `PostHogAnalyticsTracker.kt` — the binding, behind the `PostHogGateway` seam so
   `PostHogAnalyticsTrackerTest` covers the mapping without an SDK: `track`/`trackCustom` →
   `capture`; `screen` → `PostHog.screen` (the `$screen` event PostHog's navigation insights read);
@@ -56,8 +58,8 @@ PostHog demands.
 ## Native SDK contract (iOS)
 
 `posthog-kmp` compiles against `posthog-ios` through a bundled cinterop klib; the framework itself is
-**not** vendored. The consuming Xcode project links the SPM product `PostHog` (the version this SDK
-wraps — see `gradle/libs.versions.toml`), exactly as it links Sentry's. (RevenueCat is
+**not** vendored. The consuming Xcode project links the SPM product `PostHog` (4.2.0 or a later 4.x,
+which needs Xcode 26+; posthog-kmp 1.3.1 is built against 4.2.0), exactly as it links Sentry's. (RevenueCat is
 different: purchases-kmp bundles purchases-ios, so the app must not link it.) Umbrella
 frameworks defer the symbols with `linkerOpts("-undefined", "dynamic_lookup")`.
 

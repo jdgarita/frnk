@@ -171,6 +171,15 @@ old entry instead of stacking a new one on top.
   `//` starts a comment, so write URLs as `https:/$()/...`. (2026-09-22)
 - **PostHog's deep-link capture is off.** It recorded full URLs, including one-time secrets such as a
   web-purchase redemption token. (2026-09-25)
+- **PostHog surveys and feature-flag preloading are off.** Both default to on in the SDK. A survey is UI
+  that PostHog shows over a host's screens, and frnk offers none. frnk reads no feature flags, so loading
+  them at launch is a wasted request. The SDK still loads flags when `identify` changes the user; it has no
+  option for that. (2026-12-11)
+- **iOS drops PostHog's `$push_notification_opened` in `beforeSend`.** posthog-ios captures it by default
+  since 3.69.0, and posthog-kmp 1.3.1 passes its push options to Android only. For the same reason frnk
+  cannot turn off posthog-ios's APNs token registration. It acts only in a host that registers for remote
+  notifications, and PostHog's remote config can limit it to app ids with a push integration. Replace the
+  filter with the options when posthog-kmp passes them to iOS. (2026-12-11)
 - **No Firebase.** No app uses it: PostHog, Sentry and RevenueCat cover analytics, crashes and identity.
   (2026-09-22)
 - **`IdentitySource` is the one contract for every identity consumer.** It lives in `:identity-api`,
@@ -266,6 +275,9 @@ old entry instead of stacking a new one on top.
   with undefined symbols. (2026-12-11)
 - **sentry-cocoa must match the sentry-kmp in the catalog.** Version 0.30.0 is built against 9.35.0,
   so hosts link 9.35.x. An 8.x version fails the app link with undefined `Sentry*` symbols. (2026-12-11)
+- **posthog-ios is "Up to Next Major" from 4.2.0.** posthog-kmp 1.3.1 is built against exactly 4.2.0, and
+  its own SwiftPM import pins that version. frnk allows later 4.x versions, so if one breaks the link or
+  the app, pin 4.2.0. (2026-12-11)
 - **`kotlin.disableSwiftPMImport=true`, in frnk and in hosts.** posthog-kmp declares Swift packages, so
   Kotlin 2.4 tries to link them itself, and that fails on Xcode 27. (2026-09-25)
 - **The demo's Xcode script hides Xcode's variables from Gradle** (`env -u ...`). With them, the Kotlin

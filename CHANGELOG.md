@@ -86,6 +86,37 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
     can turn off without a refresh. A host that set its own `PurchasesDelegate` gets that call instead.
   - Android: Play Billing stays at 9.1.0. purchases-android fixes billing requests that hung while
     connecting or retried without limit, and reconnects to the billing service automatically.
+- **PostHog is upgraded: posthog-kmp 1.3.1** (was 0.10.0), which brings posthog-android 4.2.0 and is built
+  against posthog-ios 4.2.0. frnk's own API does not change.
+  **What hosts must do:**
+  - iOS: move the `posthog-ios` Swift package to 4.2.0 ("Up to Next Major") and build with Xcode 26 or later.
+  - Only if you send events through a reverse proxy (`PostHogAnalyticsConfig.host` or `POSTHOG_HOST`): events
+    now go to `/i/v1/analytics/events`. The proxy must serve that path, forward the `Authorization`,
+    `PostHog-*`, `Content-Type`, `Content-Encoding` and `User-Agent` headers, and return PostHog's status,
+    body and `Retry-After` unchanged. Without `Authorization` PostHog answers 401 and the events are lost.
+    PostHog Cloud needs no change.
+  - Code that calls posthog-kmp, posthog-android or posthog-ios directly must follow PostHog's own
+    migration guides.
+
+  **What hosts see:**
+  - iOS: `Application Installed`, `Application Updated` and `Application Opened` no longer have `version`
+    and `build`. Use `$app_version` and `$app_build`, which every event has.
+  - `$locale` is now the device's preferred language with its region. On iOS it was the language only, so
+    `de` becomes `de-CH`. On Android it keeps the script, such as `zh-Hant-TW`, and the old codes `iw`, `in`
+    and `ji` become `he`, `id` and `yi`.
+  - New event properties that the SDKs add themselves: `$app_language` (iOS, and Android 13+ when the app
+    declares its languages or the user picks one), `$is_sideloaded` on Android and `$hinge_status` on iOS
+    devices that report one.
+  - Surveys are off. On iOS they were on by default, so a survey set up in PostHog could show in the app.
+  - Feature flags are not loaded at launch any more. frnk does not use them. A host that reads flags through
+    the PostHog SDK must call `reloadFeatureFlags()` itself.
+  - iOS: posthog-ios now registers the app's push token with PostHog when the app registers for remote
+    notifications, unless PostHog's remote config lists push apps and this one is not among them. frnk cannot
+    turn this off. It also captures `$push_notification_opened` by default, which frnk drops, so a call to
+    posthog-ios's own `capturePushNotificationOpened` sends nothing either.
+
+  From reading the SDK sources and PostHog's migration guides, the stored identity is kept and events still
+  queued on the device are sent to the new path after the update. This was not tested on a device.
 - **frnk's own Gradle wrapper is 9.9.4** (was 9.6.0), which includes Gradle security fixes. It is used only
   when frnk is built on its own. A host builds with its own wrapper, so this does not upgrade it.
 - **Other updates:** AGP 9.5.3, KSP 2.3.15 and navigation3-runtime 1.2.2. Hosts that read frnk's version

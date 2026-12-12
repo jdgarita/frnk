@@ -42,9 +42,11 @@ revenuecat = "4.4.0"
 # what the KMP SDK expects (sentry-kotlin-multiplatform #450).
 sentry-kmp = "0.30.0"
 sentry-android-gradle = "6.29.0"
-# PostHog's KMP SDK wraps posthog-android (3.72.9 in 0.10.0) and posthog-ios. It does not bundle
+# PostHog's KMP SDK wraps posthog-android and posthog-ios (both 4.2.0 in 1.3.1). It does not bundle
 # posthog-ios: the consuming Xcode project links it (SPM product `PostHog`), as it does sentry-cocoa.
-posthog-kmp = "0.10.0"
+# posthog-ios 4.x needs Xcode 26+. On a bump, move the SPM minimum version in iosDemoApp and review the
+# SDK's new defaults against the setup in :analytics-posthog.
+posthog-kmp = "1.3.1"
 # Held at 0.3.2: 0.4.0 declares minCompileSdk 37.2 (AAR metadata), which would force every host onto the
 # minor-level compileSdk DSL and the 37.2 platform. Revisit when hosts move to 37.2+.
 multihaptic = "0.3.2"
