@@ -230,7 +230,7 @@ fun HomeScreen(
 
                 FrnkDivider(state = FrnkDividerState.Horizontal())
 
-                Section(title = "5. Capabilities (Stage 11)") {
+                Section(title = "5. Capabilities") {
                     FrnkText(
                         state =
                             FrnkTextState.Body(
