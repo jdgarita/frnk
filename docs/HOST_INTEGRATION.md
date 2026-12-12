@@ -682,7 +682,7 @@ installs the SDK's unhandled-Kotlin-exception hook on Apple itself. What the app
 
 1. **Link `sentry-cocoa`** — SPM product `Sentry`, at the version frnk's catalog pairs with
    `sentry-kmp` (see the comment above `sentry-kmp` in `gradle/libs.versions.toml`): today
-   **9.30.x** for sentry-kmp 0.29.0 ("Up to Next Minor" from 9.30.2). An 8.x checkout fails the app
+   **9.35.x** for sentry-kmp 0.30.0 ("Up to Next Minor" from 9.35.0). An 8.x checkout fails the app
    link with undefined `SentryId` / `Sentry*` symbols. Cocoa 9 requires iOS 15+. The umbrella framework defers the symbols under
    `dynamic_lookup`, so a project that forgets this fails at the app link step, loudly.
 2. **Supply the DSN** from the gitignored `Configuration/Secrets.xcconfig` → `Info.plist` value, read

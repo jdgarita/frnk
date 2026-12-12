@@ -31,9 +31,30 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   A hand-built `SettingsScreenState.topBar` now shows too, including a placeholder title.
   `SettingsModelState` gains a last `topBar` parameter, and its default `title` is now "Frnk". Swift code
   that constructs `SettingsModelState` directly must pass the new `topBar` argument.
+- **Sentry is upgraded: sentry-kmp 0.30.0**, which bundles sentry-android 8.64.0 and is built against
+  sentry-cocoa 9.35.0. **iOS hosts must move their `sentry-cocoa` Swift package to 9.35.x** ("Up to Next
+  Minor" from 9.35.0), to match sentry-kmp.
+  **What iOS hosts see:** since sentry-cocoa 9.35.0 (getsentry/sentry-cocoa #9597), an error-level event
+  adds to the session's error count. A session with a handled error sent through
+  `CrashReporter.recordException` was counted healthy before and is now counted errored, so errored-session
+  numbers, and alerts on them, can rise.
+  **If you cannot upgrade frnk yet:** the prebuilt binary of sentry-cocoa 9.30.2, the version frnk asked
+  for before, was signed with a certificate revoked on 2026-11-13. Xcode reports that the signature of
+  "Sentry.xcframework" cannot be validated (`CSSMERR_TP_CERT_REVOKED`, see
+  https://github.com/getsentry/sentry-cocoa/issues/9645). Take 9.30.3, the same release re-signed, which
+  your existing "Up to Next Minor" from 9.30.2 rule already allows.
+  Android hosts change nothing, with one exception: since 8.64.0, a host that adds its own newer
+  `io.sentry:*` artifact raises every Sentry module to that version through Sentry's BOM. Do not add one
+  newer than 8.64.0. The Sentry Android Gradle plugin that `frnk.android.sentry` applies is now 6.29.0.
+- **Other updates:** AGP 9.5.3, KSP 2.3.15 and navigation3-runtime 1.2.2. Hosts that read frnk's version
+  catalog get them with it. Robolectric, used only in tests, goes from 4.17 to 4.18.1, a minor update that
+  drops SDK 23. That matters only to hosts that take Robolectric from frnk's catalog.
 
 ### Fixed
 
+- **Android: a possible main-thread hang or ANR in Sentry** (`:crash-sentry`), at startup or on return to
+  the foreground, when Android is slow to register network callbacks. It affects sentry-android 8.60.0 to
+  8.63.0 (frnk shipped 8.61.0) and is fixed in 8.64.0.
 - **`scripts/doctor.sh` (`make doctor`) checks what the build and demos need today.** It fails when
   `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`
   for either demo or a missing `Secrets.xcconfig`. It also accepts a key set as a Gradle

@@ -50,7 +50,7 @@ a different store.
 
 ## Sentry + PostHog setup (one-time)
 
-Both packages are already declared in `iosDemoApp.xcodeproj` (`sentry-cocoa` 9.30.x, product
+Both packages are already declared in `iosDemoApp.xcodeproj` (`sentry-cocoa` 9.35.x, product
 `Sentry`; `posthog-ios` 3.64+, product `PostHog`) — Xcode resolves them on first open. Keys follow
 Faint's approach — an xcconfig, not Swift constants:
 
