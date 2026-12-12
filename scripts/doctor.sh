@@ -8,6 +8,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOCAL_PROPERTIES="$REPO_ROOT/local.properties"
+IOS_SECRETS="$REPO_ROOT/demo/ios-app/Configuration/Secrets.xcconfig"
 
 failures=0
 check() {
@@ -30,8 +31,44 @@ note() {
     fi
 }
 
+# Prints a value from local.properties, read the way java.util.Properties does: "#" and "!" start a
+# comment line, and the last duplicate wins. Use it to test a value. Never echo the result.
+property_value() {
+    [[ -f "$LOCAL_PROPERTIES" ]] || return 0
+    LC_ALL=C awk -v name="$1" '
+        { sub(/\r$/, ""); sub(/^[ \t]+/, "") }
+        /^[#!]/ || index($0, name) != 1 { next }
+        {
+            rest = substr($0, length(name) + 1)
+            if (rest !~ /^([ \t=:]|$)/) next
+            sub(/^[ \t]*[=:]?[ \t]*/, "", rest)
+            value = rest
+        }
+        END { print value }
+    ' "$LOCAL_PROPERTIES"
+}
+
 has_property() {
-    [[ -f "$LOCAL_PROPERTIES" ]] && grep -qE "^$1=.+" "$LOCAL_PROPERTIES"
+    [[ "$(property_value "$1")" == *[![:space:]]* ]]
+}
+
+# The same test for Secrets.xcconfig, where "//" starts a comment anywhere on a line and "$()" is empty.
+has_ios_secret() {
+    [[ -f "$IOS_SECRETS" ]] || return 1
+    local value
+    value="$(LC_ALL=C awk -v name="$1" '
+        { sub(/\/\/.*/, ""); sub(/^[ \t]+/, "") }
+        index($0, name) != 1 { next }
+        {
+            rest = substr($0, length(name) + 1)
+            if (rest !~ /^[ \t]*=/) next
+            sub(/^[ \t]*=/, "", rest)
+            gsub(/\$\(\)/, "", rest)
+            value = rest
+        }
+        END { print value }
+    ' "$IOS_SECRETS")"
+    [[ "$value" == *[![:space:]]* ]]
 }
 
 sdk_dir() {
@@ -46,9 +83,32 @@ sdk="$(sdk_dir || true)"
 if [[ -n "$sdk" ]]; then
     check "Android SDK at sdk.dir ($sdk)" test -d "$sdk"
 else
-    check "Android SDK via ANDROID_HOME (\${ANDROID_HOME:-unset}) — or set sdk.dir in local.properties" \
+    check "Android SDK via ANDROID_HOME (${ANDROID_HOME:-unset}) — or set sdk.dir in local.properties" \
         test -d "${ANDROID_HOME:-/nonexistent}"
 fi
+
+# Same order as :analytics-posthog's build script: an exported variable wins over local.properties even
+# when it is blank, and the value is trimmed. A Gradle property wins over both but is not visible from
+# here: -PPOSTHOG_API_KEY, a line in ~/.gradle/gradle.properties, or ORG_GRADLE_PROJECT_POSTHOG_API_KEY.
+if [[ -n "${POSTHOG_API_KEY+set}" ]]; then
+    posthog_source="the environment (overrides local.properties)"
+    posthog_key="$POSTHOG_API_KEY"
+else
+    posthog_source="local.properties"
+    posthog_key="$(property_value POSTHOG_API_KEY || true)"
+fi
+posthog_key="${posthog_key#"${posthog_key%%[![:space:]]*}"}"
+has_posthog_key() {
+    [[ "$posthog_key" == phc_* ]]
+}
+if [[ -z "$posthog_key" ]]; then
+    posthog_label="POSTHOG_API_KEY (missing or blank in $posthog_source; the build fails without it)"
+elif has_posthog_key; then
+    posthog_label="POSTHOG_API_KEY (from $posthog_source)"
+else
+    posthog_label="POSTHOG_API_KEY (the value in $posthog_source does not start with phc_; the build fails)"
+fi
+check "$posthog_label" has_posthog_key
 
 check "git hooks (core.hooksPath=.githooks; fix: ./gradlew installGitHooks)" \
     bash -c "[[ \"\$(git -C '$REPO_ROOT' config core.hooksPath)\" == '.githooks' ]]"
@@ -56,10 +116,10 @@ check "git hooks (core.hooksPath=.githooks; fix: ./gradlew installGitHooks)" \
 # --- optional: demo harnesses and iOS --------------------------------------------------------------
 note "xcodebuild (needed for iosSimulatorArm64Test, the DemoKit XCFramework and demo/ios-app)" xcodebuild -version
 note "local.properties: REVENUECAT_ANDROID_API_KEY (demo-android real purchase path)" has_property REVENUECAT_ANDROID_API_KEY
-note "demo/android-app/google-services.json (demo-android real Firebase path)" \
-    test -f "$REPO_ROOT/demo/android-app/google-services.json"
-note "demo/ios-app/iosDemoApp/GoogleService-Info.plist (required to build iosDemoApp)" \
-    test -f "$REPO_ROOT/demo/ios-app/iosDemoApp/GoogleService-Info.plist"
+note "local.properties: SENTRY_DSN (demo-android does not start without it)" has_property SENTRY_DSN
+note "demo/ios-app/Configuration/Secrets.xcconfig (for iosDemoApp; copy Secrets.xcconfig.template)" \
+    test -f "$IOS_SECRETS"
+note "Secrets.xcconfig: SENTRY_DSN (iosDemoApp does not start without it)" has_ios_secret SENTRY_DSN
 
 if [[ $failures -gt 0 ]]; then
     echo >&2
