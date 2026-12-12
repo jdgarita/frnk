@@ -48,7 +48,7 @@ fun Koin.validateFrnkBootstrap() {
             }
             if (!isBound<ObserveProStatusUseCase>() || !isBound<EntitlementManager>()) {
                 add(
-                    "monetization — the Settings scaffold needs ObserveProStatusUseCase; install " +
+                    "monetization — the Home and Settings scaffolds need ObserveProStatusUseCase; install " +
                         "monetizationModule (:monetization-api) over an EntitlementProvider " +
                         "(e.g. revenueCatModule from :monetization-impl) + paywallScaffoldModule"
                 )

@@ -104,12 +104,12 @@ class FrnkBootstrapValidationTest {
     }
 
     @Test
-    fun missing_monetization_names_the_module_and_settings() {
+    fun missing_monetization_names_the_module_and_the_scaffolds() {
         // No monetizationModule in the graph (nor its paywall half).
         val failure = validateMissing(validModules().filterNot { it === monetizationModule || it === paywallScaffoldModule })
         assertEquals(true, failure.message?.contains("monetization"), "names the missing axis")
         assertEquals(true, failure.message?.contains("monetizationModule"), "names the module to install")
-        assertEquals(true, failure.message?.contains("Settings"), "explains why it's required")
+        assertEquals(true, failure.message?.contains("Home and Settings scaffolds"), "explains why it's required")
         assertEquals(false, failure.message?.contains("identity"), "identity is only required once the stack is")
     }
 }
