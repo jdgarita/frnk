@@ -31,9 +31,9 @@ viewmodel = "2.11.0"
 navigation3Runtime = "1.2.2"
 navigation3UI = "1.2.0"
 navigation3ViewModel = "2.11.0"
-# purchases-kmp 4.x bundles purchases-ios (4.1.0 carries 5.99.0) inside its klib. iOS hosts must NOT also
+# purchases-kmp 4.x bundles purchases-ios (4.4.0 carries 5.107.0) inside its klib. iOS hosts must NOT also
 # link purchases-ios via SPM: two copies crash at launch in Purchases.init (purchases-kmp #882).
-revenuecat = "4.1.0"
+revenuecat = "4.4.0"
 # Sentry KMP 0.30.0 bundles sentry-android 8.64.0 and is built against sentry-cocoa 9.35.0 (its
 # CHANGELOG; 0.28.0 moved to Cocoa 9). Every iOS host — iosDemoApp included — must link sentry-cocoa
 # 9.35.x via SPM: an 8.x checkout fails the app link with undefined `_OBJC_CLASS_$_SentryId` / Swift

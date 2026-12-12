@@ -46,6 +46,27 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   Android hosts change nothing, with one exception: since 8.64.0, a host that adds its own newer
   `io.sentry:*` artifact raises every Sentry module to that version through Sentry's BOM. Do not add one
   newer than 8.64.0. The Sentry Android Gradle plugin that `frnk.android.sentry` applies is now 6.29.0.
+- **RevenueCat is upgraded: purchases-kmp 4.4.0**, which brings purchases-android 11.7.0 and bundles
+  purchases-ios 5.107.0. **iOS hosts still must not link `purchases-ios`**: two copies crash at launch
+  (purchases-kmp #882, still open).
+  **What hosts see:**
+  - The SDK's `Store` enum has two new values, `ROKU` and `PAYPAL`. A host with an exhaustive `when` on it
+    must handle them to compile. frnk's own API does not expose `Store`.
+  - RevenueCat now checks the signature of entitlement responses by default: `verificationMode` is
+    `INFORMATIONAL`, it was `DISABLED`. A failed check is reported in the SDK's `VerificationResult` and
+    blocks nothing. frnk does not read it, so `isPro` is decided as before. To keep the old behaviour, set
+    `verificationMode` to `DISABLED` in `Purchases.configure`. The first launch after the upgrade clears
+    RevenueCat's cached HTTP responses. From reading the SDK source, the stored customer info is kept,
+    although the SDK's docs say that cache is cleared; this was not tested on a device.
+  - Promotional entitlements now end at their expiry date by the device clock, with no offline grace period.
+    Before, cached customer info fetched less than 3 days earlier kept them active. Store subscriptions keep
+    their grace period.
+  - When a promotional entitlement expires while the app runs, the SDK now notifies its delegate, so `isPro`
+    can turn off without a refresh. A host that set its own `PurchasesDelegate` gets that call instead.
+  - Android: Play Billing stays at 9.1.0. purchases-android fixes billing requests that hung while
+    connecting or retried without limit, and reconnects to the billing service automatically.
+- **frnk's own Gradle wrapper is 9.9.4** (was 9.6.0), which includes Gradle security fixes. It is used only
+  when frnk is built on its own. A host builds with its own wrapper, so this does not upgrade it.
 - **Other updates:** AGP 9.5.3, KSP 2.3.15 and navigation3-runtime 1.2.2. Hosts that read frnk's version
   catalog get them with it. Robolectric, used only in tests, goes from 4.17 to 4.18.1, a minor update that
   drops SDK 23. That matters only to hosts that take Robolectric from frnk's catalog.

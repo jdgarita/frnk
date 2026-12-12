@@ -605,8 +605,8 @@ phase and its skip-when-absent guard.
 
 The toolkit never calls `Purchases.configure(...)`; the consumer app must:
 
-1. **Don't link `purchases-ios` in Xcode.** purchases-kmp 4.x bundles it (purchases-kmp 4.1.0 carries
-   purchases-ios 5.99.0) inside the klib, so it ships in your umbrella framework. Adding the
+1. **Don't link `purchases-ios` in Xcode.** purchases-kmp 4.x bundles it (purchases-kmp 4.4.0 carries
+   purchases-ios 5.107.0) inside the klib, so it ships in your umbrella framework. Adding the
    `RevenueCat` Swift package too loads two copies, and the app crashes at launch with
    `EXC_BAD_ACCESS` in `Purchases.init` (purchases-kmp #882). Remove it if an older frnk told you to add it.
 2. Call purchases-kmp's `Purchases.configure(apiKey)` from the Kotlin bootstrap on launch, before using
