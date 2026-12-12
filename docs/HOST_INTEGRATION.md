@@ -589,8 +589,10 @@ link the framework from the previous build.
    to Yes for the whole project, and a No on the app target does not apply to the aggregate target.
 3. Give the target one Run Script phase with the script below.
 4. Add the XCFramework to the phase's **Output Files**. This is required, even with the target dependency:
-   without it Xcode does not know that the script changes the framework, and links the old copy. Adjust the
-   path to your layout:
+   without it Xcode does not know that the script changes the framework, and links the old copy. A wrong path
+   gives no error and has the same effect, so check that it is the same file as the reference in step 7.
+   Adjust the path to your layout. The samples here assume that `your-shared` and the folder with the Xcode
+   project are both directly under the repo root:
 
    ```text
    $(SRCROOT)/../your-shared/build/XCFrameworks/$(CONFIGURATION:lower)/YourAppKit.xcframework
@@ -604,7 +606,7 @@ link the framework from the previous build.
 7. Make the app's reference to the XCFramework follow the configuration. A path fixed to `debug` links the
    debug framework in Release builds too. Xcode's file inspector cannot do this. Close the project in Xcode
    first, then edit the `PBXFileReference` in `project.pbxproj` by hand. It must point to the same file as the
-   output in step 4:
+   output in step 4 (`SOURCE_ROOT` and `$(SRCROOT)` are the same folder):
 
    ```text
    path = "../your-shared/build/XCFrameworks/$(CONFIGURATION:lower)/YourAppKit.xcframework"; sourceTree = SOURCE_ROOT;
@@ -614,7 +616,7 @@ The script:
 
 ```sh
 set -e
-cd "$SRCROOT/../.."   # adjust to your repo root
+cd "$SRCROOT/.."   # adjust to your repo root
 TASK=:your-shared:assembleYourAppKitDebugXCFramework
 if [ "$CONFIGURATION" = "Release" ]; then TASK=:your-shared:assembleYourAppKitReleaseXCFramework; fi
 env -u ACTION -u ARCHS -u BUILT_PRODUCTS_DIR -u CONFIGURATION -u DWARF_DSYM_FOLDER_PATH \
@@ -647,20 +649,26 @@ Do not only point the paths at `release` for such a configuration. The original 
 framework for everything except `Release`, so the app would link whatever old release framework is there, with
 no error.
 
-**On a clean checkout, build the framework once from the terminal** with
-`./gradlew :your-shared:assembleYourAppKitDebugXCFramework`, or with the `Release` task before a Release
-build or an archive. Xcode reads the XCFramework when it plans the build, before any script runs, and stops
-with "There is no XCFramework found at ..." when it is missing. Xcode can keep reporting that error after the
-framework exists. Delete the project's DerivedData folder if it does.
+If Xcode says "There is no XCFramework found at ..." and the path has an empty folder name (`XCFrameworks//`),
+the likely cause is that `XCFRAMEWORK_VARIANT` is not set for that configuration.
+
+**On a clean checkout, build the framework once from the terminal.** Build the variant that your configuration
+uses: `./gradlew :your-shared:assembleYourAppKitDebugXCFramework` for debug, or the `Release` task for release.
+An archive normally uses the Release configuration. A Staging configuration mapped to `release` also needs the
+`Release` task. Xcode reads the XCFramework when it plans the build, before any script runs, and stops with
+"There is no XCFramework found at ..." when it is missing. Xcode can keep reporting that error after the
+framework exists. If it does, delete the project's DerivedData folder, or pass a new `-derivedDataPath` to
+`xcodebuild` for command-line builds.
 
 **If your app already has the script in the app target,** move it to an aggregate target with the steps above
 and remove the old phase. Declaring the output on the old phase does not work: Xcode fails with "Cycle inside
 YourApp". Check two more things:
 
 - If you turned User Script Sandboxing off only on the app target, turn it off on the aggregate target too.
-- CI and release jobs that build or archive Release from a clean checkout must first run
+- CI and release jobs that start from a clean checkout must first build the variant that their configuration
+  uses. For Release, and for a configuration such as Staging that is mapped to `release`, run
   `./gradlew :your-shared:assembleYourAppKitReleaseXCFramework`. Building only the debug framework first is
-  no longer enough, because Release builds now read the release one.
+  no longer enough, because these builds now read the release one.
 
 **2. Upload dSYMs to Sentry.** This is the last phase of the app target. It uploads the app dSYM (which,
 because the framework is static, already carries frnk's Kotlin frames) so crashes symbolicate. See

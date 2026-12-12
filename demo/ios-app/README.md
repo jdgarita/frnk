@@ -78,7 +78,7 @@ installs its own unhandled-Kotlin-exception hook, so no extra native wiring is n
 3. Select an iPhone simulator (or a device) and ⌘R
 
 If Xcode still says "There is no XCFramework found at ..." after you built it, delete the project's
-DerivedData folder.
+DerivedData folder, or pass a new `-derivedDataPath` to `xcodebuild` for command-line builds.
 
 While the framework for the configuration exists, one Xcode build contains the current Kotlin code. The app
 depends on the aggregate target `BuildDemoKit`, whose script runs Gradle on every build and declares the
