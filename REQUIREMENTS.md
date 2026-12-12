@@ -5,11 +5,11 @@
 > defect in one of them and reconcile deliberately — do not let drift accumulate.
 >
 > **Companion documents:**
-> - `docs/ARCHITECTURE.md` — canonical module graph and api/impl split.
-> - `docs/HOST_INTEGRATION.md` — how a host app consumes the toolkit.
-> - `CLAUDE.md` — operational rules for AI agents working in this repo.
-> - **MobiAI brain** (`.mobiai/brain/`) — decision rationale, integration quirks, testing
->   patterns, bugfixes, and the open-work list (`mobiai brain search "open work"`).
+> - `docs/ARCHITECTURE.md`: canonical module graph and api/impl split.
+> - `docs/HOST_INTEGRATION.md`: how a host app consumes the toolkit.
+> - `docs/CONVENTIONS.md`: coding and testing rules.
+> - `docs/DECISIONS.md`: decision rationale, known issues and workarounds, and open work.
+> - `AGENTS.md`: operational rules for AI agents working in this repo.
 
 ---
 
@@ -24,8 +24,8 @@ monetization) on every new product.
 ### 1.1 Consumption model
 
 - The toolkit is consumed as a **Git submodule via a Gradle composite build**
-  (`includeBuild("../frnk")`), not as a published Maven artifact (see §8.7 for
-  rationale). Maven coordinates are kept stable so a later flip to published
+  (`includeBuild("../frnk")`), not as a published Maven artifact (see `docs/DECISIONS.md` for
+  the rationale). Maven coordinates are kept stable so a later flip to published
   artifacts is non-breaking.
 - Downstream **Android** apps depend on the individual `dev.jdgarita.frnk:<module>`
   coordinates they use (no aggregator — restructure Stage 1).
@@ -38,9 +38,10 @@ monetization) on every new product.
 ### 1.2 Non-goals
 
 - `frnk` is not an app, a backend, or a UI kit for sale.
-- `frnk` does not bundle the native iOS frameworks of its SDK dependencies
-  (RevenueCat, Sentry, PostHog); the consuming Xcode project supplies those via
-  SPM (see §8.6).
+- `frnk` does not bundle the native iOS frameworks of Sentry and PostHog; the
+  consuming Xcode project supplies those via SPM. RevenueCat is the exception:
+  purchases-kmp 4.x carries purchases-ios inside its klib, so the consuming
+  project must **not** link it again (see `docs/DECISIONS.md`, "iOS linking").
 - `frnk` does not prescribe product-specific screens — it provides scaffolds and
   atoms that hosts compose into product screens.
 
@@ -54,26 +55,30 @@ descriptions.
 
 ### 2.1 Module graph & the api/impl split (MANDATORY)
 
-- `shared-utils` is the root module: coroutines, datetime, generated
-  `BuildKonfig` config, `PlatformInfo` (the only `expect/actual` there), and
-  pure-Kotlin helpers. It depends on nothing else in the graph.
+- `shared-utils` is the root module: coroutines, datetime, `AppResult`,
+  a few narrow `expect/actual` platform reads (`PlatformInfo`, the device
+  language, localized dates, the native light/dark style), and pure-Kotlin
+  helpers. It depends on nothing else in the graph.
 - Every domain that pulls in a **third-party SDK** is split into:
   - **`*-api`** — pure-interface module. **No** SDK / SQLite-driver / RevenueCat
     dependency may ever appear here.
   - **`*-impl`** — concrete bindings exposed as a Koin module.
 - Current api/impl pairs:
   - `:analytics-api` ↔ `:analytics-posthog` (analytics; PostHog) + `:crash-sentry` (crash; Sentry) — both mandatory, no no-op
-  - `:data-db-api` ↔ `:data-db-impl` (SQL driver SPI; split at restructure Stage 4)
+  - `:data-db-api` ↔ `:data-db-impl` (Room `DatabaseFactory` seam; split at restructure Stage 4)
   - `:data-prefs-api` ↔ `:data-prefs-impl` (key-value; split at restructure Stage 4)
   - `:monetization-api` ↔ `:monetization-impl` (RevenueCat)
+  - `:local-notifications-api` ↔ `:local-notifications-impl` (WorkManager / `UNUserNotificationCenter`; OS APIs only)
+  - `:identity-api` has no impl module of its own; `:monetization-impl` binds it (`revenueCatIdentityModule`)
   - `:camera` / `:permissions` are api-only **scaffolds** (Stage 11) — interface + no-op default, no impl yet.
 - **Rule:** Domain code depends only on `*-api`. Toolkit code never imports an
   `*-impl` package — impls enter the graph only through the host's
   `initializeFrnk(modules = …)` list (demo wiring is the sanctioned exception;
   the `DatabaseContext` bootstrap seam lives in `:core-di` itself since Stage 4).
 - `:core-mvi` owns the MVI engine and `:core-nav` the type-safe Navigation3
-  contract — both carry **no Compose dependency**, so ViewModels compile without
-  dragging in `compose.runtime` (split out of the old `shared-ui-api` at Stage 6).
+  contract (split out of the old `shared-ui-api` at Stage 6). Both contain **no
+  composables** and do not apply the Compose compiler plugin. The Compose runtime
+  artifact still arrives transitively, through the lifecycle and Navigation3 libraries.
 - `:core-platform` owns SDK-free host-service contracts for camera capture, image
   selection/decoding, application settings actions, and maps. It has no Compose or SDK dependencies.
 - The design system (tokens, theme engine, atoms, molecules, organisms,
@@ -89,54 +94,65 @@ descriptions.
 - The one-shot bootstrap:
   ```kotlin
   // dev.jdgarita.frnk.di (:core-di)
-  fun initializeFrnk(modules: List<Module>, extraConfig: KoinApplication.() -> Unit = {}): KoinApplication
+  fun initializeFrnk(modules: List<Module>, validate: Boolean = false, validator: (Koin) -> Unit = {}, extraConfig: KoinApplication.() -> Unit = {}): KoinApplication
   fun initializeFrnk(context: Context, modules: List<Module>, …): KoinApplication // androidMain
   // dev.jdgarita.frnk.ui.app (:ui-app)
   fun frnkUiModules(): List<Module>
   ```
 - **Capability selection is the module list, not an enum.** A capability the
-  host doesn't pass (`revenueCatModule`, …) is
-  never installed, so its bindings never enter the graph. Observability is the one fixed
-  capability: `frnkModules { observability(sentry = …) }` is mandatory (the host supplies its Sentry
-  DSN; the PostHog key ships in the toolkit).
+  host doesn't pass (`localNotificationsModule`, …) is
+  never installed, so its bindings never enter the graph.
+- **Observability is fixed.** `frnkModules { observability(sentry = …) }` is mandatory (the host supplies
+  its Sentry DSN; the PostHog key ships in the toolkit).
+- **Monetization is part of the standard graph.** The Home and Settings scaffolds and
+  `validateFrnkBootstrap` require it. The host chooses the provider. The one narrow opt-out is in
+  [`docs/HOST_INTEGRATION.md`](docs/HOST_INTEGRATION.md#4-bootstrap-koin-with-an-explicit-module-list) §4.
 
 ### 2.3 Error handling contract (MANDATORY)
 
-- Every `*-api` interface returns `AppResult<D, E : AppError>` (sealed
-  `Success`/`Failure`) — **never throws** — so callers handle errors
+- Every `*-api` operation that can fail returns `AppResult<D, E : AppError>`
+  (sealed `Success`/`Failure`) and **does not throw**, so callers handle errors
   exhaustively with a compile-checked `when`.
+- A few contracts have another shape on purpose, such as fire-and-forget
+  telemetry and `KeyValueStore`. `docs/ARCHITECTURE.md` lists them under
+  "Domain contracts".
 - New interfaces must preserve this contract.
 
 ### 2.4 `:demo-shared` isolation (MANDATORY)
 
-- `:demo-shared` depends only on the `*-api` modules +
-  `:ui-theme`/`:ui-components`/`:ui-scaffolds` + `:ui-bottom-nav` +
-  `:shared-monetization-ui` — never on an `*-impl` module in
-  its common surface. This keeps `DemoKit.xcframework` free of RevenueCat /
-  SQLite native cinterops (PostHog + Sentry are the mandatory exception).
-- The demo binds fakes (`FakeEntitlementManager`, logging analytics/crash
-  reporters) via `demoModule` and `bootstrapDemoKoin()`.
+- `:demo-shared`'s common code depends only on the `*-api` modules, the `ui`
+  modules up to `:ui-app`, and `:shared-monetization-ui`. It must not depend on
+  `:monetization-impl` or `:data-db-impl`, so the common surface stays free of
+  RevenueCat / SQLite native cinterops. Two exceptions: PostHog + Sentry, which
+  are mandatory for every host, and `:local-notifications-impl`, which uses OS
+  APIs only. RevenueCat is added in `iosMain` alone.
+- The demo binds fakes for the paid-SDK and storage seams
+  (`FakeEntitlementProvider`, `FakeAnonymousIdentityProvider`,
+  `FakeKeyValueStore`, `FakeNoteStore`) via `frnkAppModule` and
+  `bootstrapDemoKoin(...)`. PostHog and Sentry are real there, never faked.
 
 ### 2.5 Toolchain pinning (MANDATORY — do not fight it)
 
 - **JDK 17** everywhere (Foojay resolver auto-provisions; every KMP module calls
   `jvmToolchain(17)`).
-- **Kotlin 2.4.10 + AGP 9.4.0 + Gradle 9.6.0.**
+- **Kotlin, AGP and library versions** are pinned in `gradle/libs.versions.toml`,
+  Gradle in `gradle/wrapper/gradle-wrapper.properties`. Do not repeat the numbers
+  in docs.
 - KMP-Android modules apply `com.android.kotlin.multiplatform.library` and
   configure Android via `kotlin { android { … } }` — **not** a top-level
   `android {}` block, and **not** `kotlin.android`.
 - `:demo-android` is the only `com.android.application`; it uses AGP 9's
   built-in Kotlin and must not re-add `kotlin.android`.
 - Shared constants live in `gradle/libs.versions.toml` (there is no `buildSrc`);
-  the group id is the `frnk-groupId` catalog entry. AGP 9 caps `compileSdk` at 36.
+  the group id is the `frnk-groupId` catalog entry. `compileSdk` is 37, the
+  minimum `compose-unstyled` requires; `targetSdk` is 36.
 
 ---
 
 ## 3. Feature requirements
 
 Each feature below lists its **target capability**. Remaining work to close any
-gaps against these targets is tracked as open-work entries in the MobiAI brain
-(`mobiai brain search "open work"`).
+gaps against these targets is tracked in `docs/DECISIONS.md` ("Open work").
 
 ### 3.1 Design system (Atomic Design)
 
@@ -158,7 +174,8 @@ gaps against these targets is tracked as open-work entries in the MobiAI brain
 - Koin is the single DI container.
 - Each module exposes its bindings as a named Koin module; the host assembles
   them explicitly via `initializeFrnk(modules = frnkUiModules() + …)`.
-- ViewModels are resolved with `koinViewModel { parametersOf(initialState) }`.
+- ViewModels are resolved with `koinViewModel()`; runtime input arrives as
+  `Arguments` when `FrnkScreen` attaches the ViewModel, not as Koin parameters.
 
 ### 3.3 Navigation (tailored, custom)
 
@@ -220,13 +237,15 @@ gaps against these targets is tracked as open-work entries in the MobiAI brain
 These are hard rules. A change that violates one of them must be rejected in
 review regardless of other merits.
 
-1. **No Material Design.** No Material 2 and no Material 3 dependency may appear
-   in any Gradle file, version catalog entry, or import statement —
+1. **No Material Design outside `:ui-bottom-nav`.** That module is the single
+   sanctioned exception: its adaptive bar uses Material 3 Expressive. In every
+   other module no Material 2 or Material 3 dependency or import may appear —
    `androidx.compose.material`, `androidx.compose.material3`, and
    `com.google.android.material` are all forbidden.
 2. **Foundation is `composablehorizons/compose-unstyled`.** The UI layer is
    built on the granular `com.composables:composeunstyled-*` artifacts
-   (`primitives`, `theming`, `platformtheme`, `button`, `icon`, `separators`)
+   (`primitives`, `theming`, `platformtheme`, `button`, `icon`, `separators`,
+   `modal`, `modal-bottom-sheet`)
    plus `icons-lucide-cmp` and the standalone ripple-indication artifact —
    **not** `com.composables:core`.
 3. **Tokens, not literals.** Atoms read styling from `Theme[colors][...]` /
@@ -239,13 +258,14 @@ review regardless of other merits.
 
 ## 5. Quality & process requirements
 
-- **CI** is **paused while the repo is private** — the per-push `compile & test`
-  job (`main.yml`) and the auto PR review were removed to stay under the
-  free-tier Actions cap (only `release.yml` + `claude.yml` remain). The same gate
+- **CI:** there is **no build/test CI today**. The per-push `compile & test`
+  job (`main.yml`) and the auto PR review were removed while the repo was private,
+  to stay under the free-tier Actions cap, and have not been restored since it
+  became public (only `release.yml` + `claude.yml` exist). The same gate
   runs **locally** before pushing: compile-only (`compileAndroidMain` + the demo
   app's `compileDebugKotlin`) followed by `testAndroidHostTest` + the demo app's
   `testDebugUnitTest`, both `--parallel --build-cache`. No `assemble`, no
-  `allTests`, no `ktlintCheck`. The job returns once the repo goes public.
+  `allTests`, no `ktlintCheck`.
 - **Style** is enforced **locally** by the `.githooks/pre-commit` hook running
   `ktlintFormat` and re-staging — installed automatically via `installGitHooks`.
   Bypass for one commit with `SKIP_KTLINT=1` or `--no-verify`.
@@ -255,30 +275,20 @@ review regardless of other merits.
   `kotlin { android { withHostTest {} } }`. The shared `FakeAnalyticsTracker` /
   `FakeCrashReporter` test doubles in `:analytics-api`'s `commonTest` are the
   canonical fake pattern for `*-api` interfaces.
-- **Bootstrap:** `cp local.properties.example local.properties` (only
-  `sdk.dir` is required; demo extras like `REVENUECAT_ANDROID_API_KEY` are
-  optional).
+- **Bootstrap:** `cp local.properties.example local.properties` (`sdk.dir`
+  and `POSTHOG_API_KEY` are required to build; the Android demo also needs
+  `SENTRY_DSN` to start, and `REVENUECAT_ANDROID_API_KEY` is optional).
 
 ---
 
 ## 6. Technical decisions (justification & evidence)
 
-The **why** behind each foundational choice — compose-unstyled over Material,
-KMP/CMP, the api/impl split, no aggregator, Koin, runtime capability selection,
-composite build over published artifacts, MVI-with-no-Compose-in-`:core-mvi`, and
-the iOS `dynamic_lookup` linker option — lives in the **MobiAI brain** as a single
-decision entry so the rationale stays current and searchable:
-
-```bash
-mobiai brain search "foundational technical decisions"
-mobiai brain context --section decisions
-```
-
-The adaptive-bottom-nav choice (adaptive-nav-bar + Material3 accepted toolkit-wide,
-isolated to `:ui-bottom-nav`; Calf removed when it became the default) and every
-restructure-stage decision are recorded there too. Keep
-new architecture rationale in the brain, not inline here — this spec states the
-*invariants* (§2, §4); the brain records *why* they were chosen.
+The **why** behind each choice — compose-unstyled over Material, KMP/CMP, the
+api/impl split, no aggregator, Koin, composite build over published artifacts,
+no composables and no Compose compiler plugin in `:core-mvi`, Material3
+isolated to `:ui-bottom-nav`, and the iOS `dynamic_lookup` linker option — lives in `docs/DECISIONS.md`. Record new
+rationale there, not inline here: this spec states the *invariants* (§2, §4),
+`docs/DECISIONS.md` records *why* they were chosen.
 
 ---
 
@@ -286,4 +296,4 @@ new architecture rationale in the brain, not inline here — this spec states th
 
 This document is the source of truth for *intent*. Changes to scope, the strict
 UI constraints, or the architecture invariants must be made **here first**, then
-propagated to `docs/ARCHITECTURE.md`, `CLAUDE.md`, and the code — in that order.
+propagated to `docs/ARCHITECTURE.md`, `AGENTS.md`, and the code — in that order.

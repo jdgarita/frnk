@@ -67,8 +67,8 @@ The high-value simplifications: reduce the boilerplate and footguns a host hits 
   so the Settings scaffold can't run unless monetization is installed.
 - **Decision (2026-06-25):** **Won't do.** It's accepted that a monetization module is **always installed**,
   so the Settings scaffold's hard dependency on it is the intended design, not a wart. Do not add
-  nullable/no-op/`getOrNull` fallbacks for monetization in Settings. (See the MobiAI brain / project memory
-  "settings-may-depend-on-monetization".)
+  nullable/no-op/`getOrNull` fallbacks for monetization in Settings. (See "Monetization" in
+  [`docs/DECISIONS.md`](../DECISIONS.md).)
 
 ## 2.4 — `:data-db-api` Koin helper for host schemas
 
@@ -116,10 +116,10 @@ The high-value simplifications: reduce the boilerplate and footguns a host hits 
     single `onEffect` callback, whose collection is already correct (lifecycle-gated via `repeatOnLifecycle`,
     `rememberUpdatedState`, single-consumer); even the one VM-without-effects case (`FrnkNestedNavScaffold`)
     just passes `onEffect = {}`. A parallel standalone collector would be speculative and add a second way to
-    do the same thing. `FrnkScreen` is the documented effect-collection path (see `CLAUDE.md` — "the effect
-    channel is single-consumer — collect it in exactly one place").
+    do the same thing. `FrnkScreen` is the documented effect-collection path (see
+    [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md): the effect channel has a single consumer).
   - **`SyncMviConfig`** — dropped. The receiving half (`HomeIntent.ConfigChanged` /
     `SettingsIntent.ConfigChanged`) already exists for hosts that need to feed a persistent VM, and there is
     no current runtime-changing config to sync. If a real need arises, the trivial
     `LaunchedEffect(config) { vm.send(ConfigChanged(it)) }` pattern (or this helper) can be reintroduced then.
-- **Doc-only vs API:** docs only · **Status:** Won't do. (Rationale/history kept in the MobiAI brain, not the docs.)
+- **Doc-only vs API:** docs only · **Status:** Won't do. (Summary in [`docs/DECISIONS.md`](../DECISIONS.md), "MVI".)

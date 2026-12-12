@@ -7,7 +7,7 @@
 
 A Kotlin Multiplatform + Compose Multiplatform **toolkit** — not a standalone app. Consumed by downstream apps as a Git submodule via a Gradle composite build (`includeBuild("../frnk")`), it provides a strict, modular baseline so feature work doesn't start from zero.
 
-> See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the canonical module graph and api/impl rationale. Product scope lives in [`REQUIREMENTS.md`](REQUIREMENTS.md); decision rationale and the open-work roadmap live in the MobiAI brain (`mobiai brain search "open work"`).
+> See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the canonical module graph and api/impl rationale. Product scope lives in [`REQUIREMENTS.md`](REQUIREMENTS.md); decision rationale, known issues and open work live in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## 🎯 Objective
 
@@ -15,51 +15,55 @@ Give indie / small-team apps a fast-compiling foundation with a clean architectu
 
 ## 🏗️ Architecture
 
-Hosts depend on the **individual modules** they use (there is no aggregator), organized as an **api / impl** split: `*-api` modules hold only interfaces and DTOs; impl modules hold the concrete bindings (Room's bundled SQLite driver, PostHog, Sentry, RevenueCat) wired via Koin. All modules use flat Gradle paths (the last nested `:shared:backend:*` pair became `:analytics-api`/`:analytics-impl` at restructure Stage 5; the Firebase impl was retired in favour of `:analytics-posthog` + `:crash-sentry`). What runs is decided by the **explicit Koin module list** the host passes to `initializeFrnk(...)` — un-passed capability modules never enter the graph, and the axes stay independent. The one fixed axis is observability: every host ships PostHog + Sentry via `frnkModules { observability(…) }`.
+Hosts depend on the **individual modules** they use (there is no aggregator), organized as an **api / impl** split: `*-api` modules hold only interfaces and DTOs; impl modules hold the concrete bindings (Room's bundled SQLite driver, PostHog, Sentry, RevenueCat) wired via Koin. All modules use flat Gradle paths (the last nested `:shared:backend:*` pair became `:analytics-api`/`:analytics-impl` at restructure Stage 5; the Firebase impl was retired in favour of `:analytics-posthog` + `:crash-sentry`). What runs is decided by the **explicit Koin module list** the host passes to `initializeFrnk(...)` — un-passed capability modules never enter the graph. Two parts are not optional extras. Observability is fixed: every host ships PostHog + Sentry via `frnkModules { observability(…) }`. Monetization is part of the standard graph, because the Home and Settings scaffolds and `validateFrnkBootstrap` require it. The host chooses the provider, and the one narrow opt-out is in [`docs/HOST_INTEGRATION.md`](docs/HOST_INTEGRATION.md#4-bootstrap-koin-with-an-explicit-module-list) §4.
 
 ### Module map
 
 | Module | Purpose |
 | --- | --- |
 | `core-di` | Host bootstrap: `initializeFrnk(modules)` (+ the Android `initializeFrnk(context, modules)` overload that wires `androidContext` + `DatabaseContext.application`) and the fail-fast `requireFrnkKoin()`. |
-| `ui-app` | The app root: `FrnkApp(onSavedStateConfiguration, onNavigationModule)` (owns `FrnkTheme` + appearance + a root `NavDisplay` seeded at `FrnkRootRoute.Onboarding`, handing the nav graph to the host — no batteries auto-wired) + `frnkUiModules()` (the SDK-free scaffold VM modules). No `*-impl` compile deps. |
-| `shared-utils` | Root utilities — coroutines, datetime, `Logger`, `PlatformInfo` (the module's only `expect/actual`: OS + device), `FeedbackEmail` (`mailto:` draft builder), and `Frnk.VERSION`. Every other shared module depends on this. |
-| `core-mvi` | The **MVI engine**, no Compose deps: `MviContract` (`UiState` / `UiIntent` / `UiEffect`), `MviViewModel<S, I, E>` (StateFlow + intent flow + effect channel; `setState`/`onIntent`/`emit`), plus `UiText`. Feature ViewModels subclass `MviViewModel` here without pulling in Compose. |
-| `core-nav` | The Compose-free **type-safe Navigation3 contract**: `FrnkTabRoute` (tab-level) + `FrnkRootRoute` (app-root), the `NavBackStack<NavKey>` mutation helpers, the symmetric saved-state config builders (`frnkRootNavConfig(...)` + `frnkNestedNavConfig(...)`), the `FrnkPendingRouteRequest` deep-link signal, and the `FrnkFullScreenRoute` marker. No `compose.runtime`. |
+| `ui-app` | The app root: `FrnkApp(onSavedStateConfiguration, onNavigationModule)` (owns `FrnkTheme` + appearance + a root `NavDisplay` seeded at `FrnkRootRoute.Onboarding`, handing the nav graph to the host — no batteries auto-wired) + `frnkUiModules()` (the SDK-free scaffold VM modules). Its only SDK-backed dependencies are `analytics-posthog` and `crash-sentry` (`api`), the mandatory observability pair. |
+| `shared-utils` | Root utilities — coroutines, datetime, `Logger`, `PlatformInfo` (OS + device), `platformLanguageTag()` / `localizedDateTime(...)` (device locale), `FeedbackEmail` (`mailto:` draft builder), and `Frnk.VERSION`. Most modules depend on it, directly or transitively. `core-nav`, `core-platform`, `core-di`, `haptics` and the `data-*` modules do not. |
+| `core-mvi` | The **MVI engine**, with no composables and no Compose compiler plugin: `MviContract` (`Arguments` / `ModelState` / `UiState` / `UiIntent` / `UiEffect`), `MviViewModel<A, M, S, I, E>` (a data-only model mapped to a `StateFlow` of UI state + intent and effect channels; `updateModel`/`onIntent`/`emit`), plus `UiText`. Feature ViewModels subclass `MviViewModel` here without depending on the UI modules. The Compose runtime artifact still arrives transitively through the lifecycle library. |
+| `core-nav` | The **type-safe Navigation3 contract**: `FrnkTabRoute` (tab-level) + `FrnkRootRoute` (app-root), the `NavBackStack<NavKey>` mutation helpers, the symmetric saved-state config builders (`frnkRootNavConfig(...)` + `frnkNestedNavConfig(...)`), the `FrnkPendingRouteRequest` deep-link signal, and the `FrnkFullScreenRoute` marker. It has no composables and no Compose compiler plugin; the Compose runtime artifact still arrives transitively through Navigation3. |
 | `core-platform` | SDK-free host-service contracts for camera capture, image selection/decoding, application settings actions, and maps. |
 | `haptics` | The Compose-free `HapticFeedback`/`HapticType` contract + the `multihaptic`-backed engine binding and `LocalFrnkHaptics`. A UI-feedback concern (like the ripple), not an api/impl split. |
 | `ui-theme` | The **design-system foundation** on headless `compose-unstyled` (no Material3): tokens (`FrnkColors` / `FrnkTypography` / `FrnkSpacing` / `FrnkShapes` / `FrnkIconSize`) and the `FrnkTheme` engine (`FrnkThemeConfig` / `FrnkStrings` / `FrnkIcons` / `FrnkRipple`). `FrnkTheme` installs the automatic **press ripple** (`rememberFrnkRipple()` as `LocalIndication`) and **haptics** (`LocalFrnkHaptics`). |
 | `ui-components` | The **component tier** on `compose-unstyled`: `Frnk*` atoms (`FrnkText`, `FrnkButton`, `FrnkIcon`, `FrnkIconButton`, `FrnkDivider`, `FrnkSwitch`, `FrnkSegmentedControl`, `FrnkTopAppBar`), molecules (`FrnkListRow`, `FrnkLabeledValue`, `FrnkEmptyState`, `FrnkSwipeable` swipe-to-action), organisms (`FrnkListSection`, `FrnkProfileHeader`), and the built-in **loading skeleton** (`FrnkSkeleton` + `Modifier.frnkSkeleton`). |
-| `ui-scaffolds` | The **page templates** + the Compose binding layer for the MVI/nav engines: scaffolds (`OnboardingScreen`, `SettingsScreen`, `HomeScreen`, `FrnkScreenScaffold`), `FrnkScreen` (the MVI Compose binding), and `FrnkNavDisplay` + `rememberFrnkNavBackStack` + the slide animations. |
-| `ui-bottom-nav` | **Platform-adaptive bottom navigation** — `FrnkBottomFloatingBar`, an `expect`/`actual` composable: a Material3 *Expressive* `HorizontalFloatingToolbar` (floating pill) on Android and a native glassy `UITabBar` (iOS 26+) / Material3 bar (older) on iOS (via [adaptive-nav-bar](https://github.com/narendraanjana09/adaptive-navigation-bar)), both themed from `FrnkTheme` tokens. It also owns `FrnkNestedNavScaffold(customTab, onNestedNavigationModule)` (replaced `FrnkTabbedNavScaffold`) — a fixed `Home · <custom> · Settings` multiple-back-stack tabbed scaffold (Home + Settings toolkit-fixed; the host supplies the middle `customTab` + the nested-nav Koin module registering the destinations behind the three routes), and the bar's view state **and per-tab back stacks** live in the MVI `FrnkNestedNavViewModel` (`frnkNestedNavModule`) — each tab keeps its own in-memory back stack. Icons are `FrnkIconSource` (Android) + SF-Symbol string (iOS). **The toolkit's sole Material3 dependency**, deliberately isolated here so `ui-theme`/`ui-components`/`ui-scaffolds` stay `compose-unstyled`-only. Android never touches `DrawableResource`, so there's **no host-side asset step**. |
+| `ui-scaffolds` | The **page templates** + the Compose binding layer for the MVI/nav engines: scaffolds (`FrnkOnboardingScreen`, `FrnkSettingsScreen`, `FrnkHomeScreen`, `FrnkScreenScaffold`), `FrnkScreen` (the MVI Compose binding), and `FrnkNavDisplay` + `rememberFrnkNavBackStack` + the slide animations. |
+| `ui-bottom-nav` | **Platform-adaptive bottom navigation** — `FrnkBottomFloatingBar`, an `expect`/`actual` composable: a Material3 *Expressive* `HorizontalFloatingToolbar` (floating pill) on Android and a native glassy `UITabBar` (iOS 26+) / Material3 bar (older) on iOS (vendored from [adaptive-nav-bar](https://github.com/narendraanjana09/adaptive-navigation-bar)), both themed from `FrnkTheme` tokens. It also owns `FrnkNestedNavScaffold(customTab, onNestedNavigationModule)` (replaced `FrnkTabbedNavScaffold`) — a fixed `Home · <custom> · Settings` multiple-back-stack tabbed scaffold (Home + Settings toolkit-fixed; the host supplies the middle `customTab` + the nested-nav Koin module registering the destinations behind the three routes), and the bar's view state **and per-tab back stacks** live in the MVI `FrnkNestedNavViewModel` (`frnkNestedNavModule`) — each tab keeps its own in-memory back stack. Icons are `FrnkIconSource` (Android) + SF-Symbol string (iOS). **The toolkit's sole Material3 dependency**, deliberately isolated here so `ui-theme`/`ui-components`/`ui-scaffolds` stay `compose-unstyled`-only. Android never touches `DrawableResource`, so there's **no host-side asset step**. |
 | `analytics-api` | `AnalyticsTracker` (events, screens, user properties) / `CrashReporter` (non-fatals, breadcrumbs) interfaces. No no-op: every host installs the two providers below; `commonTest` ships `FakeAnalyticsTracker` / `FakeCrashReporter` for tests. |
 | `analytics-posthog` | PostHog impl of `AnalyticsTracker` (official `posthog-kmp`) — the toolkit's only analytics provider. Exposes `postHogAnalyticsModule(PostHogAnalyticsConfig)`; a blank key fails at config construction. |
 | `crash-sentry` | Sentry impl of `CrashReporter` (official `sentry-kotlin-multiplatform`) — the toolkit's only crash reporter. Exposes `sentryCrashReportingModule(SentryCrashReportingConfig)`; a blank DSN fails at config construction. |
 | `identity-api` | SDK-free `AnonymousIdentityProvider` contract exposing UID state and `ensureSignedIn()`, plus `IdentitySource` — the shared `identify(id)` contract implemented by the analytics, crash and billing sinks. |
 | `camera` / `permissions` | api-only **scaffolds** (Stage 11) — interface + no-op default (`NoopCameraController` / `NoopPermissionController`) + Koin module (`cameraModule` / `permissionsModule`); no impl yet, no native cinterop. |
+| `local-notifications-api` | `LocalNotificationScheduler` contract: schedule, cancel, and the notification permission. Local only, no push. |
+| `local-notifications-impl` | WorkManager (Android) / `UNUserNotificationCenter` (iOS) impl, OS APIs only. Exposes `localNotificationsModule`. |
 | `data-db-api` | The Room persistence seam: `DatabaseFactory` + the reified `roomDatabaseBuilder`/`databaseSingle` helpers (the toolkit owns no schema — hosts bring their own Room `@Database`; the demo's `DemoDatabase` is the worked example). |
 | `data-db-impl` | Platform database locations + the bundled SQLite driver defaults. Exposes `databaseModule`. |
 | `data-prefs-api` | Key-value contracts: `KeyValueStore` + the typed `Preference<T>` accessors. |
 | `data-prefs-impl` | Multiplatform Settings impl — `SettingsKeyValueStore`. Exposes `prefsModule`. |
 | `monetization-api` | Entitlement / feature-gate interfaces. |
 | `monetization-impl` | RevenueCat impl. Exposes `revenueCatModule` (`EntitlementProvider`) and `revenueCatIdentityModule` (`AnonymousIdentityProvider` over the RevenueCat app user id — the app's anonymous identity, a local read). |
-| `shared-monetization-ui` | frnk-owned monetization **UI** (no RevenueCat dep): the `PaywallScreen`/`PaywallViewModel` MVI paywall wired via `frnkPaywallDestination(...)` + `paywallScaffoldModule`, plus the host-facing `rememberFrnkSettingsHandler()` (backed by an internal `platformManageSubscriptionsUrl()` `expect/actual` supplying the native subscription-management URL). |
-| `demo-shared` | Demo-only KMP module — bundles `FrnkDemoApp` / `DemoViewModel` / `demoModule` + fakes for the smoke harnesses. Depends only on `*-api` modules + `ui-theme`/`ui-components`/`ui-scaffolds`/`ui-app`, so `DemoKit.xcframework` is free of native cinterops (no Pods required to run `iosDemoApp`). |
+| `shared-monetization-ui` | frnk-owned monetization **UI** (no RevenueCat dep): the `PaywallScreen`/`PaywallViewModel` MVI paywall wired via `FrnkPaywallDestination(...)` / `frnkPaywallNavigation(...)` + `paywallScaffoldModule`, plus the host-facing `rememberFrnkSettingsHandler()` (backed by an internal `platformManageSubscriptionsUrl()` `expect/actual` supplying the native subscription-management URL). |
+| `demo-shared` | Demo-only KMP module — bundles `FrnkDemoApp` / `DemoHomeViewModel` / `frnkAppModule` + fakes for the smoke harnesses. Its common code uses no optional SDK-backed `*-impl` module; PostHog + Sentry are there because they are mandatory, and RevenueCat is added in `iosMain` only. `iosDemoApp` links the Sentry and PostHog SDKs through SPM. |
 | `demo-android` / `iosDemoApp` | Internal smoke harnesses — not the shipping product. |
 
 ## 🧰 Tech stack
 
-- **Language:** Kotlin 2.4.0
-- **UI:** Compose Multiplatform 1.11.1 + `compose-unstyled` 2.5.0 (the granular `com.composables:composeunstyled-*` artifacts — **not** `com.composables:core`, **not** Material3) + Lucide icons (`icons-lucide-cmp` 2.2.1). The lone exception to the no-Material3 rule is `ui-bottom-nav`'s adaptive bottom bar (adaptive-nav-bar 1.0.1, `io.github.narendraanjana09:adaptive-nav-bar`), which pulls Material3 for a native glassy `UITabBar` on iOS 26+ — isolated to that one module.
-- **DI:** Koin 4.2.1
-- **Navigation:** AndroidX Navigation3 1.1.1 — `navigation3-runtime` (`androidx.navigation3`, NavKey/NavBackStack) + the JetBrains CMP `navigation3-ui` port (`org.jetbrains.androidx.navigation3`), with the `lifecycle-viewmodel-navigation3` 2.10.0 decorator
-- **Persistence:** Room KMP 2.8.4 (androidx.sqlite bundled driver 2.7.0, KSP 2.3.11), Multiplatform Settings 1.3.0
+Versions are not repeated here: [`gradle/libs.versions.toml`](gradle/libs.versions.toml) is the source of truth, and [`gradle-wrapper.properties`](gradle/wrapper/gradle-wrapper.properties) for Gradle.
+
+- **Language:** Kotlin
+- **UI:** Compose Multiplatform + `compose-unstyled` (the granular `com.composables:composeunstyled-*` artifacts — **not** `com.composables:core`, **not** Material3) + Lucide icons (`icons-lucide-cmp`). The lone exception to the no-Material3 rule is `ui-bottom-nav`'s adaptive bottom bar: the Android floating toolbar, and the iOS fallback bar before iOS 26, are Material3. It stays isolated to that one module.
+- **DI:** Koin
+- **Navigation:** AndroidX Navigation3 — `navigation3-runtime` (`androidx.navigation3`, NavKey/NavBackStack) + the JetBrains CMP `navigation3-ui` port (`org.jetbrains.androidx.navigation3`), with the `lifecycle-viewmodel-navigation3` decorator
+- **Persistence:** Room KMP (androidx.sqlite bundled driver, KSP), Multiplatform Settings
 - **Identity:** the RevenueCat app user id, bound by `revenueCatIdentityModule` (`:monetization-impl`) — or a host-owned `AnonymousIdentityProvider`
-- **Analytics:** PostHog (`posthog-kmp` 0.5.1) via `postHogAnalyticsModule` — mandatory, installed by `frnkModules { observability(…) }`
-- **Crash reporting:** Sentry (`sentry-kotlin-multiplatform` 0.27.0, pairs with sentry-cocoa 8.58.2) via `sentryCrashReportingModule` + the `frnk.android.sentry` convention plugin — mandatory, installed by `frnkModules { observability(…) }`
-- **Monetization:** RevenueCat 3.7.0
-- **Haptics:** multihaptic 0.3.2 (`top.ltfan.multihaptic`) — cross-platform Android/iOS, no native cinterop
-- **Build:** AGP 9.4.0, Gradle 9.6.0, JDK 17 (auto-provisioned via the Foojay resolver in `settings.gradle.kts`)
+- **Analytics:** PostHog (`posthog-kmp`) via `postHogAnalyticsModule` — mandatory, installed by `frnkModules { observability(…) }`
+- **Crash reporting:** Sentry (`sentry-kotlin-multiplatform`; the catalog comment names the sentry-cocoa version iOS hosts must link) via `sentryCrashReportingModule` + the `frnk.android.sentry` convention plugin — mandatory, installed by `frnkModules { observability(…) }`
+- **Monetization:** RevenueCat (`purchases-kmp`)
+- **Haptics:** multihaptic (`top.ltfan.multihaptic`) — cross-platform Android/iOS, no native cinterop
+- **Build:** AGP, Gradle, JDK 17 (auto-provisioned via the Foojay resolver in `settings.gradle.kts`)
 
 ## 🚀 Consume as a composite build
 
@@ -68,15 +72,15 @@ This toolkit is designed to live alongside the consuming app as a Git submodule.
 **1. Add the submodule and pin it to a release tag:**
 ```bash
 git submodule add git@github.com:jdgarita/frnk.git frnk
-cd frnk && git checkout v0.2.0-alpha1 && cd ..    # pin to a published release tag
-git add frnk && git commit -m "Pin frnk to v0.2.0-alpha1"
+cd frnk && git checkout <latest tag> && cd ..    # pin to a published release tag
+git add frnk && git commit -m "Pin frnk to <latest tag>"
 ```
 
 > The submodule pointer is a commit SHA — checking out a tag records the tagged commit, which is how the consumer locks the toolkit version. To bump later: `cd frnk && git fetch --tags && git checkout <tag> && cd .. && git add frnk && git commit`.
 
 **2. Wire it into the consumer's `settings.gradle.kts`:**
 ```kotlin
-includeBuild("../frnk")
+includeBuild("frnk")   // path to the submodule, relative to this file (the steps above put it at ./frnk)
 
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
@@ -86,7 +90,7 @@ rootProject.name = "MyApp"
 include(":app")
 ```
 
-> `includeBuild` belongs at the top level of `settings.gradle.kts`, not inside `pluginManagement` — frnk ships libraries, not Gradle plugins, so the host's normal `implementation(...)` dependencies on `dev.jdgarita.frnk:<module>` coordinates are what trigger the composite-build substitution.
+> `includeBuild` belongs at the top level of `settings.gradle.kts`, not inside `pluginManagement`: the host's normal `implementation(...)` dependencies on `dev.jdgarita.frnk:<module>` coordinates are what trigger the composite-build substitution. The two Gradle plugins frnk offers hosts, `frnk.android.sentry` for the application module and the optional `frnk.kmp.library` for KMP modules, need their own `pluginManagement { includeBuild("frnk/build-logic") }`; see [`docs/HOST_INTEGRATION.md`](docs/HOST_INTEGRATION.md) §7.
 
 **3. Declare the modules you use in the consumer's app module:**
 ```kotlin
@@ -94,7 +98,7 @@ dependencies {
     implementation("dev.jdgarita.frnk:ui-app")                          // FrnkApp + frnkUiModules() (pulls ui/nav/theme + core-di)
     implementation("dev.jdgarita.frnk:data-db-impl")                    // databaseModule (DatabaseFactory)
     implementation("dev.jdgarita.frnk:data-prefs-impl")                 // prefsModule (KeyValueStore)
-    implementation("dev.jdgarita.frnk:monetization-impl")  // revenueCatModule (optional)
+    implementation("dev.jdgarita.frnk:monetization-impl")               // revenueCatModule (or bind your own EntitlementProvider)
     // PostHog + Sentry arrive transitively through ui-app (frnkModules { observability(…) } installs them)
     // + any other impl modules you install
 }
@@ -109,11 +113,12 @@ import dev.jdgarita.frnk.ui.app.frnkUiModules
 // also wires androidContext(...) and DatabaseContext.application for you.
 initializeFrnk(
     context = this,
-    modules = frnkUiModules() +                  // scaffold VMs (Home/Settings/Onboarding/BottomNav)
+    modules = frnkUiModules() +                  // scaffold VMs (Home/Settings/Onboarding/bottom nav/shell)
         listOf(
             databaseModule, prefsModule,         // Room DatabaseFactory / KeyValueStore
-            postHogAnalyticsModule(postHogConfig), sentryCrashReportingModule(sentryConfig), // or the noop*Module pair
-            revenueCatModule, monetizationModule, paywallScaffoldModule, // optional monetization stack
+            postHogAnalyticsModule(postHogConfig), sentryCrashReportingModule(sentryConfig), // mandatory pair
+            revenueCatModule, revenueCatIdentityModule,   // EntitlementProvider + anonymous identity
+            monetizationModule, paywallScaffoldModule,   // required by the Home and Settings scaffolds
         ) + listOf(hostDatabaseModule) + hostFeatureModules, // host-defined; see docs/HOST_INTEGRATION.md
 )
 ```
@@ -122,22 +127,22 @@ initializeFrnk(
 
 For iOS, there is no prebuilt toolkit framework: the host adds a small KMP shared module that `api()`-depends on the frnk modules it uses and bundles them into its own umbrella `XCFramework` — the demo's `DemoKit` (`demo/shared/build.gradle.kts`) is the worked example, and [`docs/HOST_INTEGRATION.md`](docs/HOST_INTEGRATION.md) §6 has the recipe.
 
-> ⚠️ The consumer iOS Xcode project must bring in the native SDKs via SPM — `Sentry`, `PostHog` (always) and `RevenueCat` (when `:monetization-impl` is bundled). The umbrella framework defers their symbol resolution via `-undefined dynamic_lookup`.
+> ⚠️ The consumer iOS Xcode project must bring in the `Sentry` and `PostHog` SDKs via SPM. The umbrella framework defers their symbol resolution via `-undefined dynamic_lookup`. Do **not** add the `RevenueCat` Swift package: purchases-kmp 4.x already bundles purchases-ios in your framework, and a second copy crashes the app at launch.
 
 ## ⚙️ Setup
 
 The toolkit itself has no required secrets beyond the build-time `POSTHOG_API_KEY` (see below) — the RevenueCat client and the Sentry DSN are supplied by the host app at runtime, not baked into frnk.
 
-`local.properties` is gitignored and only needs `sdk.dir`, which Android Studio writes automatically on first open. From the CLI, copy the template:
+`local.properties` is gitignored and needs two values: `sdk.dir`, which Android Studio writes on first open, and `POSTHOG_API_KEY`, without which `:analytics-posthog` does not build (the `POSTHOG_API_KEY` env var or `-PPOSTHOG_API_KEY=` also work). From the CLI, copy the template:
 
 ```bash
-cp local.properties.example local.properties   # then point sdk.dir at your Android SDK
+cp local.properties.example local.properties   # then set sdk.dir and POSTHOG_API_KEY
 ```
 
 Demo apps (the internal smoke harnesses) additionally need:
 - **Both:** `SENTRY_DSN` — in `local.properties` for Android; for iOS copy
   `demo/ios-app/Configuration/Secrets.xcconfig.template` to `Secrets.xcconfig` (gitignored) and fill it in.
-  (No PostHog key: it ships inside frnk — every app reports to the one toolkit PostHog project.)
+  (No separate PostHog key: the one above is compiled into frnk, and every app reports to that project.)
 
 ## 🔧 Common commands
 
@@ -172,7 +177,7 @@ Pre-1.0 versioning policy: `0.x.0` may break API, `0.x.y` is additive/fix-only. 
 
 All `git` + [`gh`](https://cli.github.com), from the repo root, with every wanted change already merged to `main`.
 
-**1. Validate locally.** Build/test CI is paused (see [CI](#-ci)), so a tag push is the first automation that ever touches the code — nothing else will catch a broken `main` for you.
+**1. Validate locally.** There is no build/test CI (see [CI](#-ci)), so a tag push is the first automation that ever touches the code — nothing else will catch a broken `main` for you.
 
 ```bash
 git checkout main && git pull --ff-only origin main
@@ -253,16 +258,16 @@ If frnk saves you time, consider [sponsoring the project on GitHub](https://gith
 
 ## 🧪 CI
 
-**Build/test CI is paused while the repo is private** — free-tier GitHub Actions minutes are limited, and the per-push pipeline was exhausting them during foundation work. The only workflow that runs today is **`release.yml`** (fires on a `v*` tag push to publish the GitHub Release or prerelease — see [`docs/RELEASING.md`](docs/RELEASING.md)); an on-demand `@claude` assistant (`claude.yml`) is also kept. Branch protection and PRs are already enforced on `main` (one code-owner approval, no direct pushes) — the build/test job itself returns once the foundation lands and the repo goes public.
+**There is no build/test CI today.** The per-push job was removed while the repo was private, to save GitHub Actions minutes. The repo is public now, but the job has not been restored. Two workflows exist: **`release.yml`** (fires on a `v*` tag push to publish the GitHub Release or prerelease — see [`docs/RELEASING.md`](docs/RELEASING.md)) and an on-demand `@claude` assistant (`claude.yml`). Branch protection and PRs are enforced on `main` (one code-owner approval, no direct pushes).
 
-**Until then, validate locally before pushing** (this is what the old CI job ran):
+**Validate locally before pushing** (this is what the old CI job ran):
 
 1. `./gradlew compileAndroidMain :demo-android:compileDebugKotlin --parallel --build-cache` — covers every shared module's `commonMain` + `androidMain` plus the demo harness
 2. `./gradlew testAndroidHostTest :demo-android:testDebugUnitTest --parallel --build-cache` — covers every shared module's `commonTest` + `androidHostTest` (KMP host tests run under `testAndroidHostTest`, not `testDebugUnitTest`) plus the demo app's unit tests
 
-`assemble` and `ktlintCheck` are intentionally out — the local pre-commit hook (style) and downstream consumer builds cover them. `./gradlew allTests` is also available, but `analytics-posthog`, `crash-sentry`, `ui-app` and `monetization-impl` skip their standalone iOS simulator test binaries because the native PostHog, Sentry and RevenueCat SDKs belong to the consuming Xcode target. Their common tests still run through `testAndroidHostTest`.
+`assemble` and `ktlintCheck` are intentionally out — the local pre-commit hook (style) and downstream consumer builds cover them. `./gradlew allTests` is also available, but four modules skip their standalone iOS simulator test binaries. `analytics-posthog`, `crash-sentry` and `ui-app` skip them because those binaries have no Xcode target to supply the PostHog and Sentry SDKs. `monetization-impl` skips them because purchases-kmp bundles RevenueCat's Swift SDK, and the link does not find the Swift compatibility libraries it needs. Their common tests still run through `testAndroidHostTest`.
 
-Validate those two modules' native Apple linkage through the demo host, which owns both SwiftPM dependencies:
+Validate the native Apple linkage of those modules through the demo host, which links Sentry and PostHog through SwiftPM:
 
 ```bash
 ./gradlew :demo-shared:assembleDemoKitDebugXCFramework
@@ -273,4 +278,4 @@ xcodebuild build \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-Every `*-impl` module ships `commonTest` coverage so concrete implementations are validated before consumers see them. The **design system** is tested too: `ui-components` carries Compose UI tests for its highest-value atoms (`FrnkSwitch`, `FrnkSegmentedControl`, `FrnkTopAppBar` search mode) that drive a real composition with `runComposeUiTest` and assert the semantics tree. They run as JVM host tests under **Robolectric** (`GraphicsMode.LEGACY`, no device needed) from an `androidHostTest` source set, so they gate in the same `testAndroidHostTest` step — see `frnk/ui/components/CLAUDE.md`.
+The SDK-backed and `*-impl` modules ship `commonTest` coverage, except `data-db-impl`, which has no tests of its own (the demo's Room round-trip test opens its database directly). The **design system** is tested too: `ui-components` carries Compose UI tests for its highest-value atoms (for example `FrnkSwitch`, `FrnkSegmentedControl` and `FrnkTopAppBar`'s search mode) that drive a real composition with `runComposeUiTest` and assert the semantics tree. They run as JVM host tests under **Robolectric** (`GraphicsMode.LEGACY`, no device needed) from an `androidHostTest` source set, so they gate in the same `testAndroidHostTest` step — see `frnk/ui/components/CLAUDE.md`.

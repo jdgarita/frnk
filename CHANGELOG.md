@@ -15,6 +15,19 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ## [Unreleased]
 
+### Changed
+
+- **The docs are consolidated.** `docs/ARCHITECTURE.md` is the only architecture document,
+  `docs/CONVENTIONS.md` holds the coding rules (it was at the repo root), and the new
+  `docs/DECISIONS.md` records why things are the way they are.
+
+### Fixed
+
+- **`scripts/doctor.sh` (`make doctor`) checks what the build and demos need today.** It fails when
+  `POSTHOG_API_KEY` is missing, blank or does not start with `phc_`, and notes a missing `SENTRY_DSN`
+  for either demo or a missing `Secrets.xcconfig`. The two checks for retired Firebase files are gone,
+  and the Android SDK line prints the value of `ANDROID_HOME`.
+
 ## [0.14.1] - 2026-11-20
 
 ### Fixed
@@ -161,7 +174,7 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 - **Hard paywall** (`:shared-monetization-ui`): `dismissible: Boolean = true` on `PaywallScreen`,
   `FrnkPaywallDestination`, `frnkPaywallNavigation` and `PaywallArguments`. When `false` the paywall has no
   close button, swallows system back and the iOS back swipe (also under a `FrnkNavDisplay`), and
-  `PaywallViewModel` ignores `PaywallIntent.Close` (no `Dismiss`, no `Paywall_Dismissed`). It closes only on
+  `PaywallViewModel` ignores `PaywallIntent.Close` (no `Dismiss`, no `paywall_dismissed`). It closes only on
   Pro: a purchase that activated it, a restore, the silent receipt sync, or — through the new optional
   `ObserveProStatusUseCase` dependency of `PaywallViewModel` (resolved with `getOrNull()` in
   `paywallScaffoldModule`) — Pro arriving any other way (an approved pending purchase, a late sync, another

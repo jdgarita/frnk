@@ -5,7 +5,7 @@ future host apps consume. It exists to make the toolkit easier and safer to inte
 
 This backlog is **not** the canonical API reference. The canonical reference stays in the per-module
 `CLAUDE.md` files + `docs/` (`ARCHITECTURE.md`, `HOST_INTEGRATION.md`); the *why* behind decisions lives in
-the MobiAI brain (`.mobiai/brain/`). These docs only track candidate work, grouped by tier.
+[`docs/DECISIONS.md`](../DECISIONS.md). These docs only track candidate work, grouped by tier.
 
 ## Tiers
 

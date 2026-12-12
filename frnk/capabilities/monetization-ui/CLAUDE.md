@@ -8,8 +8,8 @@ monetization domain (`:monetization-api`).
 ## Contents
 
 - `PaywallScreen.kt` — `PaywallViewModel` (MVI) + stateless `PaywallScreenContent` + the VM-backed
-  `PaywallScreen(source, features, onEffect)`. The VM loads `offerings()`, tracks the funnel
-  (`Paywall_Viewed{source}`, `Purchase_*`, `Paywall_Dismissed`), and runs purchase/restore through the
+  `PaywallScreen(source, features, onEffect)`. The VM loads `offerings()`, tracks
+  `paywall_viewed{source}` and `paywall_dismissed{source}` (`DefaultEntitlementManager` tracks `purchase_*`), and runs purchase/restore through the
   injectable `PaywallPurchaseUseCase` (`:monetization-api`, delegates to `EntitlementManager` — so the
   VM stays SDK/manager-agnostic); success → `PaywallEffect.Dismiss`, cancel/failure →
   `PaywallEffect.Message` (never throws). `PaywallEffect.Message` carries a **`FrnkStringSource`**

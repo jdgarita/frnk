@@ -46,14 +46,15 @@ Two layers, so god mode + Pro logic stay independent of any billing SDK:
   means "the store says you already own this" — callers recover by falling through to a restore
   instead of dead-ending (the paywall does exactly that).
 - `monetization/FeatureGate.kt` — gating helper over the manager: `canUse(feature)`, reactive
-  `observe(feature)`, `requestUpgrade(source)` (emits `Paywall_Viewed`, returns `PAYWALL_ROUTE_KEY`),
+  `observe(feature)`, `requestUpgrade(source)` (emits `paywall_viewed`, returns `PAYWALL_ROUTE_KEY`),
   host-configurable `freeFeatures` (matched by `Feature.id`, so the check is correct across any `Feature`
   impl). Note: `freeFeatures` is **not** wired through `monetizationModule` today (binds the `emptySet()`
   default) — configuring it requires overriding the `FeatureGate` Koin binding.
 - `monetization/usecase/ObserveProStatusUseCase.kt` — the toolkit's **first use case**: an injectable
   `fun interface` returning `StateFlow<Boolean>` so ViewModels read Free/Pro via Koin instead of having
   it threaded down through Compose. `DefaultObserveProStatusUseCase` re-exposes `EntitlementManager.isPro`.
-  Consumed by `:ui-scaffolds`' `SettingsViewModel`.
+  Consumed by `:ui-scaffolds`' `HomeViewModel` and `SettingsViewModel`, which require it, and by
+  `:shared-monetization-ui`'s `PaywallViewModel`.
 - `monetization/usecase/PaywallPurchaseUseCase.kt` — the paywall's **purchase use case**: an injectable
   `interface` exposing `offerings()`/`purchase(id)`/`restore()`/`sync()` (all `AppResult`, never throw) so
   `PaywallViewModel` runs the billing flow via Koin instead of depending on `EntitlementManager`

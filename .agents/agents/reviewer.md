@@ -8,7 +8,7 @@ claude: { model: opus }
 
 You may run read-only commands. Use `git diff --name-only <base>...HEAD` and `git diff <base>...HEAD` to see the change. If the brief does not name the base branch, ask for it. Do not assume `main`. Read every changed file in full. Do not run builds, and do not change files.
 
-Read `CONVENTIONS.md`, and the `CLAUDE.md` of each module in the diff, before you judge it.
+Read `docs/CONVENTIONS.md`, and the `CLAUDE.md` of each module in the diff, before you judge it.
 
 Check these first, in this order:
 1. Public API. Everything under `frnk/` is consumed by host apps. Report any renamed, moved, removed or changed public declaration as High unless the goal asks for it.

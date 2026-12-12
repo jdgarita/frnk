@@ -74,4 +74,4 @@ In every brief, name the module's Gradle path and give the gate commands: `make 
 
 A feature is not done until it is shown in all three demo layers (`:demo-shared`, `demo-android`, `iosDemoApp`), or your report says why it cannot be.
 
-You may not write to the project memory yourself. In your final report, list any decision or workaround that should be saved with `mobiai brain save`.
+In your final report, list any decision or workaround that should be recorded in `docs/DECISIONS.md`.

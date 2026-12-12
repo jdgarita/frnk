@@ -28,7 +28,7 @@ Start by reading the project instructions (AGENTS.md or CLAUDE.md at the project
 
 ## In this project (frnk)
 
-Before you change code, read `CONVENTIONS.md` and the `CLAUDE.md` of every module you touch (most modules under `frnk/` have one). For a change that crosses modules, also read `ARCHITECTURE.md` and `docs/ARCHITECTURE.md`. Run `mobiai brain search "<topic>"` before you touch DI, persistence, navigation or an SDK integration.
+Before you change code, read `docs/CONVENTIONS.md` and the `CLAUDE.md` of every module you touch (most modules under `frnk/` have one). For a change that crosses modules, also read `docs/ARCHITECTURE.md`. Read the matching section of `docs/DECISIONS.md` before you touch DI, persistence, navigation or an SDK integration.
 
 Hard rules:
 - Everything under `frnk/` is public API for host apps. Do not rename, move or change a public declaration unless the brief says so.

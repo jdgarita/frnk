@@ -1,132 +1,105 @@
 # AGENTS
 
-Instructions for AI coding agents (Claude Code, Codex, Gemini CLI, Cursor, …) working in this repository.
+Instructions for every coding agent that works in this repository.
 
-**`CLAUDE.md` is the canonical, detailed project guide — read it first.** This file is the
-cross-agent summary: scope, commands, working rules, and Git rules. `ARCHITECTURE.md` (system map)
-and `CONVENTIONS.md` (coding rules) sit next to it at the repo root.
+`frnk` is a Kotlin Multiplatform and Compose Multiplatform **toolkit** for Android and iOS, not an app.
+Host apps consume it as a git submodule through a Gradle composite build.
 
-## Quick Commands
-
-For all build, test, and deployment tasks, strictly use the commands defined in the `Makefile`
-(run `make help` to see available options). Every target wraps a Gradle task or script named in
-the sections below; frnk ships as source, so "deployment" here is the tag-based release flow in
-`docs/RELEASING.md` — `make release-check VERSION=x.y.z` is its read-only preflight, and nothing
-in the `Makefile` pushes or tags. Secret template: `local.properties.example`.
-
-## Scope
-
-`frnk` is a **reusable Kotlin Multiplatform + Compose Multiplatform starter toolkit**, not a
-standalone app. It is the foundational template every downstream indie app (e.g. *Still*, *Faint*)
-consumes as a Git submodule through a Gradle composite build (`includeBuild("../frnk")`).
-
-- Everything under `frnk/{core,data,ui,capabilities}/` is **shipping toolkit API**. Treat public
-  surface changes as breaking for every host app.
-- `demo/{shared,android-app,ios-app}` are **internal smoke harnesses** only. They prove a feature
-  works on both platforms; they are never the product.
-- The toolkit owns **no app schema, no app routes, no app screens** — hosts own those. Keep template
-  code generic; do not bake one app's needs into the toolkit.
+- Everything under `frnk/` is public API for host apps. Treat a change to a public declaration as a breaking
+  change.
+- `demo/` holds internal test harnesses (`demo/shared`, `demo/android-app`, `demo/ios-app`). They are never
+  the product.
+- The toolkit owns no app schema, routes or screens. Keep its code generic.
 
 ## Where knowledge lives
 
-- **`CLAUDE.md`** — stable rules: module graph, toolchain pinning, conventions for adding code.
-- **`ARCHITECTURE.md`** (root) — the layered system map; **`docs/ARCHITECTURE.md`** — the canonical
-  module-by-module graph and dependency rules. Read both before cross-module changes.
-- **`CONVENTIONS.md`** — coding rules (DI, UI, immutability, errors, platform boundaries).
-- **`docs/HOST_INTEGRATION.md`** — how a host app consumes the toolkit.
-- **`REQUIREMENTS.md`** — product spec + architecture invariants.
-- **`.mobiai/brain/`** — living memory: the *why* behind decisions, integration quirks
-  (RevenueCat/Sentry/PostHog/dSYM), testing patterns, bugfixes. Query with `mobiai brain context` /
-  `mobiai brain search "<topic>"` before proposing architecture, DI, persistence, navigation, or
-  integration changes; save new decisions there, not in the docs.
-- **Per-module `CLAUDE.md`** files under `frnk/**` — module-specific rules.
-- **`.agents/`** — the project's agent team (orchestrator, planner, implementer, tester, validator,
-  reviewer). `.agents/agents/` is the source; `.claude/agents/` is generated from it. See
-  `.agents/README.md`.
+| File | Read it |
+| --- | --- |
+| `docs/ARCHITECTURE.md` | before a change that crosses modules, or touches DI, navigation, persistence or an SDK |
+| `docs/CONVENTIONS.md` | before you write code. It has the rules and the steps for adding common things |
+| `docs/DECISIONS.md` | before you propose a different design. It records why |
+| `docs/HOST_INTEGRATION.md` | when a change affects how a host app uses the toolkit |
+| `docs/RELEASING.md` | when asked to cut a release |
+| `docs/plans/` | before you start a task, in case a plan for it exists |
+| `REQUIREMENTS.md` | for product scope |
+| `CLAUDE.md` in a module directory | before you change that module. Most modules under `frnk/` have one |
 
-## Task Management & Plans
-
-Before starting any new task, agents must always check the `docs/plans/` directory for active architectural plans, testing strategies, or pending work sessions to ensure alignment with ongoing migrations.
+Docs describe the present. Record a non-obvious decision, workaround or SDK quirk in `docs/DECISIONS.md`,
+not in the other docs. Update the docs in the same change as the code they describe.
 
 ## Commands
 
-One-time bootstrap per checkout:
+Use the `Makefile`. `make help` lists every target.
 
-```bash
-cp local.properties.example local.properties   # then set sdk.dir (+ optional REVENUECAT_ANDROID_API_KEY for the Android demo)
-```
+| Command | Use |
+| --- | --- |
+| `make doctor` | check the local files, keys and tools the build and the demos need. It fails without a valid `POSTHOG_API_KEY` and only notes a missing `SENTRY_DSN` |
+| `make compile` | fast compile gate: every module's common and Android code, and the Android demo |
+| `make test` | test gate: all host tests |
+| `make lint` / `make format` | check or fix style with ktlint |
+| `make xcframework` | build `DemoKit.xcframework` for the iOS demo |
+| `make test-ios` | Kotlin/Native tests on the iOS simulator |
+| `make build` | every artifact for both platforms. Slow |
+| `./gradlew :<module>:testAndroidHostTest` | the tests of one module |
 
-Build:
+First-time setup: `cp local.properties.example local.properties`, then set `sdk.dir` and `POSTHOG_API_KEY`.
+The build fails without the PostHog key. The Android demo also needs `SENTRY_DSN` to start.
 
-```bash
-./gradlew build                                  # full build + check on every target (slow; release gate)
-./gradlew assemble                               # every target's artifacts, no tests
-./gradlew compileAndroidMain :demo-android:compileDebugKotlin --parallel --build-cache   # fast compile gate
-./gradlew :demo-shared:assembleDemoKitDebugXCFramework   # DemoKit.xcframework for demo/ios-app
-```
+The iOS demo needs `demo/ios-app/Configuration/Secrets.xcconfig`. Copy the `.template` next to it and fill
+it in. Open the project in Xcode once so it resolves the Swift packages.
 
-Test:
+**No CI runs a build or the tests.** The workflows in `.github/workflows/` only publish releases and answer
+`@claude` mentions. Run `make compile` and `make test` yourself before you report a change as done.
 
-```bash
-./gradlew testAndroidHostTest :demo-android:testDebugUnitTest --parallel --build-cache   # standard test gate
-./gradlew iosSimulatorArm64Test                  # Kotlin/Native tests on the iOS simulator target
-./gradlew allTests                               # every target, aggregated report
-./gradlew :data-prefs-api:testAndroidHostTest    # one module
-```
+## Hard rules
 
-Clean and style:
+- **Smallest safe change.** Keep module boundaries, naming and style. No unrelated edits.
+- **Plan first** when a change touches more than one module, moves a public type, or changes a Koin module or
+  the module graph. Get the plan approved.
+- **Keep the api/impl split.** An `*-api` module has no vendor SDK. Toolkit code never imports an `*-impl`
+  package. Implementations are bound through Koin.
+- **Return `AppResult`, do not throw,** from any `*-api` operation that can fail.
+- **No Material3 outside `:ui-bottom-nav`.** Build UI from `Frnk*` components and tokens, with no hardcoded
+  colors, sizes or user-facing strings.
+- **Hoist state.** Screen, navigation and business state lives in an `MviViewModel`.
+- **Every coroutine has an owner.** No `GlobalScope`, no `runBlocking` outside tests, and never swallow
+  `CancellationException`.
+- **PostHog and Sentry are mandatory** in every host. Do not add a no-op or another provider.
+- **Demo every feature** in `:demo-shared`, `:demo-android` and `iosDemoApp`, or say why it cannot be shown.
+- **Never print, edit or commit** `local.properties` or `demo/ios-app/Configuration/Secrets.xcconfig`.
+- **Verify before you say it is done.** Report failures as they are.
 
-```bash
-./gradlew clean
-./gradlew ktlintFormat                           # also runs from the pre-commit hook
-```
+## Toolchain facts
 
-Notes:
+Versions and SDK levels live only in `gradle/libs.versions.toml`. Its comments explain the pins. Read them
+before you bump anything.
 
-- KMP modules run host tests under **`testAndroidHostTest`**, not `testDebugUnitTest`. Only
-  `:demo-android` (a `com.android.application`) uses `testDebugUnitTest`.
-- `compileAndroidMain` covers `commonMain` + `androidMain` for every KMP module (the AGP 9 task name;
-  `compileDebugKotlinAndroid` does not exist for KMP modules).
-- CI is paused while the repo is private. **Validate locally before every push** with the compile
-  gate and the test gate above.
-- `demo/ios-app` needs a local `Configuration/Secrets.xcconfig` (copy the `.template`; the Sentry DSN
-  and the RevenueCat Test Store key — no PostHog key, that one ships inside frnk) and Xcode-resolved
-  Swift packages; it is not buildable from a fresh clone and CI never builds iOS.
+- **JDK 17 everywhere.** Gradle downloads it. Do not change the toolchain in one place only.
+- **KMP modules use `com.android.kotlin.multiplatform.library`** and configure Android inside
+  `kotlin { android { … } }`. AGP 9 does not allow `com.android.library` together with the multiplatform
+  plugin, so there is no top-level `android {}` block.
+- **Task names differ from a normal Android project.** KMP modules have `compileAndroidMain` and
+  `testAndroidHostTest`. They have no `compileDebugKotlinAndroid` and no `testDebugUnitTest`. Only
+  `:demo-android` has `testDebugUnitTest`.
+- **`:demo-android` uses AGP's built-in Kotlin.** Do not apply `kotlin.android` to it.
+- **`make compile` does not check AAR metadata.** A dependency that needs a higher `compileSdk` fails only in
+  the test and assemble tasks.
+- **Shared build configuration is in `build-logic/`,** as convention plugins. There is no `buildSrc`. See
+  `docs/ARCHITECTURE.md`, "Build logic".
+- **`commonDebug` previews ship in release AARs,** because AGP compiles one variant for a KMP module. They
+  are unused composables, and a host's R8 removes them.
+- **Do not let Kotlin link the Swift packages.** `kotlin.disableSwiftPMImport=true` must stay in
+  `gradle.properties`. The iOS demo's build script also hides Xcode's variables from Gradle for this reason.
+- **The iOS app must not link `purchases-ios`.** It is already inside the framework, and two copies crash at
+  launch.
 
-## Rules for AI agents
+## Git
 
-- **Plan before large refactors.** Anything that touches more than one module, moves a public type,
-  changes a Koin module's surface, or alters the module graph starts in planning mode: read
-  `ARCHITECTURE.md` + `docs/ARCHITECTURE.md`, query the brain, write the plan, get it approved, then
-  execute. Do not improvise multi-module changes.
-- **Smallest safe change.** Preserve module boundaries, naming, and style. No drive-by refactors or
-  unrelated edits.
-- **Structured concurrency, bounded scopes.** Every coroutine lives in a scope with a lifecycle that
-  owns it: `viewModelScope` in ViewModels, `rememberCoroutineScope` / `LaunchedEffect` in
-  composables, a caller-supplied scope in services. Never create a `GlobalScope` or an unbounded
-  `CoroutineScope()` field; never `runBlocking` outside tests; never catch `CancellationException`.
-  Suspend functions are main-safe (switch dispatchers inside, not at the call site). See
-  `CONVENTIONS.md`.
-- **Respect the api/impl split.** `*-api` modules stay SDK-free; impls bind via Koin; every `*-api`
-  interface returns `AppResult` and never throws.
-- **No Material3 outside `:ui-bottom-nav`.** The design system is `compose-unstyled` only.
-- **Hoist state.** Screen / navigation / business state lives in an `MviViewModel`, never in
-  `remember { mutableStateOf(...) }`.
-- **Demo every feature in all three demo layers** (`:demo-shared`, `demo-android`, `iosDemoApp`) or
-  say explicitly why it cannot be demoed.
-- **Verify before claiming done.** Run the compile gate and the test gate; report failures verbatim.
-- **Record decisions in the brain**, not in the docs. Docs stay lean and canonical.
-- `local.properties` and `demo/ios-app/Configuration/Secrets.xcconfig` hold secrets. Never print or
-  commit them.
-
-## Git rules
-
-- **Commit frequently** at logical checkpoints with descriptive, intent-based messages
-  (`feat(ui-components): add FrnkChip atom`, `fix(core-nav): keep tab stacks across config change`).
-  Small commits make review and bisecting cheap.
-- **Never push automatically.** Never push, merge, tag, or open a PR unless the user explicitly asks
-  in that turn. Approval to push once does not carry over.
-- The pre-commit hook runs `ktlintFormat` and re-stages fixed files. Do not bypass it
-  (`--no-verify` / `SKIP_KTLINT=1`) unless the user asks.
-- The worktree may contain the user's uncommitted changes. Never revert, reset, or overwrite them.
-- Before finishing, summarize changed files and the verification performed.
+- Commit at logical checkpoints with messages that state the intent, for example
+  `feat(ui-components): add FrnkChip atom`.
+- Never push, merge, tag or open a PR unless the user asks in that turn.
+- `main` is protected. Changes land through a pull request with a code-owner approval.
+- The pre-commit hook runs `ktlintFormat` and stages the result. Do not bypass it unless the user asks.
+  `make hooks` installs it.
+- The worktree may hold the user's uncommitted work. Never revert, reset or overwrite it.
+- Before you finish, summarize the changed files and what you verified.
