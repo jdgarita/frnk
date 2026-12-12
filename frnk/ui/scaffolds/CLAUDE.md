@@ -1,11 +1,9 @@
 # ui-scaffolds
 
 The toolkit's **page templates** + the **Compose binding layer** for the MVI and Navigation3 engines.
-Extracted from `:shared-ui-atoms` at restructure **Stage 7b** — the Compose-bearing layer above
-`:ui-components` / below the features and `:ui-bottom-nav`
-(`haptics ← ui-theme ← ui-components ← ui-scaffolds ← ui-bottom-nav ← ui-app`). Kotlin packages
-unchanged (`dev.jdgarita.frnk.ui.{scaffolds,mvi,nav}`). The `:shared-ui-atoms` facade that used to
-re-export it was deleted at Stage 9; consumers depend on `:ui-scaffolds` directly.
+It is the Compose-bearing layer above `:ui-components` and below the features and `:ui-bottom-nav`
+(`haptics ← ui-theme ← ui-components ← ui-scaffolds ← ui-bottom-nav ← ui-app`). Kotlin packages:
+`dev.jdgarita.frnk.ui.{scaffolds,mvi,nav}`.
 
 ## Contents
 
@@ -15,8 +13,8 @@ re-export it was deleted at Stage 9; consumers depend on `:ui-scaffolds` directl
   - Catalogue and button copy comes from `FrnkStrings` (`:ui-theme`). Hosts override it per token with `FrnkThemeConfig.stringOverrides`.
   - `onboarding/FrnkOnboardingScreen.kt` / `OnboardingScreenState.kt` / `OnboardingViewModel.kt` / `OnboardingScaffoldModule.kt`: renders through `FrnkFullScreenScaffold` (✕ + insets) over a `HorizontalPager` (fills the remaining vertical space) + animated pip indicator + Back/Next → "Get Started" on the last page. The pages arrive as `OnboardingArguments(pages)`, which must not be empty. The VM owns only the page index and emits `OnboardingEffect.Completed` / `CloseRequested`.
   - `settings/FrnkSettingsScreen.kt` / `SettingsScreenState.kt` / `SettingsViewModel.kt` / `SettingsScaffoldModule.kt`: a scrollable list of `SettingsSectionState` cards + optional footer, drawn with `:ui-components`' public `FrnkSectionCard`. There are four row styles: theme segmented control, clickable, toggle, and a non-interactive status row (e.g. the "Pro Member" badge). `SettingsScreenContent` is the `internal` body, used by the screen and the previews.
-    - **State.** `SettingsViewModel(observeProStatus, hapticsPreference = null)` starts from `SettingsModelState.DEFAULT`, which is the Free catalogue. `SettingsArguments` is empty. To show its own catalogue, a host builds a `SettingsScreenState` (e.g. with `defaultSettingsState(...)`) and sends `SettingsIntent.ConfigChanged(newState)`, again each time an input such as `isPro` changes. `mergedWith` adopts the new sections, footer and theme and keeps the toggle values (by row id) and the version-tap reveal. Never re-key the ViewModel.
-    - **Top bar.** `toUiState()` always sets the title "Frnk", and `mergedWith` ignores `newState.topBar`. To show another title, pass `state.copy(topBar = …)` to `FrnkSettingsScreen`.
+    - **State.** `SettingsViewModel(observeProStatus, hapticsPreference = null)` starts from `SettingsModelState.DEFAULT`, which is the Free catalogue. `SettingsArguments` is empty. To show its own catalogue, a host builds a `SettingsScreenState` (e.g. with `defaultSettingsState(...)`) and sends `SettingsIntent.ConfigChanged(newState)`, again each time an input such as `isPro` changes. `mergedWith` adopts the new top bar, sections, footer and theme and keeps the toggle values (by row id) and the version-tap reveal. Never re-key the ViewModel.
+    - **Top bar.** The title is "Frnk" until the host sends a catalogue. `mergedWith` then adopts `newState.topBar` whole (title, navigation icon, actions). `defaultSettingsState(title = …)` sets the title; without it, the bar shows the `stringAppName` token ("frnk" unless overridden). Passing `state.copy(topBar = …)` to `FrnkSettingsScreen` also works. Search mode (`isSearchActive`) is not supported in Settings: `FrnkSettingsScreen` has no search callbacks.
     - **Effects.** Theme and toggle changes are reduced into the state **and** emitted as effects. The host applies the appearance, persists toggles and performs actions. `mapRows` also reduces the hidden `developerSection`, where the god-mode toggle lives.
     - **Haptics.** When a `HapticsPreference` is bound (`hapticsPreferenceModule`), the haptics row follows the stored switch. It is optional.
     - **Pro status.** `ObserveProStatusUseCase` is required and resolved with `get()`. The VM exposes it as `isPro` but does not change the rows from it. `monetizationModule` binds it. Do not add a nullable or no-op fallback. See "Monetization" in `docs/DECISIONS.md`.

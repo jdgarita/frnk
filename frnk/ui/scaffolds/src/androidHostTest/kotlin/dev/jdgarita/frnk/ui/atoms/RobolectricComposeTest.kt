@@ -12,7 +12,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Per-module copy of the Robolectric Compose-host test base. The original lives in `:ui-components`'s
  * `androidHostTest`; that source set isn't shared across modules, so `:ui-scaffolds`' Compose host
- * tests (e.g. `SettingsDefaultsTest`) carry their own copy (kept in the same `…ui.atoms` package so
+ * tests (e.g. `FrnkModalSheetTest`) carry their own copy (kept in the same `…ui.atoms` package so
  * those test files import `RobolectricComposeTest` / `setFrnkContent` unchanged). `:ui-app` has a
  * third copy. Keep the copies in sync.
  *

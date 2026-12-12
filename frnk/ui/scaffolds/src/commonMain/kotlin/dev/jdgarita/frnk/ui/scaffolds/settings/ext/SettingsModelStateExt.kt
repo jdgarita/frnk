@@ -1,6 +1,5 @@
 package dev.jdgarita.frnk.ui.scaffolds.settings.ext
 
-import dev.jdgarita.frnk.ui.atoms.FrnkTopAppBarState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsEffect
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsModelState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsRowState
@@ -9,16 +8,15 @@ import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsSectionState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsThemeRowState
 import dev.jdgarita.frnk.ui.scaffolds.settings.SettingsToggleRowState
 import dev.jdgarita.frnk.ui.theme.Appearance
-import dev.jdgarita.frnk.ui.theme.FrnkStringSource
 
 /**
  * Project the data-only [SettingsModelState] back into the rendered [SettingsScreenState] the UI
- * collects (the VM's `mapper`). Field-for-field; `developerVisible` derives from the projected
- * fields.
+ * collects (the VM's `mapper`). Field-for-field, except `title`, which is not rendered;
+ * `developerVisible` derives from the projected fields.
  */
 internal fun SettingsModelState.toUiState(): SettingsScreenState =
     SettingsScreenState(
-        topBar = FrnkTopAppBarState(title = FrnkStringSource.Raw("Frnk")),
+        topBar = topBar,
         sections = sections,
         footer = footer,
         developerSection = developerSection,
@@ -28,7 +26,7 @@ internal fun SettingsModelState.toUiState(): SettingsScreenState =
     )
 
 /**
- * Adopt [incoming]'s structure — the catalogue the host just recomputed (e.g. the Free/Pro
+ * Adopt [incoming]'s top bar and structure — the catalogue the host just recomputed (e.g. the Free/Pro
  * subscription rows, titles, icons, footer, section order) — while preserving this VM's interaction
  * state: every toggle's `checked` value (matched by row [id][SettingsRowState.id]) and the version-tap
  * dev-reveal progress. Both the visible [sections] and the hidden
@@ -66,16 +64,18 @@ internal fun SettingsModelState.mergedWith(incoming: SettingsScreenState): Setti
         )
 
     // VM-owned interaction state carried across a config swap: toggle `checked` (reconciled above) and
-    // the dev-reveal counters below. Footer, sections and the selected theme are adopted from [incoming];
-    // its top bar is not, because [toUiState] sets that. When adding a new *user-mutated* field
-    // to the settings state, preserve it here too, or it will silently reset to the incoming seed on every ConfigChanged.
+    // the dev-reveal counters below. Everything else (top bar, footer, sections and the selected theme) is
+    // adopted from [incoming]. When adding a new *user-mutated* field to the settings state, preserve it
+    // here too, or it will silently reset to the incoming seed on every ConfigChanged.
     return SettingsModelState(
+        title = incoming.topBar.title,
         sections = incoming.sections.map(::reconcile),
         footer = incoming.footer,
         developerSection = incoming.developerSection?.let(::reconcile),
         showDeveloperSection = incoming.showDeveloperSection,
         developerRevealed = developerRevealed,
-        versionTapCount = versionTapCount
+        versionTapCount = versionTapCount,
+        topBar = incoming.topBar
     )
 }
 

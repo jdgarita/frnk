@@ -11,12 +11,13 @@ import dev.jdgarita.frnk.ui.scaffolds.settings.defaultSettingsState
 import dev.jdgarita.frnk.ui.theme.Appearance
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
 import dev.jdgarita.frnk.ui.theme.FrnkStringSource
+import dev.jdgarita.frnk.ui.theme.stringAppName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 /**
- * Verifies `defaultSettingsState`'s `extraSections` injection: each
+ * Verifies `defaultSettingsState`'s top bar title and its `extraSections` injection: each
  * [dev.jdgarita.frnk.ui.scaffolds.settings.SettingsExtraSectionsPlacement] slots the host sections at
  * the right point in the default catalogue (Appearance → Preferences → Subscription → Support → Legal).
  *
@@ -79,5 +80,18 @@ class SettingsDefaultsTest {
         val state = defaultSettingsState(version = "v1.0", appearance = Appearance.System)
         assertEquals(5, state.sections.size)
         assertFalse(extra in state.sections)
+    }
+
+    @Test
+    fun top_bar_title_defaults_to_the_app_name_token() {
+        val state = defaultSettingsState(version = "v1.0", appearance = Appearance.System)
+        assertEquals(FrnkStringSource.Token(stringAppName), state.topBar.title)
+    }
+
+    @Test
+    fun top_bar_title_uses_the_title_argument() {
+        val title = FrnkStringSource.Raw("Preferences")
+        val state = defaultSettingsState(version = "v1.0", appearance = Appearance.System, title = title)
+        assertEquals(title, state.topBar.title)
     }
 }

@@ -32,7 +32,6 @@ import dev.jdgarita.frnk.ui.theme.stringSectionLegal
 import dev.jdgarita.frnk.ui.theme.stringSectionSubscription
 import dev.jdgarita.frnk.ui.theme.stringSectionSupport
 import dev.jdgarita.frnk.ui.theme.stringSendFeedback
-import dev.jdgarita.frnk.ui.theme.stringSettings
 import dev.jdgarita.frnk.ui.theme.stringSettingsFooter
 import dev.jdgarita.frnk.ui.theme.stringShowOnboarding
 import dev.jdgarita.frnk.ui.theme.stringTermsOfService
@@ -88,6 +87,8 @@ enum class SettingsExtraSectionsPlacement {
  *   read) and passes it in, since this builder is no longer composable.
  * @param showNotifications when false, the notifications section is omitted entirely.
  * @param showHaptics when false, the haptic-feedback toggle is omitted entirely.
+ * @param title the top bar title. Defaults to the [stringAppName] token, which hosts already override
+ *   for the paywall title, so the Settings top bar follows the same override.
  * @param extraSections host-specific sections injected into the default catalogue at
  *   [extraSectionsPlacement]. Custom rows flow through the existing contract:
  *   `SettingsAction.Custom(id)` on a clickable row surfaces as `SettingsEffect.ActionInvoked`.
@@ -102,7 +103,7 @@ fun defaultSettingsState(
     hapticsEnabled: Boolean = true,
     showNotifications: Boolean = true,
     showHaptics: Boolean = true,
-    title: FrnkStringSource = FrnkStringSource.Token(stringSettings),
+    title: FrnkStringSource = FrnkStringSource.Token(stringAppName),
     extraSections: List<SettingsSectionState> = emptyList(),
     extraSectionsPlacement: SettingsExtraSectionsPlacement = SettingsExtraSectionsPlacement.BeforeLegal
 ): SettingsScreenState {
@@ -253,12 +254,7 @@ fun defaultSettingsState(
         }
 
     return SettingsScreenState(
-        topBar =
-            FrnkTopAppBarState(
-                // The app-name token, not a literal — hosts already override stringAppName for the
-                // paywall title, so the Settings top bar follows the same override for free.
-                title = FrnkStringSource.Token(stringAppName)
-            ),
+        topBar = FrnkTopAppBarState(title = title),
         sections = sections,
         footer =
             SettingsFooterState(
