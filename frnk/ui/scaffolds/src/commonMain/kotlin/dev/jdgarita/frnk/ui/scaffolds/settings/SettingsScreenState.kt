@@ -255,7 +255,7 @@ data class SettingsClickableRowState(
     val action: SettingsAction
 ) : SettingsRowState
 
-/** Row style 3 — icon + title + optional subtitle + switch. */
+/** Row style 3 — icon + title + optional subtitle + switch. A tap anywhere on the row toggles it. */
 @Immutable
 data class SettingsToggleRowState(
     override val id: String,

@@ -31,6 +31,14 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
 - `FrnkTheme` installs the press ripple, so do not pass an `indication` unless you want a different one.
 - Interactive atoms call `LocalFrnkHaptics.current.perform(...)`: `HapticType.Click` for buttons,
   `HapticType.Selection` for toggles and selectors. Components built from those atoms add nothing.
+- **Every control has a name, a role and its state for screen readers.** Never show state by color alone.
+  Use `toggleable`, or `selectable` inside a `selectableGroup()`. In a labelled row, make the whole row the
+  control: the row fires the haptic, and the atom inside is display-only
+  (`FrnkSwitch(onCheckedChange = null)`).
+- **Do not merge semantics around a content slot.** A node that merges its descendants does not join its
+  parent, so it takes the name from a host's own control. Let the host mark its element, as
+  `Modifier.frnkSwipeActionTarget()` does. The one exception is `FrnkListRow(swipe = …)` without `onClick`:
+  see [DECISIONS.md](DECISIONS.md), "`FrnkSwipeable` never places its accessibility actions by itself".
 - Composables are `internal` by default, including stateless renderers. Make one public only when another
   module or a host needs it.
 - Previews live in `src/commonDebug/…/previews/` and use `PreviewSurface(appearance = …)`.
@@ -115,7 +123,8 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
   SDK. Follow `PostHogGateway` and `SentryGateway`.
 - Compose UI tests extend `RobolectricComposeTest`, set content with `setFrnkContent { }`, use
   `runComposeUiTest`, and assert on the semantics tree. Write them for atoms and scaffolds with real
-  behaviour. Molecules and organisms have previews only.
+  behaviour, and for a molecule or organism that has semantics or gestures of its own. The others have
+  previews only.
 - The bundled SQLite driver does not run in host tests. `NoteStoreRoundTripTest` in `demo/shared` shows a
   Room test with the Android framework driver.
 

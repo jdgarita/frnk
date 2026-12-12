@@ -34,6 +34,12 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
     still be reported from the cache until customer info is refreshed.
   - Only customer info that reaches frnk is checked. A host that set its own `PurchasesDelegate` gets no
     reports for background updates, only for frnk's own calls such as `refresh()`.
+- **`Modifier.frnkSwipeActionTarget()`** (`:ui-components`). Marks the element inside your own `FrnkSwipeable`
+  that offers the swipe actions to screen readers: a clickable card, the root of plain content, or a
+  `FrnkListRow` through its `modifier`. Outside a `FrnkSwipeable` it does nothing.
+- **`stringOnboardingPage`** (`:ui-theme`). What a screen reader says for the onboarding page dots: "Page
+  {current} of {total}" (EN + ES). A host that overrides it, or that ships another language, keeps both
+  placeholders.
 
 ### Changed
 
@@ -51,6 +57,18 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   A hand-built `SettingsScreenState.topBar` now shows too, including a placeholder title.
   `SettingsModelState` gains a last `topBar` parameter, and its default `title` is now "Frnk". Swift code
   that constructs `SettingsModelState` directly must pass the new `topBar` argument.
+- **Tapping anywhere on a Settings toggle row now toggles it** (`:ui-scaffolds`). Only the switch reacted
+  before. The row sends one `SettingsIntent.ToggleChanged` and fires one Selection haptic per tap, as the
+  switch did. **What hosts see:** a UI test that looks for a separate switch node must target the row.
+- **`FrnkSwitch` can be display-only** (`:ui-components`). `onCheckedChange` is now nullable. `null` draws
+  the same switch with no tap target, haptic or semantics, for a row that handles the toggle itself.
+  Existing calls compile unchanged. A standalone `FrnkSwitch` still needs a name from its caller, for
+  example `Modifier.semantics { contentDescription = … }`.
+- **The space reserved for the tab bar is at least 88 dp on iOS 26 and later** (`:ui-bottom-nav`).
+  `FrnkNavBarDefaults.reservedHeight` and `LocalFrnkBottomBarInset` now always clear the native bar.
+  **What hosts see:** on iOS 26 and later, on a device without a home indicator, such as the iPhone SE or an
+  iPad with a Home button, they grow from 80 to 88 dp, so scrolled content ends 8 dp higher. With a home
+  indicator the values were already above 88 dp and do not change. Older iOS and Android do not change either.
 - **Sentry is upgraded: sentry-kmp 0.30.0**, which bundles sentry-android 8.64.0 and is built against
   sentry-cocoa 9.35.0. **iOS hosts must move their `sentry-cocoa` Swift package to 9.35.x** ("Up to Next
   Minor" from 9.35.0), to match sentry-kmp.
@@ -140,6 +158,53 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ### Fixed
 
+- **Tabs, Settings toggles and segments are readable by TalkBack and VoiceOver.** They look the same.
+  Settings toggles and segments need no host code. The tab bar needs a check on iOS 26 and later, below.
+  - **Tab bar** (`:ui-bottom-nav`): on iOS 26 and later, VoiceOver could not reach the tabs at all. Each one is
+    now a control named by its label that reports whether it is selected. Before iOS 26, the selected tab had
+    lost its name and has it back. On Android, each item is now a tab that reports whether it is selected. It
+    was a plain button.
+    TalkBack does not offer to activate a tab that is already selected, so use back to return to its root.
+    A normal re-tap still works.
+    **What hosts must check on iOS 26 and later:** VoiceOver does not get what is behind the bar's area, which
+    is 68 pt high, the full width of the screen, and 20 pt above its bottom edge. A line of text completely
+    behind it is missing from its row's spoken name until you scroll the line into view. If that is all the
+    row's text, the row has no name, even while part of the row shows. Content that does not scroll and is
+    completely behind it cannot be reached. `FrnkScreenScaffold` includes the space in the padding it passes
+    to its content, and your content must apply that padding. On your own screens, add
+    `LocalFrnkBottomBarInset` to the bottom padding.
+    A UI test that looks up a tab's name may now find the tab as well as a title with the same text.
+  - **Settings toggle row** (`:ui-scaffolds`): the row is one switch named by its title and subtitle. The
+    switch had no name.
+  - **`FrnkSegmentedControl`** (`:ui-components`): each segment is a radio button that reports whether it
+    is selected. Selection was shown only by color. TalkBack does not offer to activate a segment that is
+    already selected. A touch on it still calls `onOptionSelected`.
+- **Swipe actions, rows, headings, search and onboarding are readable too.** There is no visual change, and
+  touch works as before.
+  - **`FrnkListRow(swipe = …)`** (`:ui-components`): each enabled action is also a custom accessibility action
+    on the row, so TalkBack and VoiceOver users can run it without dragging. These rows need nothing from the
+    host. A row that offers actions is one stop, and a control in `trailing` stays a stop of its own. Do not
+    wrap the row in a clickable parent: pass `onClick`, or put the `combinedClickable` or `toggleable` in its
+    `modifier`.
+  - **Content in your own `FrnkSwipeable`**, including a `FrnkListRow`, offers the actions only when you add
+    `Modifier.frnkSwipeActionTarget()` to it. Without the modifier, screen readers read the content as before.
+  - **An open panel** in both: revealed buttons have a button role and a name, and the control that closes the
+    panel is a button named "Close".
+  - **What hosts must check:** an action is named by its `label`, or by its icon's `contentDescription` when
+    the label is missing or blank. One with neither is not offered to screen readers. Give each action a
+    different name: of two with the same name, only the first is offered.
+  - **A swipe button whose `label` and icon `contentDescription` differ is now read by its `label`.** It was
+    read by the icon's description. The icon shown while dragging a `Dismiss` swipe follows the same rule.
+  - **Clickable rows** (`FrnkListRow` and Settings) have a button role.
+  - **Section titles** (`FrnkSectionCard`, so `FrnkListSection` and Settings) and the Settings "Appearance"
+    title are headings.
+  - **The `FrnkTopAppBar` search field** keeps its placeholder as its name after text is typed.
+  - **The onboarding page dots** are one node, "Page 2 of 3". They had no semantics.
+  - **What host UI tests may see:** a `FrnkListRow` with `swipe` and no `onClick` is now one merged node, so
+    `assertTextEquals` on it must list every text. While a panel is open there is also a node named "Close",
+    and a `FrnkListRow` with `swipe` has its title and subtitle as its content description.
+    `onNodeWithContentDescription` finds a swipe button by its `label` first. It now finds the search field by
+    its placeholder when it has text.
 - **Android: a possible main-thread hang or ANR in Sentry** (`:crash-sentry`), at startup or on return to
   the foreground, when Android is slow to register network callbacks. It affects sentry-android 8.60.0 to
   8.63.0 (frnk shipped 8.61.0) and is fixed in 8.64.0.

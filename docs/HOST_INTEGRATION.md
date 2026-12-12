@@ -973,7 +973,13 @@ fun myTabNavigationModule(rootBackStack: NavBackStack<NavKey>, tabBackStack: Nav
   items and their routes (`FrnkTabRoute.Home` / `FrnkTabRoute.Settings`). You supply the middle tab as a
   `FrnkCustomTab` and a Koin navigation module that registers the destinations behind the three routes. The
   middle route can be a `FrnkTabRoute.Custom` or your own `NavKey`. The scaffold owns the `FrnkNavDisplay` and
-  the persistent adaptive bottom bar, and reserves the bottom inset via `LocalFrnkBottomBarInset`.
+  the persistent adaptive bottom bar, and provides the height to keep free as `LocalFrnkBottomBarInset`.
+- `FrnkScreenScaffold` includes that inset in the `PaddingValues` it passes to its content. It does not apply
+  it: your content must, for example as the `contentPadding` of a `LazyColumn`. On a screen without
+  `FrnkScreenScaffold`, add `LocalFrnkBottomBarInset.current` to the bottom padding of the scrolling content
+  yourself. On both, keep fixed content above the inset. On iOS 26 and later this also affects accessibility:
+  VoiceOver does not read the name of a row whose text is completely behind the bar, and cannot reach fixed
+  content that is completely behind it.
 - Tab selection and the **per-tab back stacks** live in the MVI `FrnkNestedNavViewModel` (registered by
   `frnkNestedNavModule`, which `frnkUiModules()` carries), not in `remember`. The `tabBackStack` you receive
   is the live stack of the active tab. Tapping the active tab again pops it to its root. System back at the

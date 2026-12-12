@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -98,7 +100,10 @@ data class FrnkTopAppBarState(
      */
     val isSearchActive: Boolean = false,
     val searchQuery: String = "",
-    /** Placeholder shown while [searchQuery] is empty; `null` uses the [stringSearch] token. */
+    /**
+     * Placeholder shown while [searchQuery] is empty; `null` uses the [stringSearch] token. It is also
+     * the field's name for screen readers, with or without text in it.
+     */
     val searchPlaceholder: String? = null
 )
 
@@ -255,6 +260,10 @@ private fun RowScope.SearchRow(
                                 singleLine = true
                             )
                     )
+                } else {
+                    // Keeps the field named once the visible placeholder is gone. It is a child of the field
+                    // and not a contentDescription on it, because that would replace the typed text on Android.
+                    Box(Modifier.matchParentSize().semantics { contentDescription = placeholder })
                 }
                 innerTextField()
             }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
@@ -42,6 +46,8 @@ import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingMd
 import dev.jdgarita.frnk.ui.theme.spacingSm
 import dev.jdgarita.frnk.ui.theme.spacingXl
+import dev.jdgarita.frnk.ui.theme.stringClose
+import dev.jdgarita.frnk.ui.theme.strings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -100,6 +106,24 @@ private const val DISMISS_TRIGGER_FRACTION = 0.9f
  * Skeleton: **none, by design** — swipe is interaction chrome; the wrapped [content] owns its own
  * loading skeleton, and callers disable the gesture (via [FrnkSwipeableState.enabled]) while it shows.
  *
+ * **Screen readers.** A drag is not available to them, so each action the state allows is also offered
+ * as a custom accessibility action, named by its label, or by its icon's content description when the label
+ * is missing or blank. Its revealed button has the same name. **An action with neither is not offered.**
+ * Running one behaves like the touch path: one haptic, one [onAction], and an open panel closes unless the
+ * action opts out of `autoClose`.
+ *
+ * **The content must say which element offers the actions.** Mark it with
+ * [frnkSwipeActionTarget][dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActionTarget]: the clickable card, or
+ * the root of content without a control of its own. Without the mark the swipe works by touch, the content
+ * is read as it would be outside a swipeable, and a screen reader is not offered the actions. A
+ * [FrnkListRow] inside [content] needs the mark too. `FrnkListRow(swipe = …)` needs nothing.
+ *
+ * Give each action a different name. Android finds an action by its name, so when two share one, only the
+ * first is offered.
+ *
+ * While a panel is open, its buttons are reachable, and a "Close" button covers the content. On Android a
+ * screen reader does not reach the content itself until the panel closes.
+ *
  * @param onAction invoked with the tapped/committed [FrnkSwipeAction].
  * @param controller hoist to coordinate a list (one-row-open-at-a-time) or seed an opened state.
  * @param contentBackground optional theme token painted (clipped to the row shape) behind the sliding
@@ -115,6 +139,36 @@ fun FrnkSwipeable(
     controller: FrnkSwipeController = rememberFrnkSwipeController(),
     contentBackground: ThemeToken<Color>? = null,
     onSwipeProgress: ((Float) -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val actions = rememberFrnkSwipeActions(state, controller, onAction)
+    FrnkSwipeableLayout(
+        state = state,
+        onAction = onAction,
+        modifier = modifier,
+        controller = controller,
+        contentBackground = contentBackground,
+        onSwipeProgress = onSwipeProgress
+    ) {
+        CompositionLocalProvider(LocalFrnkSwipeActions provides actions) { content() }
+    }
+}
+
+/**
+ * [FrnkSwipeable] without its accessibility actions, for a caller that places them itself.
+ *
+ * @param describeIdlePanel whether the icons of a panel that is not open keep their descriptions. `false`
+ *   when [modifier] merges its descendants, which would add the icons to the row's name during a drag.
+ */
+@Composable
+internal fun FrnkSwipeableLayout(
+    state: FrnkSwipeableState,
+    onAction: (FrnkSwipeAction) -> Unit,
+    modifier: Modifier,
+    controller: FrnkSwipeController,
+    contentBackground: ThemeToken<Color>?,
+    onSwipeProgress: ((Float) -> Unit)? = null,
+    describeIdlePanel: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
     val haptics = LocalFrnkHaptics.current
@@ -148,6 +202,7 @@ fun FrnkSwipeable(
                 state = state,
                 controller = controller,
                 shape = shape,
+                describeIdlePanel = describeIdlePanel,
                 haptics = haptics,
                 onAction = onAction,
                 onAutoClose = { scope.launch { controller.settleClosed() } }
@@ -211,15 +266,19 @@ fun FrnkSwipeable(
             ) {
                 content()
 
-                // While a reveal panel is open, intercept content taps to close it instead.
+                // While a reveal panel is open, intercept content taps to close it instead. On
+                // Android this control also takes the content's place for screen readers until it closes.
                 if (state.behavior == FrnkSwipeBehavior.Reveal && controller.isRevealed) {
+                    val closeLabel = Theme[strings][stringClose]
                     Box(
                         modifier =
                             Modifier
                                 .matchParentSize()
+                                .semantics { contentDescription = closeLabel }
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
+                                    indication = null,
+                                    role = Role.Button
                                 ) { scope.launch { controller.settleClosed() } }
                     )
                 }
@@ -238,6 +297,7 @@ private fun BoxScope.FrnkSwipeBackground(
     state: FrnkSwipeableState,
     controller: FrnkSwipeController,
     shape: Shape,
+    describeIdlePanel: Boolean,
     haptics: HapticFeedback,
     onAction: (FrnkSwipeAction) -> Unit,
     onAutoClose: () -> Unit
@@ -252,6 +312,7 @@ private fun BoxScope.FrnkSwipeBackground(
                     behavior = state.behavior,
                     shape = shape,
                     interactive = controller.revealedSide == FrnkSwipeDirection.Left,
+                    describeIdlePanel = describeIdlePanel,
                     haptics = haptics,
                     onAction = onAction,
                     onAutoClose = onAutoClose
@@ -264,6 +325,7 @@ private fun BoxScope.FrnkSwipeBackground(
                     behavior = state.behavior,
                     shape = shape,
                     interactive = controller.revealedSide == FrnkSwipeDirection.Right,
+                    describeIdlePanel = describeIdlePanel,
                     haptics = haptics,
                     onAction = onAction,
                     onAutoClose = onAutoClose
@@ -348,10 +410,12 @@ private fun FrnkSwipeActionPanel(
     behavior: FrnkSwipeBehavior,
     shape: Shape,
     interactive: Boolean,
+    describeIdlePanel: Boolean,
     haptics: HapticFeedback,
     onAction: (FrnkSwipeAction) -> Unit,
     onAutoClose: () -> Unit
 ) {
+    val described = interactive || describeIdlePanel
     when (behavior) {
         FrnkSwipeBehavior.Dismiss -> {
             val action = actions.first()
@@ -364,7 +428,13 @@ private fun FrnkSwipeActionPanel(
                 contentAlignment = alignment
             ) {
                 Box(modifier = Modifier.padding(horizontal = Theme[spacing][spacingXl])) {
-                    FrnkIcon(state = action.icon.copy(tint = action.contentColor))
+                    FrnkIcon(
+                        state =
+                            action.icon.copy(
+                                tint = action.contentColor,
+                                contentDescription = swipeActionName(action).takeIf { described }
+                            )
+                    )
                 }
             }
         }
@@ -395,7 +465,7 @@ private fun FrnkSwipeActionPanel(
                                     .background(Theme[colors][action.containerColor])
                                     .let {
                                         if (interactive) {
-                                            it.clickable {
+                                            it.clickable(role = Role.Button) {
                                                 haptics.perform(HapticType.Click)
                                                 onAction(action)
                                                 if (action.autoClose) onAutoClose()
@@ -406,7 +476,13 @@ private fun FrnkSwipeActionPanel(
                                     },
                             contentAlignment = Alignment.Center
                         ) {
-                            FrnkIcon(state = action.icon.copy(tint = action.contentColor))
+                            FrnkIcon(
+                                state =
+                                    action.icon.copy(
+                                        tint = action.contentColor,
+                                        contentDescription = swipeActionName(action).takeIf { described }
+                                    )
+                            )
                         }
                     }
                 }

@@ -18,6 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,7 +75,9 @@ import dev.jdgarita.frnk.ui.molecules.FrnkListRowState
 import dev.jdgarita.frnk.ui.molecules.FrnkSwipeAction
 import dev.jdgarita.frnk.ui.molecules.FrnkSwipeBehavior
 import dev.jdgarita.frnk.ui.molecules.FrnkSwipeDirection
+import dev.jdgarita.frnk.ui.molecules.FrnkSwipeable
 import dev.jdgarita.frnk.ui.molecules.FrnkSwipeableState
+import dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActionTarget
 import dev.jdgarita.frnk.ui.organisms.FrnkListSection
 import dev.jdgarita.frnk.ui.organisms.FrnkListSectionState
 import dev.jdgarita.frnk.ui.organisms.FrnkProfileHeader
@@ -90,6 +95,7 @@ import dev.jdgarita.frnk.ui.theme.colorOnSuccess
 import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.colorPrimary
 import dev.jdgarita.frnk.ui.theme.colorSuccess
+import dev.jdgarita.frnk.ui.theme.colorSurface
 import dev.jdgarita.frnk.ui.theme.colorSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.colors
 import dev.jdgarita.frnk.ui.theme.iconCheck
@@ -102,7 +108,10 @@ import dev.jdgarita.frnk.ui.theme.iconSearch
 import dev.jdgarita.frnk.ui.theme.icons
 import dev.jdgarita.frnk.ui.theme.rememberFrnkRipple
 import dev.jdgarita.frnk.ui.theme.shapeCard
+import dev.jdgarita.frnk.ui.theme.shapeMedium
 import dev.jdgarita.frnk.ui.theme.shapes
+import dev.jdgarita.frnk.ui.theme.spacing
+import dev.jdgarita.frnk.ui.theme.spacingMd
 import dev.jdgarita.frnk.ui.theme.stringCancel
 import dev.jdgarita.frnk.ui.theme.stringSearch
 import dev.jdgarita.frnk.ui.theme.stringSettings
@@ -260,12 +269,14 @@ private fun ComponentGallery(
             ) {
                 FrnkSwitch(
                     state = FrnkSwitchState.Content(checked = state.gallerySwitchOn),
-                    onCheckedChange = { onIntent(DemoHomeIntent.GallerySwitchChanged(it)) }
+                    onCheckedChange = { onIntent(DemoHomeIntent.GallerySwitchChanged(it)) },
+                    modifier = Modifier.semantics { contentDescription = "Example switch" }
                 )
                 FrnkText(state = FrnkTextState.BodySmall(text = if (state.gallerySwitchOn) "On" else "Off"))
                 FrnkSwitch(
                     state = FrnkSwitchState.Content(checked = true, enabled = false),
-                    onCheckedChange = {}
+                    onCheckedChange = {},
+                    modifier = Modifier.semantics { contentDescription = "Disabled example switch" }
                 )
                 FrnkText(state = FrnkTextState.BodySmall(text = "Disabled"))
             }
@@ -460,6 +471,42 @@ private fun ComponentGallery(
                     ),
                 onSwipeAction = { onEffect(DemoHomeEffect.Toast("${it.key} (dismiss)")) }
             )
+            FrnkText(
+                state =
+                    FrnkTextState.BodySmall(
+                        text = "Your own card (marked with frnkSwipeActionTarget)",
+                        color = colorOnSurfaceVariant
+                    )
+            )
+            FrnkSwipeable(
+                state =
+                    FrnkSwipeableState(
+                        behavior = FrnkSwipeBehavior.Reveal,
+                        direction = FrnkSwipeDirection.Right,
+                        rightActions = listOf(archiveAction, deleteAction)
+                    ),
+                onAction = { onEffect(DemoHomeEffect.Toast("${it.key} (card)")) }
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(Theme[shapes][shapeMedium])
+                            .background(Theme[colors][colorSurface])
+                            .clickable(role = Role.Button) { onEffect(DemoHomeEffect.Toast("Tapped the card")) }
+                            .frnkSwipeActionTarget()
+                            .padding(Theme[spacing][spacingMd])
+                ) {
+                    FrnkText(state = FrnkTextState.TitleMedium(text = "Clickable card"))
+                    FrnkText(
+                        state =
+                            FrnkTextState.BodySmall(
+                                text = "A screen reader offers Archive and Delete on it",
+                                color = colorOnSurfaceVariant
+                            )
+                    )
+                }
+            }
         }
 
         "FrnkLabeledValue" -> {

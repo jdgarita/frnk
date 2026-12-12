@@ -18,6 +18,17 @@ on `:ui-scaffolds` (tokens, theme, `FrnkScreen`, `FrnkNavDisplay`).
   the items only — no FAB. Vendored so the toolkit owns the bar's `UIKitView` update block (the upstream
   artifact exposed no Compose-driven hook), which re-applies theme changes in place instead of recreating.
 
+**Accessibility.** The bar is icon-only, so each item's `label` is its screen-reader name.
+- **Android:** each item is one node with `Role.Tab` and `selected`, inside a `selectableGroup()`. The group
+  is on a `Row` inside the toolbar, not on the toolbar (see `docs/DECISIONS.md`).
+- **iOS 26+:** the `UIKitView` sets `isNativeAccessibilityEnabled = true`. Without it Compose hides the whole
+  `UITabBar` from VoiceOver. `accessibilityLabel` is set on each `UITabBarItem`, and `UITabBar` reports
+  selection itself. The cost: the view hides what is behind it from VoiceOver. A row whose text is completely
+  covered has no name until it is scrolled clear, and fixed content that is completely covered cannot be
+  reached. So the `UIKitView` is only as tall as the bar (68 pt), its 20 pt margins are Compose padding, and
+  `reservedHeight` is at least 88 dp. Keep all three when you change the bar (see `docs/DECISIONS.md`).
+- **Older iOS:** the name is on the `NavigationBarItem`, not on its icon.
+
 The bar renders a **fixed three-tab** shape — `Home · <custom> · Settings` — where **Home and Settings are
 toolkit-fixed** and the **middle tab is host-provided** (via `FrnkCustomTab`, below). Both fixed tabs + the
 custom one are assembled inside `FrnkNestedNavScaffold` (below), with no FAB. Each tab is a **real navigable
@@ -164,6 +175,27 @@ per-tab back stacks (all in `FrnkNestedNavViewModel`) + bar-inset. The reference
 - `iosMain`: `implementation(libs.compose.material3.expressive)` — Material3 for the **vendored** bar's
   older-iOS `ComposeNavigationBar` fallback (previously transitive from the dropped `adaptive-nav-bar`
   artifact). The bar engine itself is vendored under `ui.bottomnav.vendor` — no external bar dependency.
+
+## Tests
+
+- `commonTest`: `FrnkNestedNavViewModelTest`, and `ReservedBarHeightTest` for the height behind `reservedHeight`.
+- `androidHostTest`: `FrnkBottomFloatingBarSemanticsTest`, a Robolectric Compose test of what TalkBack gets
+  from the Android bar.
+
+**The iOS bars have no automated test.** After a change to the iOS 26+ bar, check it by hand:
+
+1. Run `make xcframework`, then run `iosDemoApp` from Xcode on an iOS 26+ simulator with a home indicator, and
+   again on an iPhone SE.
+2. Open Xcode > Open Developer Tool > Accessibility Inspector and choose the simulator as the target.
+3. Inspect the bar. Each of the three tabs has its label, and only the current one is selected. Tap each tab.
+4. Open Settings and scroll slowly. A row whose text shows above or below the bar has its name. A row whose
+   text is completely behind the bar has none. That is the known cost, and no row clear of the bar may lose
+   its name.
+5. Scroll Home, Components and Settings to the end. The last item is above the bar and has its name.
+6. Hold a tab and drag across the bar, in light and dark. The glass, its shadow and the moving selection are
+   not clipped.
+
+The module applies `frnk.kmp.library.composehosttest`.
 
 ## Rules
 

@@ -77,6 +77,27 @@ old entry instead of stacking a new one on top.
 - **Tab selection and per-tab back stacks live in `FrnkNestedNavViewModel`.** One live stack is
   rendered and the others are saved as snapshots. They survive configuration changes, not process
   death. (2026-06-24)
+- **Material hides two things from screen readers in an icon-only bar.** `HorizontalFloatingToolbar` wraps
+  its content in a semantics node of its own, so the Android bar puts `selectableGroup()` on a `Row` inside
+  the toolbar, where the tabs are its direct children. `NavigationBarItem` clears the selected icon's
+  semantics when `label` is not null, even if the label draws nothing, so the iOS fallback names the item
+  and not the icon. (2026-12-11)
+- **The native iOS bar turns on `isNativeAccessibilityEnabled`.** Compose hides a `UIKitView` from VoiceOver
+  by default, so the tabs were unreachable, not only unnamed. Compose advises against the flag for simple
+  views, but a `UITabBar` already gives each tab a name, a role and its state, and a Compose copy could drift
+  from it. The cost: Compose removes what the view covers from the accessibility tree. A row whose text is
+  completely covered loses its name, even if part of the row shows. This was seen in the accessibility tree on
+  the simulator, without VoiceOver. From reading the Compose source, VoiceOver can still focus such a row in a
+  scrolling list. When the whole row is inside the safe area, it does not scroll the row clear as it does for
+  one below the screen. Content that does not scroll is, from the same source, not focusable at all while it
+  is completely covered. The flag stays on because the alternative is worse: without it no tab can be reached
+  on any screen, while a covered row gets its name back after a scroll. (2026-12-11)
+- **The native iOS bar's view is only as tall as the bar.** It was 108 pt: the 68 pt bar and two transparent
+  20 pt margins. With `isNativeAccessibilityEnabled` on, the margins would hide content too. They are now
+  Compose padding, which hides nothing, so the bar covers 68 pt. The padding still swallows touches, so a tap
+  that just misses the bar does not open the row behind it. `reservedHeight` is at least 88 dp there, the top
+  of the bar, because 80 dp plus the system inset is too little on a device without a home indicator.
+  (2026-12-11)
 
 ### Back, routes and app root
 
@@ -115,6 +136,23 @@ old entry instead of stacking a new one on top.
   `PersistentHapticFeedback`, so no effect has to keep two copies in sync. The storage key is required
   and owned by the host. `FrnkApp` reads it from the global Koin, because Compose's `getKoin()` can
   return a stale graph after Koin restarts in one process, as in Robolectric suites. (2026-09-30)
+- **`FrnkSwipeable` never places its accessibility actions by itself.** Screen readers read custom actions only
+  from the element they focus, so that element must merge its descendants. A merging node is never merged into
+  its parent, so adding one around or inside host content takes the name from the host's own control or adds a
+  stop. Compose has no public way to see whether content has such a control, so the host marks the element with
+  `Modifier.frnkSwipeActionTarget()`, and unmarked content is left alone. `FrnkListRow(swipe = …)` knows its
+  own control: the row's button, or without `onClick` the outer element, where the caller's `modifier` may hold
+  a `combinedClickable`. (2026-12-11)
+- **An open swipe panel covers the content with its "Close" control.** Compose on Android leaves out every node
+  that a later control covers, so TalkBack does not reach the content until the panel closes. The outer element
+  of a `FrnkListRow` without `onClick` is not covered and stays reachable, but its text is. The row therefore
+  gets its title and subtitle as a content description while the panel is open, and not during a drag, when its
+  text is still there and would be read twice. A row with `onClick` gets the same description. Android never
+  reaches it. From reading the Compose source, iOS may, but this was not checked on a device. (2026-12-11)
+- **One swipe action is offered per name.** Android finds a custom action by its label and runs the first
+  match, so a second action with the same name would run the wrong one. (2026-12-11)
+- **The search field's name is a child of the field once it has text.** A `contentDescription` on the field
+  itself is read instead of the typed text on Android. (2026-12-11)
 
 ## MVI
 

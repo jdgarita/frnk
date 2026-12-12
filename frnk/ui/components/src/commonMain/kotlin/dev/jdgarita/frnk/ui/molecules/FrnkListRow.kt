@@ -9,10 +9,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import com.composeunstyled.theme.ThemeToken
@@ -23,6 +28,7 @@ import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
+import dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActions
 import dev.jdgarita.frnk.ui.theme.colorBackground
 import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.shapeMedium
@@ -60,6 +66,26 @@ sealed interface FrnkListRowState {
  * reported through [onSwipeAction]. While swiping, the sliding row paints an opaque [surfaceColor] so
  * the action panel only shows once dragged aside; set [surfaceColor] to the host's backdrop when the
  * row sits on a non-default surface (e.g. a `colorSurface` card) — it defaults to [colorBackground].
+ * A screen reader gets the same actions on the row itself, so give each one a different name (see
+ * [FrnkSwipeable]). They sit on the row's button, or without [onClick] on the element that takes
+ * [modifier], together with the row's text and a control the modifier adds, such as `combinedClickable` or
+ * `toggleable`. `customActions` set in [modifier] then replace them. While the panel is open, a tap between
+ * its buttons still reaches a control in [modifier].
+ *
+ * A row that offers actions is one stop for a screen reader, and a control in [trailing] stays a stop of its
+ * own. Do not wrap the row in a clickable parent: the parent would have no name. A row without [onClick] that
+ * offers no action, because [swipe] is disabled or no action has a name, is read text by text, as without
+ * [swipe].
+ *
+ * **A switch in [trailing] needs a name.** The row's title does not name it, because the switch is a
+ * control of its own. Choose one:
+ * - Name the switch: `FrnkSwitch(…, modifier = Modifier.semantics { contentDescription = title })`. The
+ *   row can keep its own [onClick].
+ * - Make the row the switch, so a tap anywhere on it toggles. Pass
+ *   `Modifier.toggleable(value, role = Role.Switch) { … }` as [modifier] and a display-only
+ *   `FrnkSwitch(onCheckedChange = null)` as [trailing]. Leave [onClick] `null`, and perform
+ *   `HapticType.Selection` in the callback, because neither the row nor the switch does it then. Do not use
+ *   [onClick] for this: it makes the row a button that never says whether it is on. This works with [swipe].
  */
 @Composable
 fun FrnkListRow(
@@ -71,19 +97,58 @@ fun FrnkListRow(
     onSwipeAction: (FrnkSwipeAction) -> Unit = {},
     surfaceColor: ThemeToken<Color> = colorBackground
 ) {
-    if (swipe == null || state is FrnkListRowState.Skeleton) {
+    if (swipe == null || state !is FrnkListRowState.Content) {
         FrnkListRowContent(state = state, onClick = onClick, trailing = trailing, modifier = modifier)
     } else {
-        FrnkSwipeable(
+        val controller = rememberFrnkSwipeController()
+        val swipeActions = rememberFrnkSwipeActions(swipe, controller, onSwipeAction)
+        // The actions sit on the row's control. Without onClick that is the caller's modifier, which may hold
+        // a combinedClickable of its own, so the text and the actions join that node.
+        val clickable = onClick != null
+        val openName = rememberNameWhileOpen(state, controller)
+        FrnkSwipeableLayout(
             state = swipe,
             onAction = onSwipeAction,
-            modifier = modifier,
-            contentBackground = surfaceColor
+            modifier =
+                if (clickable) {
+                    modifier
+                } else {
+                    modifier.frnkSwipeActions(swipeActions, openName)
+                },
+            controller = controller,
+            contentBackground = surfaceColor,
+            describeIdlePanel = clickable
         ) {
-            FrnkListRowContent(state = state, onClick = onClick, trailing = trailing)
+            FrnkListRowContent(
+                state = state,
+                onClick = onClick,
+                trailing = trailing,
+                swipeActions = if (clickable) swipeActions else emptyList(),
+                openName = openName
+            )
         }
     }
 }
+
+/**
+ * The row's text while its panel is open or settling open, `null` otherwise. The text is then covered or off
+ * the screen, so a screen reader can drop it, and a row it still reaches would lose its name. During a drag
+ * the text is still there, and a name would make it read twice.
+ */
+@Composable
+private fun rememberNameWhileOpen(
+    state: FrnkListRowState.Content,
+    controller: FrnkSwipeController
+): State<String?> =
+    remember(state, controller) {
+        derivedStateOf {
+            if (controller.isRevealed) {
+                listOfNotNull(state.title, state.subtitle).joinToString()
+            } else {
+                null
+            }
+        }
+    }
 
 /** The row body shared by the plain and swipe-wrapped paths. */
 @Composable
@@ -91,7 +156,9 @@ private fun FrnkListRowContent(
     state: FrnkListRowState,
     onClick: (() -> Unit)?,
     trailing: (@Composable () -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    swipeActions: List<CustomAccessibilityAction> = emptyList(),
+    openName: State<String?>? = null
 ) {
     val content =
         when (state) {
@@ -112,14 +179,15 @@ private fun FrnkListRowContent(
                 .clip(Theme[shapes][shapeMedium])
                 .let {
                     if (interactive) {
-                        it.clickable {
+                        it.clickable(role = Role.Button) {
                             haptics.perform(HapticType.Click)
                             onClick()
                         }
                     } else {
                         it
                     }
-                }.padding(horizontal = Theme[spacing][spacingMd], vertical = Theme[spacing][spacingSm]),
+                }.frnkSwipeActions(swipeActions, openName)
+                .padding(horizontal = Theme[spacing][spacingMd], vertical = Theme[spacing][spacingSm]),
         horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingMd]),
         verticalAlignment = Alignment.CenterVertically
     ) {

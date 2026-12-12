@@ -1,10 +1,15 @@
 package dev.jdgarita.frnk.ui.atoms
 
+import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +23,8 @@ import dev.jdgarita.frnk.ui.theme.FrnkIconSource
 import dev.jdgarita.frnk.ui.theme.FrnkStringSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalTestApi::class)
 class FrnkTopAppBarTest : RobolectricComposeTest() {
@@ -101,6 +108,58 @@ class FrnkTopAppBarTest : RobolectricComposeTest() {
             }
             onNodeWithContentDescription("Clear search").assertIsDisplayed()
             onNodeWithText(placeholder).assertDoesNotExist()
+        }
+
+    @Test
+    fun searchField_withText_keepsThePlaceholderAsItsNameAndStillReadsTheText() =
+        runComposeUiTest {
+            lateinit var view: View
+            setFrnkContent {
+                view = LocalView.current
+                FrnkTopAppBar(
+                    state =
+                        FrnkTopAppBarState(
+                            title = FrnkStringSource.Raw("Settings"),
+                            isSearchActive = true,
+                            searchQuery = "kotlin",
+                            searchPlaceholder = placeholder,
+                            applyStatusBarPadding = false
+                        )
+                )
+            }
+
+            val field = onNode(hasSetTextAction()).assertContentDescriptionEquals(placeholder).fetchSemanticsNode()
+            assertEquals("kotlin", field.config.getOrNull(SemanticsProperties.EditableText)?.text)
+
+            // TalkBack reads a field's contentDescription instead of its text, so the name must be a child.
+            val child = onNodeWithContentDescription(placeholder, useUnmergedTree = true).fetchSemanticsNode()
+            runOnIdle {
+                val fieldInfo = assertNotNull(view.accessibilityNodeFor(field))
+                assertEquals("kotlin", fieldInfo.text.toString())
+                assertNull(fieldInfo.contentDescription)
+                assertEquals(true, fieldInfo.isEditable)
+                assertEquals(placeholder, assertNotNull(view.accessibilityNodeFor(child)).contentDescription)
+            }
+        }
+
+    @Test
+    fun searchField_empty_hasThePlaceholderAsItsNameOnce() =
+        runComposeUiTest {
+            setFrnkContent {
+                FrnkTopAppBar(
+                    state =
+                        FrnkTopAppBarState(
+                            title = FrnkStringSource.Raw("Settings"),
+                            isSearchActive = true,
+                            searchPlaceholder = placeholder,
+                            applyStatusBarPadding = false
+                        )
+                )
+            }
+
+            val field = onNode(hasSetTextAction()).fetchSemanticsNode()
+            assertEquals(listOf(placeholder), field.config.getOrNull(SemanticsProperties.Text)?.map { it.text })
+            assertNull(field.config.getOrNull(SemanticsProperties.ContentDescription))
         }
 
     @Test
