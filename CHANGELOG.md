@@ -52,11 +52,15 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 - **Tabs, Settings toggles and segments are readable by TalkBack and VoiceOver.** There is no visual
   change and no host code to write.
-  - **Tab bar** (`:ui-bottom-nav`): on iOS 26 and later, each icon-only tab now has its label as its
-    VoiceOver name. Before iOS 26, the selected tab had lost its name and has it back. On Android, each
-    item is now a tab that reports whether it is selected. It was a plain button.
+  - **Tab bar** (`:ui-bottom-nav`): on iOS 26 and later, VoiceOver could not reach the tabs at all. Each one is
+    now a button named by its label that reports whether it is selected. Before iOS 26, the selected tab had
+    lost its name and has it back. On Android, each item is now a tab that reports whether it is selected. It
+    was a plain button.
     TalkBack does not offer to activate a tab that is already selected, so use back to return to its root.
     A normal re-tap still works.
+    **What hosts must check on iOS 26 and later:** content fully behind the bar's area (108 pt high, full
+    width) is treated as off screen. Reserve `LocalFrnkBottomBarInset` so your last item scrolls clear of it.
+    A UI test that looks up a tab's name may now find the tab as well as a title with the same text.
   - **Settings toggle row** (`:ui-scaffolds`): the row is one switch named by its title and subtitle. The
     switch had no name.
   - **`FrnkSegmentedControl`** (`:ui-components`): each segment is a radio button that reports whether it

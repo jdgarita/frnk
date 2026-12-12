@@ -62,8 +62,10 @@ import platform.objc.objc_setAssociatedObject
  * static views **once**, and the `update` block drives the changing state — selection sync and theme-color
  * re-application — without a recreate.
  *
- * **Named for VoiceOver.** Upstream gave an icon-only item (`showLabel = false`) no accessible name. Here
- * both bars name such an item with `contentDescription ?: title`. When the label is visible, its title is read.
+ * **Reachable and named for VoiceOver.** Compose hides a native view from assistive technology by default, so
+ * VoiceOver could not reach the tabs of the native bar at all. `isNativeAccessibilityEnabled = true` exposes
+ * them. Upstream also gave an icon-only item (`showLabel = false`) no accessible name. Here both bars name
+ * such an item with `contentDescription ?: title`. When the label is visible, its title is read.
  *
  * The bar is **full-width and static** (no FAB). iOS-26+ renders the native glass `UITabBar`; older iOS
  * falls back to [ComposeNavigationBar].
@@ -141,6 +143,8 @@ private fun IosNavBarVersion26(
                     .height(metrics.rootHeightPx.dp),
             properties =
                 UIKitInteropProperties(
+                    // Off by default, and then Compose hides every native tab from VoiceOver.
+                    isNativeAccessibilityEnabled = true,
                     placedAsOverlay = true,
                     interactionMode = UIKitInteropInteractionMode.NonCooperative
                 ),

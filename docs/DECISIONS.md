@@ -82,6 +82,12 @@ old entry instead of stacking a new one on top.
   the toolbar, where the tabs are its direct children. `NavigationBarItem` clears the selected icon's
   semantics when `label` is not null, even if the label draws nothing, so the iOS fallback names the item
   and not the icon. (2026-12-11)
+- **The native iOS bar turns on `isNativeAccessibilityEnabled`.** Compose hides a `UIKitView` from VoiceOver by
+  default, so the tabs were unreachable, not only unnamed. Compose advises against the flag for simple views,
+  but a `UITabBar` already gives each tab a name, a role and its state, and a Compose copy could drift from it.
+  The cost: Compose treats whatever the view fully covers as off screen. From reading the Compose source,
+  VoiceOver can still move to a covered row in a scrolling list, as it does to a row below the screen. Content
+  that does not scroll has to stay above `LocalFrnkBottomBarInset`. (2026-12-11)
 
 ### Back, routes and app root
 

@@ -21,7 +21,10 @@ on `:ui-scaffolds` (tokens, theme, `FrnkScreen`, `FrnkNavDisplay`).
 **Accessibility.** The bar is icon-only, so each item's `label` is its screen-reader name.
 - **Android:** each item is one node with `Role.Tab` and `selected`, inside a `selectableGroup()`. The group
   is on a `Row` inside the toolbar, not on the toolbar (see `docs/DECISIONS.md`).
-- **iOS 26+:** `accessibilityLabel` is set on each `UITabBarItem`. `UITabBar` reports selection itself.
+- **iOS 26+:** the `UIKitView` sets `isNativeAccessibilityEnabled = true`. Without it Compose hides the whole
+  `UITabBar` from VoiceOver. `accessibilityLabel` is set on each `UITabBarItem`, and `UITabBar` reports
+  selection itself. Compose treats content fully behind the bar's area as off screen, so content needs
+  `LocalFrnkBottomBarInset` (see `docs/DECISIONS.md`).
 - **Older iOS:** the name is on the `NavigationBarItem`, not on its icon.
 
 The bar renders a **fixed three-tab** shape — `Home · <custom> · Settings` — where **Home and Settings are
