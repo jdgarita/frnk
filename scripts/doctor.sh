@@ -8,6 +8,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOCAL_PROPERTIES="$REPO_ROOT/local.properties"
+GRADLE_USER_PROPERTIES="${GRADLE_USER_HOME:-${HOME:-}/.gradle}/gradle.properties"
 IOS_SECRETS="$REPO_ROOT/demo/ios-app/Configuration/Secrets.xcconfig"
 
 failures=0
@@ -31,10 +32,12 @@ note() {
     fi
 }
 
-# Prints a value from local.properties, read the way java.util.Properties does: "#" and "!" start a
-# comment line, and the last duplicate wins. Use it to test a value. Never echo the result.
+# Prints a value from a properties file (default: local.properties), read the way java.util.Properties
+# does: "#" and "!" start a comment line, and the last duplicate wins. Fails when the property is absent;
+# a blank one is present. Use it to test a value. Never echo the result.
 property_value() {
-    [[ -f "$LOCAL_PROPERTIES" ]] || return 0
+    local file="${2:-$LOCAL_PROPERTIES}"
+    [[ -f "$file" ]] || return 1
     LC_ALL=C awk -v name="$1" '
         { sub(/\r$/, ""); sub(/^[ \t]+/, "") }
         /^[#!]/ || index($0, name) != 1 { next }
@@ -43,9 +46,10 @@ property_value() {
             if (rest !~ /^([ \t=:]|$)/) next
             sub(/^[ \t]*[=:]?[ \t]*/, "", rest)
             value = rest
+            found = 1
         }
-        END { print value }
-    ' "$LOCAL_PROPERTIES"
+        END { print value; exit !found }
+    ' "$file"
 }
 
 has_property() {
@@ -87,10 +91,19 @@ else
         test -d "${ANDROID_HOME:-/nonexistent}"
 fi
 
-# Same order as :analytics-posthog's build script: an exported variable wins over local.properties even
-# when it is blank, and the value is trimmed. A Gradle property wins over both but is not visible from
-# here: -PPOSTHOG_API_KEY, a line in ~/.gradle/gradle.properties, or ORG_GRADLE_PROJECT_POSTHOG_API_KEY.
-if [[ -n "${POSTHOG_API_KEY+set}" ]]; then
+# Same order as :analytics-posthog's build script: a Gradle property, then the environment variable, then
+# local.properties. Gradle itself looks for the property in ORG_GRADLE_PROJECT_*, then gradle.properties in
+# the Gradle user home, then the one in the repo root. The first source that sets the key wins even when it
+# is blank, and the value is trimmed. Properties given on the Gradle command line (-P, -D) win over all of
+# these but are not visible from here.
+if [[ -n "${ORG_GRADLE_PROJECT_POSTHOG_API_KEY+set}" ]]; then
+    posthog_source="ORG_GRADLE_PROJECT_POSTHOG_API_KEY"
+    posthog_key="$ORG_GRADLE_PROJECT_POSTHOG_API_KEY"
+elif posthog_key="$(property_value POSTHOG_API_KEY "$GRADLE_USER_PROPERTIES")"; then
+    posthog_source="gradle.properties in the Gradle user home"
+elif posthog_key="$(property_value POSTHOG_API_KEY "$REPO_ROOT/gradle.properties")"; then
+    posthog_source="the repo's gradle.properties"
+elif [[ -n "${POSTHOG_API_KEY+set}" ]]; then
     posthog_source="the environment (overrides local.properties)"
     posthog_key="$POSTHOG_API_KEY"
 else
@@ -102,11 +115,11 @@ has_posthog_key() {
     [[ "$posthog_key" == phc_* ]]
 }
 if [[ -z "$posthog_key" ]]; then
-    posthog_label="POSTHOG_API_KEY (missing or blank in $posthog_source; the build fails without it)"
+    posthog_label="POSTHOG_API_KEY (missing or blank in $posthog_source; the build fails without it, unless you pass -PPOSTHOG_API_KEY)"
 elif has_posthog_key; then
     posthog_label="POSTHOG_API_KEY (from $posthog_source)"
 else
-    posthog_label="POSTHOG_API_KEY (the value in $posthog_source does not start with phc_; the build fails)"
+    posthog_label="POSTHOG_API_KEY (the value in $posthog_source does not start with phc_; the build fails, unless you pass -PPOSTHOG_API_KEY)"
 fi
 check "$posthog_label" has_posthog_key
 
