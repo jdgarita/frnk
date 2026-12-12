@@ -43,10 +43,11 @@ internal fun reservedBarHeight(
 /** Shared layout metrics for the toolkit's adaptive bottom bar ([FrnkBottomFloatingBar]). */
 object FrnkNavBarDefaults {
     /**
-     * Body height of the bar. A deliberate **over-approximation** shared across both engines (the Android
-     * floating pill is shorter; the iOS `UITabBar` is ~49pt + safe area) — over-reserving is safer than
-     * clipping the last content item. Internal because hosts should reserve [reservedHeight] (body + the
-     * bottom system-bar inset) when padding scrollable content.
+     * Space kept for the bar above the bottom system inset, shared by all engines. It is not the height of
+     * the bar. The native iOS 26+ bar is 68 pt high and sits 20 pt above the bottom of the screen, whatever
+     * the system inset is. Its top is therefore at 88 pt, which this value alone does not clear, so
+     * [MinReservedBarHeight] covers a device without a home indicator. Internal because hosts should reserve
+     * [reservedHeight] when padding scrollable content.
      */
     internal val BarHeight: Dp = 80.dp
 

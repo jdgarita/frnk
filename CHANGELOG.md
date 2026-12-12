@@ -66,8 +66,9 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   example `Modifier.semantics { contentDescription = … }`.
 - **The space reserved for the tab bar is at least 88 dp on iOS 26 and later** (`:ui-bottom-nav`).
   `FrnkNavBarDefaults.reservedHeight` and `LocalFrnkBottomBarInset` now always clear the native bar.
-  **What hosts see:** on an iPhone without a home indicator, such as the iPhone SE, they grow by 8 dp, from 80
-  to 88, so scrolled content ends 8 dp higher. Other devices, older iOS and Android keep their values.
+  **What hosts see:** on iOS 26 and later, on a device without a home indicator, such as the iPhone SE or an
+  iPad with a Home button, they grow from 80 to 88 dp, so scrolled content ends 8 dp higher. With a home
+  indicator the values were already above 88 dp and do not change. Older iOS and Android do not change either.
 - **Sentry is upgraded: sentry-kmp 0.30.0**, which bundles sentry-android 8.64.0 and is built against
   sentry-cocoa 9.35.0. **iOS hosts must move their `sentry-cocoa` Swift package to 9.35.x** ("Up to Next
   Minor" from 9.35.0), to match sentry-kmp.
@@ -123,7 +124,8 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
     is 68 pt high, the full width of the screen, and 20 pt above its bottom edge. A line of text completely
     behind it is missing from its row's spoken name until you scroll the line into view. If that is all the
     row's text, the row has no name, even while part of the row shows. Content that does not scroll and is
-    completely behind it cannot be reached. `FrnkScreenScaffold` reserves the space. On your own screens, add
+    completely behind it cannot be reached. `FrnkScreenScaffold` includes the space in the padding it passes
+    to its content, and your content must apply that padding. On your own screens, add
     `LocalFrnkBottomBarInset` to the bottom padding.
     A UI test that looks up a tab's name may now find the tab as well as a title with the same text.
   - **Settings toggle row** (`:ui-scaffolds`): the row is one switch named by its title and subtitle. The
