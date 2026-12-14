@@ -155,6 +155,13 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 - **Other updates:** AGP 9.5.3, KSP 2.3.15 and navigation3-runtime 1.2.2. Hosts that read frnk's version
   catalog get them with it. Robolectric, used only in tests, goes from 4.17 to 4.18.1, a minor update that
   drops SDK 23. That matters only to hosts that take Robolectric from frnk's catalog.
+- **kotlinx-serialization is 1.13.0** (was 1.12.0). It undoes a breaking change in 1.12.0: `Json` no longer
+  wraps almost every exception thrown by a serializer in a `JsonException`. frnk uses only
+  `kotlinx-serialization-core`, so its own behaviour does not change.
+  **What hosts must check:** only a host that uses `Json`. Code written for 1.12.0 that catches `JsonException`
+  to handle an exception from a custom serializer or a `@Serializable` class constructor must catch the
+  original exception again. Invalid arrays such as `[1]2]`, which `parseToJsonElement` accepted, are now
+  rejected.
 
 ### Fixed
 
