@@ -15,6 +15,8 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-25
+
 ### Added
 
 - **A failed RevenueCat entitlement verification is reported to Sentry** (`:monetization-impl`). When the
@@ -990,7 +992,8 @@ Initial tagged release of the capability-based KMP toolkit.
 - `:shared-demo` KMP module + `DemoKit.xcframework` powering `androidDemoApp` / `iosDemoApp`. Internal-only — not part of the consumer surface.
 - `Frnk.VERSION` constant in `shared-utils` for runtime introspection.
 
-[Unreleased]: https://github.com/jdgarita/frnk/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/jdgarita/frnk/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/jdgarita/frnk/releases/tag/v0.15.0
 [0.14.1]: https://github.com/jdgarita/frnk/releases/tag/v0.14.1
 [0.14.0]: https://github.com/jdgarita/frnk/releases/tag/v0.14.0
 [0.13.1]: https://github.com/jdgarita/frnk/releases/tag/v0.13.1
