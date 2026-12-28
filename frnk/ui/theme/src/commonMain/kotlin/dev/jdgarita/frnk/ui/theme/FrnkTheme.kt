@@ -29,7 +29,9 @@ import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import dev.jdgarita.frnk.ui.haptics.rememberFrnkHaptics
 import dev.jdgarita.frnk.ui.tokens.FrnkColors
 import dev.jdgarita.frnk.ui.tokens.FrnkIconSize
+import dev.jdgarita.frnk.ui.tokens.FrnkOpacity
 import dev.jdgarita.frnk.ui.tokens.FrnkShapes
+import dev.jdgarita.frnk.ui.tokens.FrnkSize
 import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
 import dev.jdgarita.frnk.ui.tokens.FrnkTypography
 import dev.jdgarita.frnk.utils.applyNativeInterfaceStyle
@@ -55,6 +57,16 @@ val modal = ThemeToken<Shadow>("modal")
 // per token via FrnkThemeConfig.spacingOverrides / iconSizeOverrides.
 val spacing = ThemeProperty<Dp>("spacing")
 val iconSizes = ThemeProperty<Dp>("iconSizes")
+
+// Component dimensions and opacities. Defaults come from FrnkSize / FrnkOpacity; hosts override per token
+// via FrnkThemeConfig.sizeOverrides / opacityOverrides.
+val sizes = ThemeProperty<Dp>("sizes")
+val opacities = ThemeProperty<Float>("opacities")
+
+// The letter case of each text role. Its tokens have the same names as the textRole* tokens, so the case
+// of a role is Theme[letterCases][ThemeToken(role.name)]. Hosts override it, keyed by the text role token,
+// via FrnkThemeConfig.letterCaseOverrides.
+val letterCases = ThemeProperty<FrnkLetterCase>("letterCases")
 
 // Optional axes the toolkit's own atoms don't consume, but a host design language can populate via
 // FrnkThemeConfig.shadowOverrides / indicationOverrides and read back as Theme[shadows][...] /
@@ -134,17 +146,40 @@ val shapeBottomSheet = ThemeToken<Shape>("shape_bottom_sheet")
 
 // region Spacing tokens (Dp). Prefixed `spacing*` so they don't shadow common locals.
 val spacingNone = ThemeToken<Dp>("spacing_none")
+val spacing2 = ThemeToken<Dp>("spacing_2")
 val spacingXxs = ThemeToken<Dp>("spacing_xxs")
+val spacing6 = ThemeToken<Dp>("spacing_6")
 val spacingXs = ThemeToken<Dp>("spacing_xs")
 val spacingSm = ThemeToken<Dp>("spacing_sm")
 val spacingMd = ThemeToken<Dp>("spacing_md")
+val spacing20 = ThemeToken<Dp>("spacing_20")
 val spacingLg = ThemeToken<Dp>("spacing_lg")
 val spacingXl = ThemeToken<Dp>("spacing_xl")
 val spacingXxl = ThemeToken<Dp>("spacing_xxl")
-val spacingScreenPadding = ThemeToken<Dp>("spacing_screen_padding")
-val spacingIconPadding = ThemeToken<Dp>("spacing_icon_padding")
-val spacingListItemPadding = ThemeToken<Dp>("spacing_list_item_padding")
-val spacingSectionSpacing = ThemeToken<Dp>("spacing_section_spacing")
+
+@Deprecated(
+    message = "Renamed to spacingScreenEdge. This is the same token, so an override that uses it still works.",
+    replaceWith = ReplaceWith("spacingScreenEdge", "dev.jdgarita.frnk.ui.theme.spacingScreenEdge")
+)
+val spacingScreenPadding: ThemeToken<Dp> get() = spacingScreenEdge
+
+@Deprecated(
+    message = "Renamed to spacingInlineIconGap. This is the same token, so an override that uses it still works.",
+    replaceWith = ReplaceWith("spacingInlineIconGap", "dev.jdgarita.frnk.ui.theme.spacingInlineIconGap")
+)
+val spacingIconPadding: ThemeToken<Dp> get() = spacingInlineIconGap
+
+@Deprecated(
+    message = "Renamed to spacingCardPadding. This is the same token, so an override that uses it still works.",
+    replaceWith = ReplaceWith("spacingCardPadding", "dev.jdgarita.frnk.ui.theme.spacingCardPadding")
+)
+val spacingListItemPadding: ThemeToken<Dp> get() = spacingCardPadding
+
+@Deprecated(
+    message = "Renamed to spacingSectionGap. This is the same token, so an override that uses it still works.",
+    replaceWith = ReplaceWith("spacingSectionGap", "dev.jdgarita.frnk.ui.theme.spacingSectionGap")
+)
+val spacingSectionSpacing: ThemeToken<Dp> get() = spacingSectionGap
 // endregion
 
 // region Icon-size tokens (Dp).
@@ -158,6 +193,18 @@ val iconSizeButton = ThemeToken<Dp>("icon_size_button")
 val iconSizeFab = ThemeToken<Dp>("icon_size_fab")
 val iconSizeAppBar = ThemeToken<Dp>("icon_size_app_bar")
 val iconSizeEmptyState = ThemeToken<Dp>("icon_size_empty_state")
+// endregion
+
+// region Size tokens (Dp). FrnkTheme never resolves sizeTouchTarget below 48 dp.
+val sizeControlHeight = ThemeToken<Dp>("size_control_height")
+val sizeControlHeightCompact = ThemeToken<Dp>("size_control_height_compact")
+val sizeRowMinHeight = ThemeToken<Dp>("size_row_min_height")
+val sizeTouchTarget = ThemeToken<Dp>("size_touch_target")
+val sizeBorder = ThemeToken<Dp>("size_border")
+// endregion
+
+// region Opacity tokens (0 to 1).
+val opacityDisabled = ThemeToken<Float>("opacity_disabled")
 // endregion
 
 enum class Appearance {
@@ -251,27 +298,22 @@ internal val DefaultShapes: Map<ThemeToken<Shape>, Shape> =
         shapeMedium to FrnkShapes.medium,
         shapeLarge to FrnkShapes.large,
         shapeExtraLarge to FrnkShapes.extraLarge,
-        shapeFull to FrnkShapes.full,
-        shapeButton to FrnkShapes.button,
-        shapeCard to FrnkShapes.card,
-        shapeTextField to FrnkShapes.textField,
-        shapeBottomSheet to FrnkShapes.bottomSheet
+        shapeFull to FrnkShapes.full
     )
 
 internal val DefaultSpacing: Map<ThemeToken<Dp>, Dp> =
     mapOf(
         spacingNone to FrnkSpacing.none,
+        spacing2 to FrnkSpacing.spacing2,
         spacingXxs to FrnkSpacing.xxs,
+        spacing6 to FrnkSpacing.spacing6,
         spacingXs to FrnkSpacing.xs,
         spacingSm to FrnkSpacing.sm,
         spacingMd to FrnkSpacing.md,
+        spacing20 to FrnkSpacing.spacing20,
         spacingLg to FrnkSpacing.lg,
         spacingXl to FrnkSpacing.xl,
-        spacingXxl to FrnkSpacing.xxl,
-        spacingScreenPadding to FrnkSpacing.screenPadding,
-        spacingIconPadding to FrnkSpacing.iconPadding,
-        spacingListItemPadding to FrnkSpacing.listItemPadding,
-        spacingSectionSpacing to FrnkSpacing.sectionSpacing
+        spacingXxl to FrnkSpacing.xxl
     )
 
 internal val DefaultIconSizes: Map<ThemeToken<Dp>, Dp> =
@@ -281,12 +323,20 @@ internal val DefaultIconSizes: Map<ThemeToken<Dp>, Dp> =
         iconSizeMd to FrnkIconSize.md,
         iconSizeLg to FrnkIconSize.lg,
         iconSizeXl to FrnkIconSize.xl,
-        iconSizeXxl to FrnkIconSize.xxl,
-        iconSizeButton to FrnkIconSize.button,
-        iconSizeFab to FrnkIconSize.fab,
-        iconSizeAppBar to FrnkIconSize.appBar,
-        iconSizeEmptyState to FrnkIconSize.emptyState
+        iconSizeXxl to FrnkIconSize.xxl
     )
+
+internal val DefaultSizes: Map<ThemeToken<Dp>, Dp> =
+    mapOf(
+        sizeControlHeight to FrnkSize.controlHeight,
+        sizeControlHeightCompact to FrnkSize.controlHeightCompact,
+        sizeRowMinHeight to FrnkSize.rowMinHeight,
+        sizeTouchTarget to FrnkSize.touchTarget,
+        sizeBorder to FrnkSize.border
+    )
+
+internal val DefaultOpacities: Map<ThemeToken<Float>, Float> =
+    mapOf(opacityDisabled to FrnkOpacity.disabled)
 
 /**
  * Animates [base] colors towards (override-or-base) targets with a 450ms tween. The animation
@@ -348,21 +398,32 @@ private val FrnkPlatformTheme =
         val paletteOverrides = if (isDark) config.darkColorOverrides else config.lightColorOverrides
         val animatedPalette = animateColorPalette(basePalette, paletteOverrides)
 
-        val fontFamily = config.fontFamily
+        // The palette animation recomposes this block on every frame, so the other axes are remembered.
+        // The device language can change while the config stays the same, so it is a key of the strings.
+        val language = config.language ?: systemFrnkLanguage()
         val textStylesForTheme =
-            if (fontFamily == null) {
-                DefaultTextStyles
-            } else {
-                DefaultTextStyles.mapValues { (_, style) -> style.copy(fontFamily = fontFamily) }
-            } + config.textStyleOverrides
+            remember(config) {
+                val fontFamily = config.fontFamily
+                val baseTextStyles =
+                    if (fontFamily == null) {
+                        DefaultTextStyles
+                    } else {
+                        DefaultTextStyles.mapValues { (_, style) -> style.copy(fontFamily = fontFamily) }
+                    }
+                resolveRoles(baseTextStyles, TextStyleRoles, config.textStyleOverrides)
+            }
 
         properties[colors] = animatedPalette
         properties[textStyles] = textStylesForTheme
-        properties[shapes] = DefaultShapes + config.shapeOverrides
-        properties[strings] = frnkStringsFor(config.language ?: systemFrnkLanguage()) + config.stringOverrides
-        properties[icons] = DefaultFrnkIcons + config.iconOverrides
-        properties[spacing] = DefaultSpacing + config.spacingOverrides
-        properties[iconSizes] = DefaultIconSizes + config.iconSizeOverrides
+        properties[shapes] = remember(config) { resolveRoles(DefaultShapes, ShapeRoles, config.shapeOverrides) }
+        properties[strings] = remember(config, language) { frnkStringsFor(language) + config.stringOverrides }
+        properties[icons] = remember(config) { DefaultFrnkIcons + config.iconOverrides }
+        properties[spacing] = remember(config) { resolveRoles(DefaultSpacing, SpacingRoles, config.spacingOverrides) }
+        properties[iconSizes] =
+            remember(config) { resolveRoles(DefaultIconSizes, IconSizeRoles, config.iconSizeOverrides) }
+        properties[sizes] = remember(config) { resolveSizes(config.sizeOverrides) }
+        properties[opacities] = remember(config) { resolveOpacities(config.opacityOverrides) }
+        properties[letterCases] = remember(config) { resolveLetterCases(config.letterCaseOverrides) }
         properties[shadows] = config.shadowOverrides
         properties[indications] = config.indicationOverrides
 
