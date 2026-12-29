@@ -230,6 +230,10 @@ The replacements are in the migration table in `docs/HOST_INTEGRATION.md` §9.4.
 - **The names and prices on the paywall's plan cards use `colorOnSurface`** (`:shared-monetization-ui`), the color
   that goes with the card's fill. They used `colorOnBackground`, so a host whose two colors differ could get
   unreadable text.
+- **A `FrnkModalSheet` with a `heightFraction` or a `topInset` reaches the bottom edge** (`:ui-scaffolds`). With
+  short content its surface ended under the content and the scrim showed below it. Taps in that strip did not
+  dismiss the sheet before and still do not. A `topInset` that changes while the sheet is up now also moves a
+  sheet whose content fills it.
 - **The close button of a `FrnkModalSheet` stays lined up with the sheet's content** when a host overrides
   `spacingSm`, `spacingLg` or `spacingModalGutter` (`:ui-scaffolds`).
 - **Tabs, Settings toggles and segments are readable by TalkBack and VoiceOver.** They look the same.

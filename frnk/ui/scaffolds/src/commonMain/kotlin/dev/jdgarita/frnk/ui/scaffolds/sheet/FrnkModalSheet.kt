@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,9 +56,11 @@ import dev.jdgarita.frnk.ui.theme.colors
  * to the *sheet's* measured height, not the container's, so a short sheet rises only as far as its
  * content. A fraction makes the sheet that tall regardless of content; [topInset] then shaves a
  * fixed strip off the resolved height, which is how a near-full sheet stops exactly under the OS
- * status bar rather than guessing at a fraction. The exposed gutters and the area above a partial
- * sheet show the scrim and dismiss only when [dismissOnClickOutside] is set — a gutter tap on a
- * tablet counts as an outside tap, like the strip above a partial sheet.
+ * status bar rather than guessing at a fraction. With either one the surface reaches the bottom edge,
+ * and shorter content sits at its top. The space under that content is still the sheet, even with a
+ * transparent [surfaceColor], so a tap there never dismisses. The exposed gutters and the area
+ * above a partial sheet show the scrim and dismiss only when [dismissOnClickOutside] is set — a
+ * gutter tap on a tablet counts as an outside tap, like the strip above a partial sheet.
  *
  * [visible] drives the sheet; [onDismiss] fires for every dismissal the sheet performs itself
  * (system back, swipe down, tap outside), so the caller can drop its own visibility state. A single
@@ -172,7 +175,7 @@ fun FrnkModalSheet(
     // detent once the real inset lands — the state throws on the next present. Instead the detent
     // keeps one identity per call site (whether an inset applies at all is a call-site constant)
     // and its height lambda reads the *current* inset, which the sheet re-evaluates whenever it
-    // recomputes anchors.
+    // recomputes anchors: the effect after the state asks for that when the inset changes.
     val currentTopInset by rememberUpdatedState(topInset)
     val targetDetent =
         remember(heightFraction, topInset.isSpecified) {
@@ -220,6 +223,13 @@ fun FrnkModalSheet(
             }
         )
     sheetStateRef.value = sheetState
+
+    // The sheet recomputes its anchors by itself only when its content measures a new height, and a
+    // surface that fills the detent always measures the maximum. Without this, an inset that lands
+    // after the sheet has risen would leave it at the old height.
+    LaunchedEffect(sheetState, topInset) {
+        if (topInset.isSpecified) sheetState.invalidateDetents()
+    }
 
     LaunchedEffect(visible, targetDetent) {
         if (visible) {
@@ -312,6 +322,9 @@ fun FrnkModalSheet(
                 BackHandler(enabled = visible) { onDismiss() }
 
                 FrnkModalSheetSurface(
+                    // `Sheet` measures its content with the detent as the maximum height, but does not pass on the
+                    // minimum. Without a set height the detent follows the content, so there is nothing to fill.
+                    modifier = if (targetDetent == SheetDetent.FullyExpanded) Modifier else Modifier.fillMaxHeight(),
                     surfaceColor = surfaceColor,
                     surfaceBackdrop = surfaceBackdrop,
                     elevated = elevated,

@@ -158,6 +158,12 @@ old entry instead of stacking a new one on top.
 - **`FrnkDialog` is presented through compose-unstyled's `Modal`.** It keeps the screen below away from
   screen readers and keyboard focus. The scrim is a sibling below the card, because a wrapper that
   consumes every pointer event also cancels taps on the card. (2026-09-30)
+- **A `FrnkModalSheet` with a set height fills it and recomputes its own detent.** compose-unstyled's `Sheet` box
+  gets the full height of the detent but does not pass that minimum to its content, so short content floated
+  above the bottom edge. `fillMaxHeight` on the surface fixes that, only with a `heightFraction` or a `topInset`:
+  without them the detent follows the content. The library recomputes its anchors only when the content measures
+  a new height, which content that fills the detent never does, so the sheet calls `invalidateDetents()` when
+  `topInset` changes. (2026-12-29)
 - **The scaffolds reserve the close button's space.** `FrnkFullScreenScaffold` gives its content one
   merged padding (insets, close-button band, caller padding). Apply it inside the scroll, so content
   scrolls under the pinned button without starting behind it. (2026-06-15)
@@ -426,14 +432,6 @@ Public API candidates are tracked in [api-improvements](api-improvements/README.
   emphasis, Warning has 2.8:1, Success 2.28:1 and Destructive 3.76:1. High fixes only Warning (6.4:1): white on
   `colorSuccess` is 2.28:1 and white on `colorError` is 3.76:1. The dark palette passes for these three tones.
   Fixing the light one means changing colors, which is a design decision of its own. (2026-12-28)
-- **`FrnkModalSheet` with a fixed height floats when its content is shorter.** The surface ends under the content
-  and the scrim shows below it, although the KDoc says a `heightFraction` makes the sheet that tall "regardless of
-  content". Seen on Android in the demo, whose two sheets use 0.5 and 0.4. It predates the contract work. The
-  cause, from the source: the detent is right, and compose-unstyled's `Sheet` box gets the full height. But that
-  box does not pass its minimum height to its content. `FrnkModalSheetSurface`, which draws the background and
-  the rounded corners, sets no height, so it wraps its column. A `topInset` takes the same path. The empty strip
-  still belongs to the sheet, so a tap there does not dismiss it. Content that fills the height hides the
-  problem. (2026-12-29)
 - **The paywall's "Terms" and "Privacy" links are about 32 dp tall,** below the 48 dp minimum. They are clickable
   text, not `FrnkButton`s. (2026-12-28)
 - **Row titles on `FrnkSectionCard` use the ambient content color** (settings and list sections), on a card that
