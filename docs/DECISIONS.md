@@ -162,8 +162,13 @@ old entry instead of stacking a new one on top.
   gets the full height of the detent but does not pass that minimum to its content, so short content floated
   above the bottom edge. `fillMaxHeight` on the surface fixes that, only with a `heightFraction` or a `topInset`:
   without them the detent follows the content. The library recomputes its anchors only when the content measures
-  a new height, which content that fills the detent never does, so the sheet calls `invalidateDetents()` when
-  `topInset` changes. (2026-12-29)
+  a new height, which content that fills the detent normally does not, so the sheet calls `invalidateDetents()` when
+  `topInset` changes. It runs at once while the sheet is hidden, rising or at rest. Once the sheet has risen, one that
+  is away from its detent waits until it is back at rest or has left: a pull on the content goes through nested
+  scroll, which does not hold the drag lock, so the library would snap the sheet to the nearest detent under the
+  finger. That loses the user's swipe, or hides the sheet and ignores what `canDismiss` answers. A sheet caught by its
+  handle during its rise does not wait, because its settled detent is still Hidden. That is safe: the handle drag
+  holds the lock. (2026-12-29)
 - **The scaffolds reserve the close button's space.** `FrnkFullScreenScaffold` gives its content one
   merged padding (insets, close-button band, caller padding). Apply it inside the scroll, so content
   scrolls under the pinned button without starting behind it. (2026-06-15)
@@ -432,6 +437,14 @@ old entry instead of stacking a new one on top.
   detent while its modal is saved as hidden, and the hide that follows waits for anchors, which arrive only
   with the next presentation. A non-dismissible `FrnkStackShell` sheet ignores `onDismiss`, so the shell may
   believe the sheet is still up and swallow back. (2026-12-12)
+- **A `FrnkModalSheet` can still jump or close under the finger, ignoring `canDismiss`.** Found by reading the
+  source, not reproduced. It needs a window that grew while the sheet's state was kept (an iOS rotation, or an
+  Android activity that handles the change itself), and then a `topInset` that shrinks during a pull on the content.
+  The detent reads the new inset while measuring, before frnk's wait ends, and compose-unstyled 2.10.2 then
+  recomputes its anchors itself. Possible fix: let the detent read an applied inset that changes only when the wait
+  ends. (2026-12-29)
+  - Accepted limit: when the content is pulled down and pushed all the way back up without lifting the finger, the
+    sheet counts as at rest, so a new inset applies with the finger still down.
 - **Onboarding buttons did not respond when onboarding was pushed onto a tab's stack.** Seen on Android
   on 2026-06-10, with no known cause. Unconfirmed today: onboarding is now a root destination and its
   ViewModel was rewritten, but no fix was ever recorded.
@@ -478,3 +491,9 @@ Public API candidates are tracked in [api-improvements](api-improvements/README.
   unreadable titles. The paywall plan cards had the same problem and now provide `colorOnSurface`. (2026-12-29)
 - **The title of `FrnkSheetHeader` is not a heading for screen readers.** (2026-12-29)
 - **The paywall plan cards announce no role and no selected state.** (2026-12-29)
+- **A `FrnkModalSheet` can stop closing on a tap outside.** Dragging it by its handle past halfway, back up, and
+  releasing leaves the sheet up, but a tap outside no longer dismisses it. It happens without any inset change.
+  Likely cause, not confirmed: `confirmDetentChange` is also called mid-drag at the halfway point, and
+  `fadeScrimWithSwipe` treats that as the release. (2026-12-29)
+- **Two `topInset` cases of `FrnkModalSheet` have no test:** a change while the sheet is caught during its rise, and
+  one during a swipe's exit after the release. (2026-12-29)

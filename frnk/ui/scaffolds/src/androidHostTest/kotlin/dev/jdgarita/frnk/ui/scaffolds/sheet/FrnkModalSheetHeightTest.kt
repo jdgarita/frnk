@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
@@ -42,6 +43,9 @@ private const val PIXEL_TOLERANCE = 1.5f
 
 private val ShortBody = 40.dp
 private val TallBody = 2_000.dp
+
+/** The inset before and after the change, growing and shrinking. */
+private val InsetChanges = listOf(0.dp to 48.dp, 48.dp to 0.dp)
 
 /**
  * How tall [FrnkModalSheet] draws its surface. A sheet with a `heightFraction` or a `topInset` reaches the bottom
@@ -181,6 +185,49 @@ class FrnkModalSheetHeightTest : RobolectricComposeTest() {
             onNodeWithTag(SHEET_TAG).performTouchInput { click(Offset(centerX, -height * 0.5f)) }
             waitUntilDoesNotExist(hasTestTag(BODY_TAG))
             runOnIdle { assertFalse(shown, "a tap above the sheet must dismiss") }
+        }
+
+    /**
+     * An inset that lands while the sheet is still rising. The clock is held, so the rise is stopped midway, and
+     * the sheet must then reach the new inset once it settles, without dismissing.
+     */
+    @Test
+    fun an_inset_that_changes_while_the_sheet_rises_is_applied_once_it_settles() =
+        listOf(ShortBody, TallBody).forEach { eachBody ->
+            InsetChanges.forEach { (startInset, newInset) ->
+                runComposeUiTest {
+                    mainClock.autoAdvance = false
+                    var topInset by mutableStateOf(startInset)
+                    var dismissals = 0
+                    setFrnkContent {
+                        TestSheet(topInset = topInset, body = eachBody, onDismiss = { dismissals += 1 })
+                    }
+                    // The modal takes a few frames to attach, so the clock runs until the sheet is above the bottom edge.
+                    mainClock.advanceTimeUntil {
+                        onAllNodesWithTag(SURFACE_TAG).fetchSemanticsNodes().isNotEmpty() &&
+                            boundsOf(SURFACE_TAG).top < windowHeight() * 0.9f
+                    }
+
+                    val bottom = windowHeight()
+                    val midRise = boundsOf(SURFACE_TAG).top
+                    assertTrue(
+                        midRise > px(startInset) + PIXEL_TOLERANCE,
+                        "$eachBody body, $startInset to $newInset: not rising any more, top at $midRise"
+                    )
+                    assertTrue(
+                        midRise < bottom - PIXEL_TOLERANCE,
+                        "$eachBody body, $startInset to $newInset: not yet rising, top at $midRise"
+                    )
+
+                    runOnIdle { topInset = newInset }
+                    waitForIdle()
+                    mainClock.autoAdvance = true
+                    waitForIdle()
+
+                    assertSurface(top = px(newInset), bottom = bottom, "$eachBody body, $startInset to $newInset")
+                    assertEquals(0, dismissals, "dismissals")
+                }
+            }
         }
 
     @Composable

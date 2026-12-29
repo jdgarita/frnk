@@ -63,7 +63,7 @@ import dev.jdgarita.frnk.ui.theme.spacingXs
  * renders pixel-identically for previews.
  *
  * [close], when given, is the ✕ in the sheet's top-end corner: a `FrnkIconButton` — the `iconClose`
- * token in `colorOnSurface` on its 48dp target — laid *over* the column rather than in it, so it
+ * token in `colorOnSurface` on its touch target — laid *over* the column rather than in it, so it
  * takes no row of its own and sits at the same place whatever the content puts first. Its box
  * starts [FrnkModalSheetDefaults.CloseInsetTop] under the sheet's edge, which lands its glyph level
  * with the first line of content under the grabber, and ends [FrnkModalSheetDefaults.CloseInsetEnd]

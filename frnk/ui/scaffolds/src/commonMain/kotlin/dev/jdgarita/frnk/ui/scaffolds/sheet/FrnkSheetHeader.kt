@@ -19,7 +19,6 @@ import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingSm
-import dev.jdgarita.frnk.ui.theme.spacingXxl
 import dev.jdgarita.frnk.ui.theme.spacingXxs
 
 /**
@@ -28,7 +27,7 @@ import dev.jdgarita.frnk.ui.theme.spacingXxs
  *
  * **Leading** (the default): an accent [eyebrow] ([FrnkTextRole.Eyebrow]), a [title]
  * ([FrnkTextRole.ModalTitle]), or both, at the [FrnkModalSheetDefaults.Gutter]. It keeps the sheet's
- * ✕ corner clear (the close reserve: the ✕'s end inset plus its 48dp box, kept whether or not a ✕ is
+ * ✕ corner clear (the close reserve: the ✕'s end inset plus its box, kept whether or not a ✕ is
  * up, so a title never shifts when one arrives) and starts `spacingXxs` under the grabber's row, so
  * its first line sits level with the ✕'s glyph.
  *
@@ -57,7 +56,7 @@ fun FrnkSheetHeader(
                 .fillMaxWidth()
                 .padding(
                     start = gutter,
-                    end = if (centered) gutter else FrnkModalSheetDefaults.CloseInsetEnd + Theme[spacing][spacingXxl],
+                    end = if (centered) gutter else FrnkModalSheetDefaults.CloseInsetEnd + FrnkModalSheetDefaults.CloseBoxSize,
                     top = if (centered) CENTERED_TOP_INSET else Theme[spacing][spacingXxs]
                 ),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start
