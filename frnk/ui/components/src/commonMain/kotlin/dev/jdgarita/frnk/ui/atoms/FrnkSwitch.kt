@@ -23,6 +23,8 @@ import dev.jdgarita.frnk.ui.theme.colorOutline
 import dev.jdgarita.frnk.ui.theme.colorPrimary
 import dev.jdgarita.frnk.ui.theme.colorSurface
 import dev.jdgarita.frnk.ui.theme.colors
+import dev.jdgarita.frnk.ui.theme.opacities
+import dev.jdgarita.frnk.ui.theme.opacityDisabled
 import dev.jdgarita.frnk.ui.theme.shapeFull
 import dev.jdgarita.frnk.ui.theme.shapes
 
@@ -49,7 +51,8 @@ private val ThumbPadding = 3.dp
  * Headless toggle switch built on foundation primitives — no Material3. The track animates between
  * [colorPrimary] (on) and [colorOutline] (off); the [colorSurface] thumb slides between the two
  * edges. Interaction is exposed through `Modifier.toggleable` with [Role.Switch], so TalkBack and
- * VoiceOver announce its role and state. Disabled state mirrors [FrnkButton]'s `0.4f` fade.
+ * VoiceOver announce its role and state. A disabled switch fades with [opacityDisabled], like
+ * [FrnkButton].
  *
  * **A standalone switch has no name.** The caller must give it one, for example
  * `Modifier.semantics { contentDescription = … }`. Without it a screen reader says only "switch, on".
@@ -90,7 +93,7 @@ fun FrnkSwitch(
     Box(
         modifier =
             modifier
-                .alpha(if (content.enabled) 1f else 0.4f)
+                .alpha(if (content.enabled) 1f else Theme[opacities][opacityDisabled])
                 .size(width = TrackWidth, height = TrackHeight)
                 .clip(Theme[shapes][shapeFull])
                 .background(trackColor)

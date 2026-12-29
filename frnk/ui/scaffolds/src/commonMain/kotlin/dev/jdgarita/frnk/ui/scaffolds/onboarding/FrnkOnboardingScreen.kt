@@ -29,10 +29,10 @@ import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkButton
 import dev.jdgarita.frnk.ui.atoms.FrnkButtonState
-import dev.jdgarita.frnk.ui.atoms.FrnkButtonVariant
 import dev.jdgarita.frnk.ui.atoms.FrnkIcon
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkButtonEmphasis
 import dev.jdgarita.frnk.ui.scaffolds.FrnkFullScreenScaffold
 import dev.jdgarita.frnk.ui.theme.colorOutline
 import dev.jdgarita.frnk.ui.theme.colorPrimary
@@ -145,7 +145,7 @@ private fun OnboardingNavigationRow(
                 state =
                     FrnkButtonState.Content(
                         text = Theme[strings][stringBack],
-                        variant = FrnkButtonVariant.Outlined
+                        emphasis = FrnkButtonEmphasis.Medium
                     ),
                 onClick = onPrevious,
                 modifier = Modifier.weight(1f)
@@ -154,7 +154,7 @@ private fun OnboardingNavigationRow(
 
         val nextLabel = Theme[strings][if (isLastPage) stringGetStarted else stringNext]
         FrnkButton(
-            state = FrnkButtonState.Content(text = nextLabel),
+            state = FrnkButtonState.Content(text = nextLabel, emphasis = FrnkButtonEmphasis.High),
             onClick = onNext,
             modifier = Modifier.weight(1f)
         )
@@ -205,8 +205,10 @@ private fun OnboardingPips(
 }
 
 /** Force a centred alignment on the variants that ship a non-centre default. */
+@Suppress("DEPRECATION")
 private fun FrnkTextState.centered(): FrnkTextState =
     when (this) {
+        is FrnkTextState.Content -> copy(textAlign = TextAlign.Center)
         is FrnkTextState.Title -> copy(textAlign = TextAlign.Center)
         is FrnkTextState.TitleMedium -> copy(textAlign = TextAlign.Center)
         is FrnkTextState.HeadlineSmall -> copy(textAlign = TextAlign.Center)

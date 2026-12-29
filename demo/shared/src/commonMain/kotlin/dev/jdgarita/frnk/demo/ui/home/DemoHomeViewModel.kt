@@ -155,6 +155,10 @@ class DemoHomeViewModel(
             is DemoHomeIntent.GallerySwitchChanged -> updateModel { copy(gallerySwitchOn = intent.checked) }
             is DemoHomeIntent.GallerySegmentChanged -> updateModel { copy(gallerySegmentIndex = intent.index) }
             is DemoHomeIntent.GalleryNavChanged -> updateModel { copy(galleryNavIndex = intent.index) }
+            DemoHomeIntent.ReplacedDialogOpened -> updateModel { copy(replacedDialogVisible = true) }
+            DemoHomeIntent.ReplacedDialogDismissed -> updateModel { copy(replacedDialogVisible = false) }
+            is DemoHomeIntent.ReplacedActionRun ->
+                updateModel { copy(replacedActionCount = replacedActionCount + 1, replacedLastAction = intent.name) }
             DemoHomeIntent.RequestReview -> updateModel { copy(isReviewPromptVisible = true) }
             is DemoHomeIntent.ReviewPromptFinished -> {
                 val label =
@@ -245,6 +249,9 @@ private fun demoHomeScreenState(model: DemoHomeModelState): DemoHomeScreenState 
         gallerySwitchOn = model.gallerySwitchOn,
         gallerySegmentIndex = model.gallerySegmentIndex,
         galleryNavIndex = model.galleryNavIndex,
+        replacedDialogVisible = model.replacedDialogVisible,
+        replacedActionCount = model.replacedActionCount,
+        replacedLastAction = model.replacedLastAction,
         isReviewPromptVisible = model.isReviewPromptVisible,
         reviewResult = model.reviewResult,
         cameraResult = model.cameraResult,

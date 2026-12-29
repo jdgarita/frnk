@@ -23,7 +23,9 @@ monetization domain (`:monetization-api`).
   falls through to a restore automatically. `isRestoring` disables + relabels the Restore button
   (`stringPaywallRestoring`) while a restore is in flight. UI is **stacked selectable plan cards** (radio + price + per-month + free-trial/best-value
   badge), a single CTA ("Start free trial" when the selected plan has a trial, else "Continue"), and
-  Restore + Terms/Privacy. Product list shows a loading skeleton while offerings load.
+  Restore + Terms/Privacy. Product list shows a loading skeleton while offerings load: two cards with the
+  generic text skeleton, which has no text for a screen reader. Texts and buttons go through `FrnkText` and
+  `FrnkButton` with a role, a tone and an emphasis, so a replaced renderer draws them too.
   **Hard mode (0.11.0):** `dismissible = false` (on `PaywallScreen` / `FrnkPaywallDestination` /
   `frnkPaywallNavigation`, carried to the VM in `PaywallArguments`) hides the ✕ (`FrnkFullScreenScaffold
   (showCloseButton = false)`), installs a swallowing `BackHandler` inside the screen (it outranks a
@@ -93,6 +95,7 @@ and supplies no `developerSection`.
   `FrnkRootRoute` + the nav3 back-stack helpers, and the nav3 engine via `:ui-scaffolds`). `commonTest`: `kotlin.test` +
   `kotlinx.coroutines.test`. `androidHostTest` (with `isIncludeAndroidResources`): `compose-ui-test` +
   `ui-test-manifest` + `robolectric`, for `NoSubscriptionFoundDialogTest` and `PaywallScreenTest` (which reuses
-  the `internal` fakes in `PaywallViewModelTest.kt`) (the module has no `commonDebug`
+  the `internal` fakes in `PaywallViewModelTest.kt`), and for `PaywallScreenContentComponentsTest`, which checks
+  what the paywall hands to the text and button renderers (the module has no `commonDebug`
   preview source set; the dialog's look is previewed through `FrnkDialog`'s neutral preview in `:ui-components`).
 - Plugins: compose (+ hosttest). No `kotlin-serialization` — the nav3 route serializers live in `:core-nav`.

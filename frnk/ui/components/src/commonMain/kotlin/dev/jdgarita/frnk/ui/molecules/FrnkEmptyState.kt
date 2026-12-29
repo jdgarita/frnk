@@ -12,12 +12,14 @@ import androidx.compose.ui.text.style.TextAlign
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkButton
 import dev.jdgarita.frnk.ui.atoms.FrnkButtonState
-import dev.jdgarita.frnk.ui.atoms.FrnkButtonVariant
 import dev.jdgarita.frnk.ui.atoms.FrnkIcon
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
+import dev.jdgarita.frnk.ui.contract.FrnkButtonEmphasis
+import dev.jdgarita.frnk.ui.contract.FrnkButtonTone
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingLg
 import dev.jdgarita.frnk.ui.theme.spacingSm
@@ -67,20 +69,33 @@ fun FrnkEmptyState(
         verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSm])
     ) {
         FrnkIcon(state = state.icon)
-        FrnkText(state = FrnkTextState.Title(text = state.title, textAlign = TextAlign.Center))
+        FrnkText(
+            state =
+                FrnkTextState.Content(
+                    text = state.title,
+                    role = FrnkTextRole.Title,
+                    textAlign = TextAlign.Center
+                )
+        )
         state.subtitle?.let {
             FrnkText(
                 state =
-                    FrnkTextState.Body(
+                    FrnkTextState.Content(
                         text = it,
-                        textAlign = TextAlign.Center,
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Body,
+                        tone = FrnkTextTone.Muted,
+                        textAlign = TextAlign.Center
                     )
             )
         }
         if (state.actionLabel != null && onActionClick != null) {
             FrnkButton(
-                state = FrnkButtonState.Content(text = state.actionLabel, variant = FrnkButtonVariant.Filled),
+                state =
+                    FrnkButtonState.Content(
+                        text = state.actionLabel,
+                        emphasis = FrnkButtonEmphasis.High,
+                        tone = FrnkButtonTone.Accent
+                    ),
                 onClick = onActionClick,
                 modifier = Modifier.padding(top = Theme[spacing][spacingXs])
             )

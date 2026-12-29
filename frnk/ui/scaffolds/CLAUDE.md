@@ -62,4 +62,5 @@ It is the Compose-bearing layer above `:ui-components` and below the features an
 
 - **No Material3.** Scaffolds compose `:ui-components` atoms + read `:ui-theme` tokens; the Material3 adaptive bar lives only in `:ui-bottom-nav`.
 - **State hoisting.** Screen/nav/business state lives in the scaffold's `MviViewModel`; composables stay stateless. `remember`/`rememberSaveable` only for genuinely-local UI holders.
+- **Draw text and buttons through `FrnkText` and `FrnkButton`,** with a role, a tone and an emphasis, so a renderer the host replaced reaches them. `FrnkSettingsContractTest`, `FrnkSheetHeaderContractTest` and `FrnkOnboardingContractTest` pin what each scaffold hands over.
 - Reuse `:ui-components`' public `FrnkSectionCard` for titled-card chrome rather than re-rolling it.

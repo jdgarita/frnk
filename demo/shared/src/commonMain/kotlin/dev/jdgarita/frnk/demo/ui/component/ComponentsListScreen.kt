@@ -24,6 +24,8 @@ import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.atoms.FrnkTopAppBarAction
 import dev.jdgarita.frnk.ui.atoms.FrnkTopAppBarState
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.scaffolds.FrnkScreenScaffold
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
 import dev.jdgarita.frnk.ui.theme.FrnkStringSource
@@ -57,7 +59,8 @@ private val componentNames =
         "FrnkStackShell",
         "FrnkDialog",
         "NoSubscriptionFoundDialog",
-        "FrnkAppReviewPrompt"
+        "FrnkAppReviewPrompt",
+        "Replaced components"
     )
 
 @Composable
@@ -93,9 +96,10 @@ internal fun ComponentsListScreen(onOpenComponent: (String) -> Unit) {
             if (matches.isEmpty()) {
                 FrnkText(
                     state =
-                        FrnkTextState.Body(
+                        FrnkTextState.Content(
                             text = "No components match \"${state.searchQuery}\".",
-                            color = colorOnSurfaceVariant
+                            role = FrnkTextRole.Body,
+                            tone = FrnkTextTone.Muted
                         )
                 )
             } else {
@@ -124,7 +128,7 @@ private fun ComponentRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         FrnkText(
-            state = FrnkTextState.TitleMedium(text = name),
+            state = FrnkTextState.Content(text = name, role = FrnkTextRole.RowTitle),
             modifier = Modifier.weight(1f)
         )
         FrnkIcon(

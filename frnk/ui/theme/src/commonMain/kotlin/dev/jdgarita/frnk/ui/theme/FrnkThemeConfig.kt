@@ -16,6 +16,9 @@ import com.composeunstyled.theme.ThemeToken
  * `null` font family mean "use the bundled default". Per-axis maps are merged on top of defaults
  * with `Map.plus` semantics — host values win per token.
  *
+ * Role tokens (`textRole*`, `spacingScreenEdge`, `shapeButton`, `iconSizeFab`, …) follow a raw scale token.
+ * Override the raw token to move every role that follows it, or the role token to move only that role.
+ *
  * Prefer [Default] over the no-arg constructor at call sites to avoid allocating a fresh instance
  * on every recomposition.
  */
@@ -72,7 +75,26 @@ data class FrnkThemeConfig(
      * [Indication] to restyle it, or a no-op [Indication] to disable press feedback entirely. Hosts
      * can also scope `CompositionLocalProvider(LocalIndication provides …)` around a subtree instead.
      */
-    val indication: Indication? = null
+    val indication: Indication? = null,
+    /**
+     * Per-role letter case, keyed by text role tokens only (`textRoleSectionTitle`, …). Unlike on the
+     * other axes, a raw token such as `labelMedium` has no effect here: roles do not follow it. By default
+     * `textRoleSectionTitle` is [FrnkLetterCase.Uppercase] and every other role is
+     * [FrnkLetterCase.AsWritten].
+     */
+    val letterCaseOverrides: Map<ThemeToken<TextStyle>, FrnkLetterCase> = emptyMap(),
+    /**
+     * Per-token overrides for the component-size axis (`Theme[sizes][sizeControlHeight]`, …). Defaults
+     * come from `FrnkSize`. `sizeTouchTarget` can be raised but not lowered: the theme keeps it at 48 dp
+     * or more.
+     */
+    val sizeOverrides: Map<ThemeToken<Dp>, Dp> = emptyMap(),
+    /**
+     * Per-token overrides for the opacity axis (`Theme[opacities][opacityDisabled]`), from 0 to 1.
+     * Defaults come from `FrnkOpacity`. The theme clamps a value outside that range. It replaces NaN with
+     * the token's default, or with 1 for a token of your own.
+     */
+    val opacityOverrides: Map<ThemeToken<Float>, Float> = emptyMap()
 ) {
     companion object {
         val Default = FrnkThemeConfig()

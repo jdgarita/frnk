@@ -25,7 +25,7 @@ names → dirs.
 | `:core-platform` | `core-platform` | `projects.corePlatform` | SDK-free camera, image, settings, and maps host-service contracts. |
 | `:haptics` | `haptics` | `projects.haptics` | `HapticFeedback`/`HapticType` contract + multihaptic engine. |
 | `:ui-theme` | `ui-theme` | `projects.uiTheme` | `FrnkTheme` + tokens (compose-unstyled). |
-| `:ui-components` | `ui-components` | `projects.uiComponents` | `Frnk*` atoms / molecules / organisms. |
+| `:ui-components` | `ui-components` | `projects.uiComponents` | `Frnk*` atoms / molecules / organisms, and the contracts that let a host replace the button and the text (§9.2). |
 | `:ui-scaffolds` | `ui-scaffolds` | `projects.uiScaffolds` | Page templates + Compose MVI/nav bindings. |
 | `:ui-bottom-nav` | `ui-bottom-nav` | `projects.uiBottomNav` | Adaptive bottom nav + `FrnkNestedNavScaffold` (the multiple-back-stack tabbed scaffold). **Sole Material3 module.** |
 | `:ui-app` | `ui-app` | `projects.uiApp` | `FrnkApp` + `frnkUiModules()` + `frnkModules { }` builder + `Koin::validateFrnkBootstrap`/`checkFrnkModules()` (§4.1). The app-root apex. |
@@ -150,7 +150,7 @@ DatabaseContext.application = applicationContext
 
 (The Android `initializeFrnk(context, …)` overload in §4 does this for you.)
 
-## 2. Override UI tokens (colors, typography, spacing, shapes, strings, icons)
+## 2. Override UI tokens (colors, typography, spacing, sizes, shapes, strings, icons)
 
 Wrap your host's content in `FrnkTheme` with a `FrnkThemeConfig` (`:ui-theme`). Every design axis
 has bundled defaults and is host-overridable through this single entry point. Every `Frnk*` atom
@@ -164,9 +164,15 @@ FrnkTheme(
         darkColorOverrides  = mapOf(colorPrimary to Brand.PrimaryDark),
         textStyleOverrides  = mapOf(titleLarge to Brand.Title),
         fontFamily          = Brand.Inter,                 // restyle ALL text styles at once
+        letterCaseOverrides = mapOf(textRoleSectionTitle to FrnkLetterCase.AsWritten), // section titles are uppercase by default
         shapeOverrides      = mapOf(shapeButton to RoundedCornerShape(8.dp)),
-        spacingOverrides    = mapOf(spacingMd to 12.dp),   // dimens/padding axis
-        iconSizeOverrides   = mapOf(iconSizeMd to 28.dp),  // icon-size axis
+        spacingOverrides    = mapOf(
+            spacingMd to 12.dp,                            // raw token: also moves the roles that follow it
+            spacingCardPadding to 16.dp,                   // role token: moves only this one
+        ),
+        iconSizeOverrides   = mapOf(iconSizeMd to 28.dp),  // also moves iconSizeFab and iconSizeAppBar
+        sizeOverrides       = mapOf(sizeControlHeight to 52.dp),
+        opacityOverrides    = mapOf(opacityDisabled to 0.5f),
         stringOverrides     = mapOf(stringUpgrade to "Go Pro"),
         iconOverrides       = mapOf(iconBack to Brand.Icons.Back),
     ),
@@ -180,6 +186,54 @@ host token overrides straight through its `themeConfig: FrnkThemeConfig` paramet
 to the `FrnkTheme` it owns, so the whole app picks them up (default `FrnkThemeConfig.Default` leaves the
 bundled palette unchanged). Only hosts that hand-wire the nav primitives without `FrnkApp` wrap their own
 `FrnkTheme(config) { … }`.
+
+**Raw tokens and role tokens.** A raw token is a step on a scale (`spacingMd`, `titleLarge`). A role token
+names a use (`spacingCardPadding`, `textRoleTitle`) and follows one raw token. frnk's text and buttons read
+roles. Override the raw token to move every role that follows it, or the role to move only that one. A role's
+own override wins. In the example, `spacingMd to 12.dp` moves `spacingScreenEdge` too, and
+`titleLarge to Brand.Title` restyles `textRoleTitle`.
+
+| Raw token | Roles that follow it |
+| --- | --- |
+| `displayLarge` | `textRoleDisplay` |
+| `headlineLarge` | `textRoleScreenTitle` |
+| `headlineMedium` | `textRoleHeroTitle` |
+| `headlineSmall` | `textRoleModalTitle` |
+| `titleLarge` | `textRoleTitle` |
+| `titleMedium` | `textRoleCardTitle`, `textRoleRowTitle`, `textRoleMetric` |
+| `titleSmall` | `textRoleSubtitle` |
+| `bodyLarge` | `textRoleBody` |
+| `bodyMedium` | `textRoleBodySecondary` |
+| `bodySmall` | `textRoleCaption` |
+| `labelLarge` | `textRoleButtonLabel` |
+| `labelMedium` | `textRoleSectionTitle`, `textRoleButtonLabelCompact` |
+| `labelSmall` | `textRoleFootnote`, `textRoleEyebrow` |
+| `spacingMd` | `spacingScreenEdge`, `spacingCardPadding` |
+| `spacingLg` | `spacingModalGutter`, `spacingSectionGap` |
+| `spacingSm` | `spacingItemGap`, `spacingRowIconGap` |
+| `spacingXs` | `spacingSectionHeaderGap`, `spacingInlineIconGap` |
+| `spacingXxs` | `spacingTitleDetailGap` |
+| `shapeMedium` | `shapeButton`, `shapeCard` |
+| `shapeSmall` | `shapeTextField` |
+| `shapeLarge` | `shapeBottomSheet` |
+| `iconSizeSm` | `iconSizeButton` |
+| `iconSizeMd` | `iconSizeFab`, `iconSizeAppBar` |
+| `iconSizeXxl` | `iconSizeEmptyState` |
+
+frnk's own components do not read `spacingScreenEdge`, `shapeTextField`, `iconSizeFab`, `iconSizeAppBar` or
+`iconSizeEmptyState`. They are there for your screens.
+
+Three maps have rules of their own:
+
+- **`letterCaseOverrides`** takes text role tokens only. A raw token such as `labelMedium` has no effect in it.
+- **`sizeOverrides`** sets `sizeControlHeight` and `sizeControlHeightCompact` (the two button heights),
+  `sizeTouchTarget` (the smallest click area of a button), `sizeBorder` (the outline of buttons and paywall
+  cards) and `sizeRowMinHeight` (a `FrnkListRow` while it loads). `sizeTouchTarget` can be raised, but it stays
+  at 48 dp or more.
+- **`opacityOverrides`** sets `opacityDisabled`, how much a disabled control fades. Values are clamped to 0 to 1.
+
+To change how a button or a text is drawn, and not only its values, see
+[Replacing a component](#92-replacing-a-component).
 
 **Language.** The string axis is language-aware: the toolkit ships default catalogs per `FrnkLanguage`
 (English + Spanish today), and `FrnkTheme` picks the catalog from `FrnkThemeConfig.language` — or, when
@@ -1017,6 +1071,39 @@ setContent {
 }
 ```
 
+`FrnkApp` takes two more optional parameters, for a host with its own design system:
+
+```kotlin
+FrnkApp(
+    onSavedStateConfiguration = { frnkRootNavConfig() },
+    components = FrnkComponents(button = MyButtonRenderer),
+    appTheme = { content -> MyAppTheme(content) },
+    onNavigationModule = { backStack -> myRootNavigationModule(backStack) },
+)
+
+@Composable
+fun MyAppTheme(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalMyColors provides DefaultMyColors, content = content)
+}
+```
+
+**`components`** replaces the way frnk draws its buttons and text
+([Replacing a component](#92-replacing-a-component)).
+
+**`appTheme`** provides your own `CompositionLocal`s to everything frnk draws, so your renderers can read them on
+frnk's screens too. It runs inside `FrnkTheme`, so it can read frnk's tokens. You need it only when a renderer
+reads a local of yours. Its rules:
+
+- **Only provide your own `CompositionLocal`s.** Never call another compose-unstyled theme in it (`buildTheme`,
+  `buildPlatformTheme`). It replaces all of frnk's tokens, and the app crashes at the first composition.
+- **Change tokens in `themeConfig`,** also the background and the content color. `FrnkApp` sets both again
+  inside `appTheme`, from `colorBackground` and `colorOnBackground`.
+- **Call `content` once and from one place,** never from the branches of an `if`.
+- **Pass the same lambda for the life of the app.** To react to a change, change the values you provide. If
+  `content` moves or the lambda is swapped, Compose discards the root back stack and the app starts again at
+  `startRoute`.
+- If it provides `LocalIndication`, the press feedback of frnk's own rows changes too.
+
 The root module registers the `FrnkRootRoute` destinations (`Onboarding` / `Tab` / `Paywall`) and mounts the
 tabbed surface — **`FrnkNestedNavScaffold`** — at the `Tab` destination. Nothing is auto-mounted: you wire the
 paywall, onboarding, and tab navigation yourself:
@@ -1146,37 +1233,36 @@ component toggles between runtime visual states (loading vs loaded). The composa
 (host or toolkit):
 
 ```kotlin
-sealed interface FrnkButtonState {
+sealed interface MyPlanChipState {
     @Immutable
     data class Content(
-        val text: String,
-        val enabled: Boolean = true,
-        val variant: FrnkButtonVariant = FrnkButtonVariant.Filled,
-    ) : FrnkButtonState
+        val label: String,
+        val selected: Boolean = false,
+    ) : MyPlanChipState
 
-    data object Skeleton : FrnkButtonState
-    // data class Error(val message: String) : FrnkButtonState   // when the component shows errors
+    data object Skeleton : MyPlanChipState
+    // data class Error(val message: String) : MyPlanChipState   // when the component shows errors
 }
 
 @Composable
-fun FrnkButton(state: FrnkButtonState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun MyPlanChip(state: MyPlanChipState, onClick: () -> Unit, modifier: Modifier = Modifier) {
     when (state) {
-        is FrnkButtonState.Content -> { /* interactive button, styled from Theme[...] tokens */ }
-        FrnkButtonState.Skeleton  ->
-            Box(modifier.frnkSkeleton(FrnkSkeleton(enabled = true), shape = shapeButton)) // inert placeholder
+        is MyPlanChipState.Content -> { /* interactive chip, styled from Theme[...] tokens */ }
+        MyPlanChipState.Skeleton   -> FrnkText(FrnkTextState.Skeleton, modifier) // inert placeholder
     }
 }
 ```
 
-Members today: `FrnkButton`, `FrnkSwitch`, `FrnkSegmentedControl`, `FrnkIcon`, `FrnkIconButton`,
+`FrnkButton` and `FrnkText` have the same state shape, but a replaceable renderer does the `when` (§9.2).
+
+Members today: `FrnkButton`, `FrnkText`, `FrnkSwitch`, `FrnkSegmentedControl`, `FrnkIcon`, `FrnkIconButton`,
 `FrnkListRow`, `FrnkLabeledValue`, `FrnkProfileHeader`.
 
 **Category B — Variant (shared-field).** A `sealed class` whose mutually-exclusive variants share *stored*
 `open val` styling fields. This is the **one** case a sealed *class* is correct rather than an interface: a
 sealed interface can't carry stored properties, so variants that share fields need the class. It may still add
 a `Skeleton` object if the component loads. Members: `FrnkDividerState` (`Horizontal`/`Vertical`; no skeleton
-— a divider is always-on chrome) and `FrnkTextState` (semantic text variants that share styling fields, with
-a per-subtype `skeleton` field **and** a `Skeleton` object).
+— a divider is always-on chrome) and the deprecated `FrnkTextState.Legacy`.
 
 **Category C — Single-state.** A plain `@Immutable data class`, no `Skeleton`. Use it when the component has
 exactly one visual state, is terminal, is interaction-only chrome, or delegates its skeleton to child states
@@ -1188,17 +1274,252 @@ state), `FrnkSwipeableState` (interaction chrome; the wrapped content owns its s
 **Ergonomic secondary constructors (cross-cutting).** A `Content` (or a Category-B variant) may add a
 secondary constructor that wraps a raw Compose type in the toolkit's source wrapper so the common call site
 stays terse — `FrnkIconState.Content(imageVector)` → `FrnkIconSource.Vector`,
-`FrnkIconButtonState.Content(imageVector)` → `FrnkIconSource.Vector`, `FrnkTextState.<variant>(text: String)`
-→ `FrnkStringSource.Raw`. The **primary** constructor stays the source-wrapper form; add the secondary only
+`FrnkIconButtonState.Content(imageVector)` → `FrnkIconSource.Vector`, `FrnkTextState.Content(text, role)` and
+`FrnkButtonState.Content(text)` → `FrnkStringSource.Raw`. The **primary** constructor stays the source-wrapper form; add the secondary only
 when the wrapped type is the overwhelmingly common case (it deliberately doubles a small slice of the surface
 to keep call sites clean).
 
 Rules across all categories: state is hoisted into the feature's `MviViewModel` (never
 `remember { mutableStateOf }` for screen/business state); styling comes from
-`Theme[colors|textStyles|shapes|spacing|iconSizes][token]`, never hardcoded `Color(0xFF…)` / raw `.dp`; any
-`Skeleton` branch renders no clickable/toggleable node. Each outlier `*State` (Categories B and C) carries a
+`Theme[colors|textStyles|shapes|spacing|iconSizes|sizes|opacities][token]`, never hardcoded `Color(0xFF…)` /
+raw `.dp`; any `Skeleton` branch renders no clickable/toggleable node. Each outlier `*State` (Categories B and C) carries a
 one-line `State shape — **Category X**` marker at its declaration. See `frnk/ui/components/CLAUDE.md` for the
 full per-component convention.
+
+### 9.1 Text and buttons
+
+`FrnkText` and `FrnkButton` take what the element means, not how it looks. The renderer picks the look.
+
+```kotlin
+FrnkText(FrnkTextState.Content(text = "Today", role = FrnkTextRole.ScreenTitle))
+FrnkText(FrnkTextState.Content(text = "3 items", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted, maxLines = 1))
+
+FrnkButton(FrnkButtonState.Content("Save"), onClick = { … })
+FrnkButton(
+    state = FrnkButtonState.Content(
+        label = FrnkStringSource.Token(stringCancel),     // a token, or a plain String as `text`
+        emphasis = FrnkButtonEmphasis.Medium,
+        tone = FrnkButtonTone.Neutral,
+        leadingIcon = FrnkIconSource.Token(iconClose),
+    ),
+    onClick = { … },
+)
+```
+
+| Input | Values | frnk draws |
+| --- | --- | --- |
+| Text `role` (required) | `Display`, `HeroTitle`, `ScreenTitle`, `ModalTitle`, `Title`, `SectionTitle`, `CardTitle`, `RowTitle`, `Subtitle`, `Body`, `BodySecondary`, `Caption`, `Footnote`, `Eyebrow`, `ButtonLabel`, `ButtonLabelCompact`, `Metric` | the style of the `textRole*` token with the same name, in its letter case |
+| | `Inherit` | the ambient text style, as written |
+| Text `tone` | `Inherit` (default) | the ambient content color with its alpha. On a fill, wrap the text in `ProvideContentColor` |
+| | `Strong`, `Muted`, `Accent`, `Destructive`, `Warning`, `Success` | `colorOnSurface`, `colorOnSurfaceVariant`, `colorPrimary`, `colorError`, `colorWarning`, `colorSuccess` |
+| Button `emphasis` | `High` (default), `Medium`, `Low` | a fill, an outline, a bare label |
+| Button `tone` | `Accent` (default), `Neutral`, `Destructive`, `Warning`, `Success` | `colorPrimary`, `colorOnSurface`, `colorError`, `colorWarning`, `colorSuccess` |
+| Button `size` | `Regular` (default), `Compact` | 48 dp or 44 dp tall. The click area is at least 48 dp in both |
+
+In the default light palette, the labels of some `Warning`, `Success` and `Destructive` buttons miss the 4.5:1
+contrast of WCAG AA. The KDoc of `FrnkButtonTone` says which, and which token to override.
+
+### 9.2 Replacing a component
+
+A host can draw frnk's buttons or text itself. The replacement shows everywhere frnk draws them: settings,
+onboarding, the paywall, dialogs and sheets.
+
+Write a renderer. This one draws `High` buttons as a pill and leaves the rest to frnk:
+
+```kotlin
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import com.composeunstyled.ProvideContentColor
+import com.composeunstyled.theme.Theme
+import dev.jdgarita.frnk.ui.atoms.*
+import dev.jdgarita.frnk.ui.contract.*
+import dev.jdgarita.frnk.ui.theme.*
+
+object MyButtonRenderer : FrnkButtonRenderer {
+    @Composable
+    override fun Render(state: FrnkButtonState, onClick: () -> Unit, modifier: Modifier) {
+        if (state is FrnkButtonState.Content && state.emphasis == FrnkButtonEmphasis.High) {
+            MyPillButton(state, onClick, modifier)
+        } else {
+            // Medium, Low and Skeleton keep frnk's look. Never call FrnkButton here: it calls this renderer again.
+            FrnkDefaultButtonRenderer.Render(state, onClick, modifier)
+        }
+    }
+}
+
+@Composable
+private fun MyPillButton(state: FrnkButtonState.Content, onClick: () -> Unit, modifier: Modifier) {
+    val (fill, onFill) = when (state.tone) {
+        FrnkButtonTone.Accent      -> colorPrimary to colorOnPrimary
+        FrnkButtonTone.Neutral     -> colorOnSurface to colorSurface
+        FrnkButtonTone.Destructive -> colorError to colorOnError
+        FrnkButtonTone.Warning     -> colorWarning to colorOnWarning
+        FrnkButtonTone.Success     -> colorSuccess to colorOnSuccess
+    }
+    val labelRole = when (state.size) {
+        FrnkButtonSize.Regular -> FrnkTextRole.ButtonLabel
+        FrnkButtonSize.Compact -> FrnkTextRole.ButtonLabelCompact
+    }
+    Box(
+        modifier = modifier                               // first, on the outermost node
+            .clip(Theme[shapes][shapeFull])
+            .clickable(enabled = state.enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (state.enabled) 1f else Theme[opacities][opacityDisabled])
+            .background(Theme[colors][fill])
+            .padding(horizontal = Theme[spacing][spacingLg], vertical = Theme[spacing][spacingSm]),
+        contentAlignment = Alignment.Center,
+    ) {
+        ProvideContentColor(Theme[colors][onFill]) {
+            FrnkText(FrnkTextState.Content(content = state.label, role = labelRole, textAlign = TextAlign.Center))
+        }
+    }
+}
+```
+
+Register it in `FrnkApp`. Components you leave out keep frnk's look:
+
+```kotlin
+FrnkApp(
+    onSavedStateConfiguration = { frnkRootNavConfig() },
+    components = FrnkComponents(button = MyButtonRenderer),   // text = MyTextRenderer replaces text
+    appTheme = { content -> MyAppTheme(content) },            // only if a renderer reads your CompositionLocals
+    onNavigationModule = { backStack -> myRootNavigationModule(backStack) },
+)
+```
+
+A host that uses `FrnkTheme` without `FrnkApp` wraps its content inside the theme:
+`FrnkTheme(config) { ProvideFrnkComponents(FrnkComponents(button = MyButtonRenderer)) { … } }`.
+The rules of `appTheme` are in [section 8](#8-spin-up-the-whole-app-with-frnkapp).
+
+**What `FrnkButton` guarantees for any renderer.** Do not repeat these:
+
+- `onClick` does nothing when the button is disabled or a skeleton.
+- Each accepted click fires one `HapticType.Click`, then the caller's callback.
+- `modifier` holds a minimum size of 48 × 48 dp. A caller that fixes a smaller size still wins.
+
+**What a button renderer must do:**
+
+- Put `modifier` on the outermost node, first in its chain, and make that node the clickable one. It carries the
+  caller's `weight`, focus, semantics and test tag, and the minimum size.
+- Make a `Content` button one node with `Role.Button`, named by its label.
+- Pass `state.enabled` to `clickable`. The guard stops the click, but only this tells a screen reader that the
+  button is disabled.
+- Give `Skeleton` no text and no click action.
+- Use every field of the state, or delegate. The example draws no icons, and frnk's own screens pass none. If
+  your app passes `leadingIcon` or `trailingIcon`, draw them too.
+
+**What a text renderer must do** (`FrnkTextRenderer`, `Render(state, modifier)`):
+
+- **The outermost node exposes the text itself.** `BasicText(text, modifier)` is right.
+  `Box(modifier) { BasicText(text) }` is wrong, because a `heading()` from the caller lands on the box and not on
+  the text.
+- That node must not merge its descendants. A clickable row around the text would lose its name.
+- To reuse frnk's drawing, call `FrnkDefaultTextRenderer`, never `FrnkText`.
+- Use every field of the state. The letter case of a role is in the theme too, for example
+  `Theme[letterCases][ThemeToken(textRoleSectionTitle.name)]`.
+- It also draws button labels, unless your button renderer draws its label another way.
+- It never receives the deprecated text states. frnk draws those.
+
+**Limits:**
+
+- Declare a renderer as an `object` or a top-level `val`. One built during composition recomposes every button or
+  text.
+- Write renderers in Kotlin. Swift sees `FrnkButtonRenderer` and `FrnkTextRenderer` as empty protocols, because
+  composable functions are not exported.
+- Only `FrnkButton` and `FrnkText` are replaceable. Icon buttons, swipe actions, rows, the badge of
+  `FrnkHeadlineTopBar`, and the paywall's plan cards and legal links keep frnk's shape, and only their text
+  changes.
+- `components` does not change the tab bar. On iOS it draws its own labels, and on Android it shows only icons.
+- On Android, dialogs and sheets inherit `components` and `appTheme`. On iOS this is not checked yet
+  ([DECISIONS.md](DECISIONS.md#open-work)).
+
+The demo's "Replaced components" page shows a complete renderer, with an outline for `Medium` and with icons:
+`demo/shared/src/commonMain/kotlin/dev/jdgarita/frnk/demo/ui/component/DemoButtonRenderer.kt`.
+
+### 9.3 Testing your renderer
+
+frnk's own contract tests are in `frnk/ui/components/src/contractTest/kotlin`. They check the rules above:
+name, role, minimum size, disabled state, haptics, and that the caller's modifier works. They check semantics and
+sizes, not the look.
+
+Add the folder to the host tests of the module that holds your renderer. The path assumes the submodule is at
+`frnk/`:
+
+```kotlin
+kotlin {
+    android {
+        withHostTest { isIncludeAndroidResources = true }
+    }
+    sourceSets {
+        getByName("androidHostTest") {
+            kotlin.srcDir(rootDir.resolve("frnk/frnk/ui/components/src/contractTest/kotlin"))
+            dependencies {
+                implementation(frnkLibs.kotlin.test)
+                implementation(frnkLibs.compose.ui.test)
+                implementation(frnkLibs.androidx.compose.ui.test.manifest)
+                implementation(frnkLibs.robolectric)
+            }
+        }
+    }
+}
+```
+
+Then add one class per renderer in `src/androidHostTest`:
+
+```kotlin
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
+@Config(sdk = [34])
+class MyButtonRendererContractTest : FrnkButtonContractTest() {
+    override val renderer: FrnkButtonRenderer = MyButtonRenderer
+}
+```
+
+`FrnkTextContractTest` does the same for a `FrnkTextRenderer`. If your renderer reads your own
+`CompositionLocal`s, override `WrapInTheme` and provide them inside `FrnkTheme(config = themeConfig)`. Run them
+with `./gradlew :<module>:testAndroidHostTest`.
+
+### 9.4 Moving off the deprecated text and button API
+
+The old API still compiles, with warnings, except for the cases below the table. Deprecated text is drawn as
+before, always by frnk, so a replaced text renderer does not change it.
+
+| Deprecated | Use instead |
+| --- | --- |
+| `variant = FrnkButtonVariant.Filled` / `Outlined` / `Ghost` | `emphasis = FrnkButtonEmphasis.High` / `Medium` / `Low` |
+| `leadingIcon = imageVector` on a button | `leadingIcon = FrnkIconSource.Vector(imageVector)` |
+| `FrnkTextState.Title(…)` | `FrnkTextState.Content(…, role = FrnkTextRole.Title)` |
+| `FrnkTextState.TitleMedium(…)` | role `CardTitle`, `RowTitle` or `Metric` |
+| `FrnkTextState.HeadlineSmall(…)` | role `ModalTitle` |
+| `FrnkTextState.Body(…)`, `BodyMedium(…)`, `BodySmall(…)` | role `Body`, `BodySecondary`, `Caption` |
+| `FrnkTextState.Raw(…)` | the role that says what the text is for, or `Inherit` to keep the ambient style |
+| `color = token` on a text | a `tone`. For any other color, wrap the text in `ProvideContentColor` |
+| `style`, `fontSize`, `fontWeight` on a text | a role, restyled with `textStyleOverrides` if needed |
+| `singleLine = true` on a text | `maxLines = 1` |
+| `skeleton = …` on a text, `FrnkTextDefaultSkeleton` | `FrnkTextState.Skeleton` while the text loads |
+| `FrnkTextState.AppName(…)` | your own composable: brand text is a look, not a role |
+| `spacingScreenPadding`, `spacingIconPadding`, `spacingListItemPadding`, `spacingSectionSpacing` | `spacingScreenEdge`, `spacingInlineIconGap`, `spacingCardPadding`, `spacingSectionGap` |
+| `FrnkSpacing.screenPadding`, `iconPadding`, `listItemPadding`, `sectionSpacing` | the same four roles, read with `Theme[spacing][…]` |
+| `FrnkDialogDefaults.ActionMinHeight` | `sizeOverrides` with `sizeControlHeight` |
+
+These do not compile any more:
+
+- `FrnkButtonState.Content("Save", false)`. Name the argument: `enabled = false`.
+- A nullable `ImageVector?` as `leadingIcon` without a `variant`. Pass `icon?.let { FrnkIconSource.Vector(it) }`.
+- `.text`, `.variant` or `copy(text = …)` on a button state. Use `label` and `emphasis`.
+- `.color`, `.style` and the other look fields on a plain `FrnkTextState`. They are on `FrnkTextState.Legacy`.
+- An exhaustive `when` over `FrnkTextState`. Add a `Content` branch.
+- `FrnkApp` with `onNavigationModule` passed by position inside the parentheses. Name it, or pass it as the
+  trailing lambda.
 
 ## 10. Demo isolation & the upstream rule
 

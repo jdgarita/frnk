@@ -28,6 +28,10 @@ data class DemoHomeScreenState(
     val gallerySwitchOn: Boolean = true,
     val gallerySegmentIndex: Int = 0,
     val galleryNavIndex: Int = 0,
+    // components gallery — the "Replaced components" page
+    val replacedDialogVisible: Boolean = false,
+    val replacedActionCount: Int = 0,
+    val replacedLastAction: String = "none",
     // In-app review: whether the prompt is composed, and what the last request returned.
     val isReviewPromptVisible: Boolean = false,
     val reviewResult: String = "Not requested",
@@ -58,6 +62,10 @@ data class DemoHomeModelState(
     val gallerySwitchOn: Boolean = true,
     val gallerySegmentIndex: Int = 0,
     val galleryNavIndex: Int = 0,
+    // components gallery — the "Replaced components" page
+    val replacedDialogVisible: Boolean = false,
+    val replacedActionCount: Int = 0,
+    val replacedLastAction: String = "none",
     // In-app review: whether the prompt is composed, and what the last request returned.
     val isReviewPromptVisible: Boolean = false,
     val reviewResult: String = "Not requested",
@@ -122,6 +130,15 @@ sealed interface DemoHomeIntent : UiIntent {
 
     data class GalleryNavChanged(
         val index: Int
+    ) : DemoHomeIntent
+
+    // components gallery — the "Replaced components" page
+    data object ReplacedDialogOpened : DemoHomeIntent
+
+    data object ReplacedDialogDismissed : DemoHomeIntent
+
+    data class ReplacedActionRun(
+        val name: String
     ) : DemoHomeIntent
 
     // In-app review.

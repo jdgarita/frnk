@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.scaffolds.onboarding.FrnkOnboardingScreen
 import dev.jdgarita.frnk.ui.scaffolds.onboarding.OnboardingPageState
 import dev.jdgarita.frnk.ui.scaffolds.onboarding.OnboardingScreenState
@@ -35,8 +36,8 @@ private fun samplePages(): List<OnboardingPageState> {
             )
         titles.mapIndexed { i, (title, body) ->
             OnboardingPageState(
-                title = FrnkTextState.Title(text = title),
-                description = FrnkTextState.Body(text = body),
+                title = FrnkTextState.Content(text = title, role = FrnkTextRole.Title),
+                description = FrnkTextState.Content(text = body, role = FrnkTextRole.Body),
                 icon =
                     FrnkIconState.Content(
                         imageVector = pageIcons[i],

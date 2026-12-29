@@ -17,10 +17,11 @@ import dev.jdgarita.frnk.ui.atoms.FrnkIcon
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.molecules.FrnkLabeledValue
 import dev.jdgarita.frnk.ui.molecules.FrnkLabeledValueOrientation
 import dev.jdgarita.frnk.ui.molecules.FrnkLabeledValueState
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.colorPrimaryContainer
 import dev.jdgarita.frnk.ui.theme.colorSurface
 import dev.jdgarita.frnk.ui.theme.colors
@@ -31,7 +32,7 @@ import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingLg
 import dev.jdgarita.frnk.ui.theme.spacingMd
 import dev.jdgarita.frnk.ui.theme.spacingSm
-import dev.jdgarita.frnk.ui.theme.spacingXxs
+import dev.jdgarita.frnk.ui.theme.spacingTitleDetailGap
 import dev.jdgarita.frnk.ui.tokens.FrnkIconSize
 
 /**
@@ -103,14 +104,19 @@ fun FrnkProfileHeader(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXxs])
+                verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])
             ) {
                 when (state) {
                     is FrnkProfileHeaderState.Content -> {
-                        FrnkText(state = FrnkTextState.Title(text = state.name))
+                        FrnkText(state = FrnkTextState.Content(text = state.name, role = FrnkTextRole.Title))
                         state.subtitle?.let {
                             FrnkText(
-                                state = FrnkTextState.BodyMedium(text = it, color = colorOnSurfaceVariant)
+                                state =
+                                    FrnkTextState.Content(
+                                        text = it,
+                                        role = FrnkTextRole.BodySecondary,
+                                        tone = FrnkTextTone.Muted
+                                    )
                             )
                         }
                     }

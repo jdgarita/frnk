@@ -21,10 +21,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.composeunstyled.Text
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.demo.ui.home.DemoHomeEffect
 import dev.jdgarita.frnk.demo.ui.home.DemoHomeIntent
@@ -38,7 +42,6 @@ import dev.jdgarita.frnk.ui.app.shell.FrnkShellSheet
 import dev.jdgarita.frnk.ui.app.shell.FrnkStackShell
 import dev.jdgarita.frnk.ui.atoms.FrnkButton
 import dev.jdgarita.frnk.ui.atoms.FrnkButtonState
-import dev.jdgarita.frnk.ui.atoms.FrnkButtonVariant
 import dev.jdgarita.frnk.ui.atoms.FrnkDialog
 import dev.jdgarita.frnk.ui.atoms.FrnkDialogAction
 import dev.jdgarita.frnk.ui.atoms.FrnkDialogActionKind
@@ -58,13 +61,19 @@ import dev.jdgarita.frnk.ui.atoms.FrnkIconButtonState
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
 import dev.jdgarita.frnk.ui.atoms.FrnkSegmentedControl
 import dev.jdgarita.frnk.ui.atoms.FrnkSegmentedControlState
-import dev.jdgarita.frnk.ui.atoms.FrnkSkeleton
 import dev.jdgarita.frnk.ui.atoms.FrnkSwitch
 import dev.jdgarita.frnk.ui.atoms.FrnkSwitchState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.bottomnav.FrnkBottomFloatingBar
 import dev.jdgarita.frnk.ui.bottomnav.FrnkNavBarItem
+import dev.jdgarita.frnk.ui.contract.FrnkButtonEmphasis
+import dev.jdgarita.frnk.ui.contract.FrnkButtonSize
+import dev.jdgarita.frnk.ui.contract.FrnkButtonTone
+import dev.jdgarita.frnk.ui.contract.FrnkComponents
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
+import dev.jdgarita.frnk.ui.contract.ProvideFrnkComponents
 import dev.jdgarita.frnk.ui.molecules.FrnkEmptyState
 import dev.jdgarita.frnk.ui.molecules.FrnkEmptyStateState
 import dev.jdgarita.frnk.ui.molecules.FrnkLabeledValue
@@ -116,6 +125,8 @@ import dev.jdgarita.frnk.ui.theme.spacingMd
 import dev.jdgarita.frnk.ui.theme.stringCancel
 import dev.jdgarita.frnk.ui.theme.stringSearch
 import dev.jdgarita.frnk.ui.theme.stringSettings
+import dev.jdgarita.frnk.ui.theme.textStyles
+import dev.jdgarita.frnk.ui.theme.titleLarge
 import dev.jdgarita.frnk.ui.tokens.FrnkIconSize
 import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
 import kotlinx.serialization.Serializable
@@ -150,62 +161,9 @@ private fun ComponentGallery(
     onEffect: (DemoHomeEffect) -> Unit
 ) {
     when (name) {
-        "FrnkText" -> {
-            FrnkText(state = FrnkTextState.HeadlineSmall(text = "HeadlineSmall"))
-            FrnkText(state = FrnkTextState.Title(text = "Title"))
-            FrnkText(state = FrnkTextState.TitleMedium(text = "TitleMedium"))
-            FrnkText(state = FrnkTextState.Body(text = "Body"))
-            FrnkText(state = FrnkTextState.BodyMedium(text = "BodyMedium"))
-            FrnkText(
-                state = FrnkTextState.BodySmall(text = "BodySmall", color = colorOnSurfaceVariant)
-            )
-            FrnkText(state = FrnkTextState.AppName(annotated = buildAnnotatedString { append("FrnkKit") }))
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
-            FrnkText(
-                state = FrnkTextState.Title(text = "Loading title", skeleton = FrnkSkeleton(enabled = true))
-            )
-            FrnkText(
-                state =
-                    FrnkTextState.Body(
-                        text = "Loading a longer body line of text",
-                        skeleton = FrnkSkeleton(enabled = true)
-                    )
-            )
-        }
+        "FrnkText" -> TextDemo()
 
-        "FrnkButton" -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
-                FrnkButton(state = FrnkButtonState.Content(text = "Filled"), onClick = {})
-                FrnkButton(
-                    state = FrnkButtonState.Content(text = "Outlined", variant = FrnkButtonVariant.Outlined),
-                    onClick = {}
-                )
-                FrnkButton(
-                    state = FrnkButtonState.Content(text = "Ghost", variant = FrnkButtonVariant.Ghost),
-                    onClick = {}
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
-                FrnkButton(
-                    state = FrnkButtonState.Content(text = "Filled", enabled = false),
-                    onClick = {}
-                )
-                FrnkButton(
-                    state =
-                        FrnkButtonState.Content(
-                            text = "Outlined",
-                            variant = FrnkButtonVariant.Outlined,
-                            enabled = false
-                        ),
-                    onClick = {}
-                )
-            }
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
-            Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
-                FrnkButton(state = FrnkButtonState.Skeleton, onClick = {})
-                FrnkButton(state = FrnkButtonState.Skeleton, onClick = {})
-            }
-        }
+        "FrnkButton" -> ButtonDemo()
 
         "FrnkIcon / FrnkIconButton" -> {
             Row(
@@ -240,7 +198,7 @@ private fun ComponentGallery(
                     onClick = { onEffect(DemoHomeEffect.Toast("Icon button tapped")) }
                 )
             }
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Skeleton", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.md),
                 verticalAlignment = Alignment.CenterVertically
@@ -257,9 +215,9 @@ private fun ComponentGallery(
                 horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FrnkText(state = FrnkTextState.BodySmall(text = "Left"))
+                FrnkText(state = FrnkTextState.Content(text = "Left", role = FrnkTextRole.Caption))
                 FrnkDivider(state = FrnkDividerState.Vertical())
-                FrnkText(state = FrnkTextState.BodySmall(text = "Right"))
+                FrnkText(state = FrnkTextState.Content(text = "Right", role = FrnkTextRole.Caption))
             }
         }
 
@@ -273,15 +231,15 @@ private fun ComponentGallery(
                     onCheckedChange = { onIntent(DemoHomeIntent.GallerySwitchChanged(it)) },
                     modifier = Modifier.semantics { contentDescription = "Example switch" }
                 )
-                FrnkText(state = FrnkTextState.BodySmall(text = if (state.gallerySwitchOn) "On" else "Off"))
+                FrnkText(state = FrnkTextState.Content(text = if (state.gallerySwitchOn) "On" else "Off", role = FrnkTextRole.Caption))
                 FrnkSwitch(
                     state = FrnkSwitchState.Content(checked = true, enabled = false),
                     onCheckedChange = {},
                     modifier = Modifier.semantics { contentDescription = "Disabled example switch" }
                 )
-                FrnkText(state = FrnkTextState.BodySmall(text = "Disabled"))
+                FrnkText(state = FrnkTextState.Content(text = "Disabled", role = FrnkTextRole.Caption))
             }
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Skeleton", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkSwitch(state = FrnkSwitchState.Skeleton, onCheckedChange = {})
         }
 
@@ -294,7 +252,7 @@ private fun ComponentGallery(
                     ),
                 onOptionSelected = { onIntent(DemoHomeIntent.GallerySegmentChanged(it)) }
             )
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Skeleton", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkSegmentedControl(
                 state = FrnkSegmentedControlState.Skeleton,
                 onOptionSelected = {}
@@ -304,11 +262,12 @@ private fun ComponentGallery(
         "FrnkBottomFloatingBar" -> {
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text =
                             "The real adaptive bar — the very same component shown at the foot of every screen " +
                                 "(a Material3 floating pill on Android, a native glassy UITabBar on iOS).",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             FrnkBottomFloatingBar(
@@ -342,12 +301,13 @@ private fun ComponentGallery(
         "Ripple" -> {
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text =
                             "Every interactive atom above ripples on press by default — FrnkTheme installs " +
                                 "the ripple as LocalIndication. Host apps apply the same ripple to their own " +
                                 "components with rememberFrnkRipple().",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             val boundedRipple = remember { MutableInteractionSource() }
@@ -363,7 +323,7 @@ private fun ComponentGallery(
                         ) { onEffect(DemoHomeEffect.Toast("Bounded ripple")) }
                         .padding(FrnkSpacing.md)
             ) {
-                FrnkText(state = FrnkTextState.Body(text = "Custom card — bounded ripple (content color)"))
+                FrnkText(state = FrnkTextState.Content(text = "Custom card — bounded ripple (content color)", role = FrnkTextRole.Body))
             }
             val unboundedRipple = remember { MutableInteractionSource() }
             Box(
@@ -376,18 +336,19 @@ private fun ComponentGallery(
                         ) { onEffect(DemoHomeEffect.Toast("Unbounded ripple")) }
                         .padding(FrnkSpacing.md)
             ) {
-                FrnkText(state = FrnkTextState.Body(text = "Tap for an unbounded, primary-colored ripple"))
+                FrnkText(state = FrnkTextState.Content(text = "Tap for an unbounded, primary-colored ripple", role = FrnkTextRole.Body))
             }
         }
 
         "FrnkListRow" -> {
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text =
                             "Molecule: leading icon + title/subtitle + trailing slot. Tap a row for a " +
                                 "ripple + haptic; the whole row collapses to a skeleton while loading.",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             FrnkListRow(
@@ -412,19 +373,20 @@ private fun ComponentGallery(
             FrnkListRow(
                 state = FrnkListRowState.Content(title = "Title only, non-interactive")
             )
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Skeleton", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkListRow(state = FrnkListRowState.Skeleton, onClick = {})
         }
 
         "FrnkSwipeable" -> {
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text =
                             "Optional swipe-to-action on any row. Reveal holds open a row of buttons " +
                                 "(tap one, or tap the row to close); Dismiss fires on release past the " +
                                 "threshold then snaps back. Headless — no Material3.",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             val deleteAction =
@@ -439,7 +401,7 @@ private fun ComponentGallery(
                     contentColor = colorOnSuccess,
                     label = "Archive"
                 )
-            FrnkText(state = FrnkTextState.BodySmall(text = "Reveal (drag left)", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Reveal (drag left)", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkListRow(
                 state =
                     FrnkListRowState.Content(
@@ -456,7 +418,7 @@ private fun ComponentGallery(
                     ),
                 onSwipeAction = { onEffect(DemoHomeEffect.Toast("${it.key} (reveal)")) }
             )
-            FrnkText(state = FrnkTextState.BodySmall(text = "Dismiss (drag left)", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Dismiss (drag left)", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkListRow(
                 state =
                     FrnkListRowState.Content(
@@ -474,9 +436,10 @@ private fun ComponentGallery(
             )
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text = "Your own card (marked with frnkSwipeActionTarget)",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             FrnkSwipeable(
@@ -498,12 +461,13 @@ private fun ComponentGallery(
                             .frnkSwipeActionTarget()
                             .padding(Theme[spacing][spacingMd])
                 ) {
-                    FrnkText(state = FrnkTextState.TitleMedium(text = "Clickable card"))
+                    FrnkText(state = FrnkTextState.Content(text = "Clickable card", role = FrnkTextRole.RowTitle))
                     FrnkText(
                         state =
-                            FrnkTextState.BodySmall(
+                            FrnkTextState.Content(
                                 text = "A screen reader offers Archive and Delete on it",
-                                color = colorOnSurfaceVariant
+                                role = FrnkTextRole.Caption,
+                                tone = FrnkTextTone.Muted
                             )
                     )
                 }
@@ -513,11 +477,12 @@ private fun ComponentGallery(
         "FrnkLabeledValue" -> {
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text =
                             "Molecule: a muted label paired with a value. Inline pushes the value to the " +
                                 "end; Stacked sits it below. The value carries the skeleton while loading.",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             FrnkLabeledValue(state = FrnkLabeledValueState.Content(label = "Plan", value = "Pro"))
@@ -532,19 +497,20 @@ private fun ComponentGallery(
                         orientation = FrnkLabeledValueOrientation.Stacked
                     )
             )
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Skeleton", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkLabeledValue(state = FrnkLabeledValueState.Skeleton)
         }
 
         "FrnkEmptyState" -> {
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text =
                             "Molecule: centered icon + title + subtitle + optional action button. A terminal " +
                                 "zero-content state, so it has no skeleton (you'd skeletonize the eventual content " +
                                 "instead). The action button brings its own ripple + haptic.",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             FrnkEmptyState(
@@ -568,12 +534,13 @@ private fun ComponentGallery(
         "FrnkListSection" -> {
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text =
                             "Organism: an optional title + a surface card stacking FrnkListRow molecules " +
                                 "separated by dividers, animating its height as rows change. Tap a row for a " +
                                 "ripple + haptic; per-row skeletons collapse each row independently.",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             val sectionRows =
@@ -608,7 +575,7 @@ private fun ComponentGallery(
                     )
                 }
             )
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Skeleton", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkListSection(
                 state =
                     FrnkListSectionState(
@@ -621,12 +588,13 @@ private fun ComponentGallery(
         "FrnkProfileHeader" -> {
             FrnkText(
                 state =
-                    FrnkTextState.BodySmall(
+                    FrnkTextState.Content(
                         text =
                             "Organism: a circular avatar + name/subtitle, with an even row of " +
                                 "FrnkLabeledValue stat tiles below. The skeleton flag passes through to every " +
                                 "child (avatar, name, subtitle, each stat value).",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Caption,
+                        tone = FrnkTextTone.Muted
                     )
             )
             val avatar =
@@ -651,7 +619,7 @@ private fun ComponentGallery(
                         stats = stats
                     )
             )
-            FrnkText(state = FrnkTextState.BodySmall(text = "No stats", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "No stats", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkProfileHeader(
                 state =
                     FrnkProfileHeaderState.Content(
@@ -660,7 +628,7 @@ private fun ComponentGallery(
                         avatar = avatar
                     )
             )
-            FrnkText(state = FrnkTextState.BodySmall(text = "Skeleton", color = colorOnSurfaceVariant))
+            FrnkText(state = FrnkTextState.Content(text = "Skeleton", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
             FrnkProfileHeader(state = FrnkProfileHeaderState.Skeleton)
         }
 
@@ -688,14 +656,214 @@ private fun ComponentGallery(
                 onIntent = onIntent
             )
 
+        "Replaced components" ->
+            ReplacedComponentsDemo(
+                dialogVisible = state.replacedDialogVisible,
+                actionCount = state.replacedActionCount,
+                lastAction = state.replacedLastAction,
+                onIntent = onIntent
+            )
+
         else ->
             FrnkText(
                 state =
-                    FrnkTextState.Body(
+                    FrnkTextState.Content(
                         text = "Unknown component \"$name\".",
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Body,
+                        tone = FrnkTextTone.Muted
                     )
             )
+    }
+}
+
+@Composable
+private fun TextDemo() {
+    DemoCaption("Roles, each drawn as its own name")
+    FrnkTextRole.entries.forEach { role ->
+        FrnkText(state = FrnkTextState.Content(text = role.name, role = role))
+    }
+    FrnkDivider(state = FrnkDividerState.Horizontal())
+    DemoCaption("Tones")
+    FrnkTextTone.entries.forEach { tone ->
+        FrnkText(state = FrnkTextState.Content(text = tone.name, role = FrnkTextRole.Body, tone = tone))
+    }
+    FrnkDivider(state = FrnkDividerState.Horizontal())
+    DemoCaption("Skeleton")
+    FrnkText(state = FrnkTextState.Skeleton)
+    FrnkText(state = FrnkTextState.Skeleton, modifier = Modifier.fillMaxWidth())
+    FrnkDivider(state = FrnkDividerState.Horizontal())
+    DemoCaption("Brand text: a look, so the host draws it")
+    DemoBrandText()
+}
+
+/** The contract has no role for a brand name that styles its characters, so a host draws its own. */
+@Composable
+private fun DemoBrandText() {
+    val accent = Theme[colors][colorPrimary]
+    Text(
+        text =
+            buildAnnotatedString {
+                append("Frnk")
+                withStyle(SpanStyle(color = accent)) { append("Kit") }
+            },
+        style = Theme[textStyles][titleLarge],
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+private fun DemoCaption(text: String) {
+    FrnkText(state = FrnkTextState.Content(text = text, role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
+}
+
+@Composable
+private fun ButtonDemo() {
+    FrnkButtonTone.entries.forEach { tone ->
+        DemoCaption("$tone tone")
+        EmphasisRow(tone = tone)
+    }
+    DemoCaption("Disabled")
+    EmphasisRow(enabled = false)
+    DemoCaption("Compact: looks shorter, same 48 dp touch target")
+    EmphasisRow(size = FrnkButtonSize.Compact)
+    DemoCaption("Icons")
+    val leading = FrnkIconSource.Token(iconSearch)
+    val trailing = FrnkIconSource.Token(iconChevronRight)
+    Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
+        FrnkButton(state = FrnkButtonState.Content(text = "Leading", leadingIcon = leading), onClick = {})
+        FrnkButton(
+            state =
+                FrnkButtonState.Content(
+                    text = "Trailing",
+                    emphasis = FrnkButtonEmphasis.Medium,
+                    trailingIcon = trailing
+                ),
+            onClick = {}
+        )
+    }
+    FrnkButton(
+        state = FrnkButtonState.Content(text = "Disabled", enabled = false, leadingIcon = leading, trailingIcon = trailing),
+        onClick = {}
+    )
+    DemoCaption("A long label wraps, centered")
+    FrnkButton(
+        state =
+            FrnkButtonState.Content(
+                text = "A label that is too long for one line wraps onto a second one and stays centered",
+                leadingIcon = leading,
+                trailingIcon = trailing
+            ),
+        onClick = {}
+    )
+    DemoCaption("A short label is still 48 dp wide")
+    FrnkButton(state = FrnkButtonState.Content(text = "1"), onClick = {})
+    DemoCaption("Skeleton")
+    Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
+        FrnkButton(state = FrnkButtonState.Skeleton, onClick = {})
+        FrnkButton(state = FrnkButtonState.Skeleton, onClick = {})
+    }
+}
+
+/** One button per emphasis, each labelled with its name. */
+@Composable
+private fun EmphasisRow(
+    tone: FrnkButtonTone = FrnkButtonTone.Accent,
+    size: FrnkButtonSize = FrnkButtonSize.Regular,
+    enabled: Boolean = true
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
+        FrnkButtonEmphasis.entries.forEach { emphasis ->
+            FrnkButton(
+                state =
+                    FrnkButtonState.Content(
+                        text = emphasis.name,
+                        emphasis = emphasis,
+                        tone = tone,
+                        size = size,
+                        enabled = enabled
+                    ),
+                onClick = {}
+            )
+        }
+    }
+}
+
+// Top level, so the registry keeps one identity and never recomposes the buttons by itself.
+private val DemoReplacedComponents = FrnkComponents(button = DemoButtonRenderer)
+
+@Composable
+private fun ReplacedComponentsDemo(
+    dialogVisible: Boolean,
+    actionCount: Int,
+    lastAction: String,
+    onIntent: (DemoHomeIntent) -> Unit
+) {
+    DemoCaption(
+        "ProvideFrnkComponents swaps the button renderer for everything inside it. High and Medium are the " +
+            "demo's own pill; Low and the skeleton still come from frnk."
+    )
+    DemoCaption("Actions run: $actionCount. Last action: $lastAction")
+    ProvideFrnkComponents(DemoReplacedComponents) {
+        Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
+            FrnkButtonEmphasis.entries.forEach { emphasis ->
+                FrnkButton(
+                    state = FrnkButtonState.Content(text = emphasis.name, emphasis = emphasis),
+                    onClick = { onIntent(DemoHomeIntent.ReplacedActionRun(emphasis.name)) }
+                )
+            }
+        }
+        DemoCaption("Disabled")
+        EmphasisRow(enabled = false)
+        DemoCaption("Skeleton")
+        FrnkButton(state = FrnkButtonState.Skeleton, onClick = {})
+        FrnkEmptyState(
+            state =
+                FrnkEmptyStateState(
+                    icon =
+                        FrnkIconState.Content(
+                            icon = FrnkIconSource.Token(iconSearch),
+                            contentDescription = null,
+                            size = FrnkIconSize.emptyState,
+                            tint = colorOnSurfaceVariant
+                        ),
+                    title = "No results",
+                    subtitle = "frnk draws this block. Its button is the demo's.",
+                    actionLabel = "Clear search"
+                ),
+            onActionClick = { onIntent(DemoHomeIntent.ReplacedActionRun("empty state")) }
+        )
+        FrnkButton(
+            state = FrnkButtonState.Content(text = "Open dialog", leadingIcon = FrnkIconSource.Token(iconNotifications)),
+            onClick = { onIntent(DemoHomeIntent.ReplacedDialogOpened) }
+        )
+        if (dialogVisible) {
+            FrnkDialog(
+                state =
+                    FrnkDialogState(
+                        title = FrnkStringSource.Raw("Replaced buttons"),
+                        eyebrow = FrnkStringSource.Raw("Demo"),
+                        body = FrnkStringSource.Raw("The dialog is frnk's. Its two buttons are the demo's."),
+                        actions =
+                            listOf(
+                                FrnkDialogAction(
+                                    key = "dialog cancel",
+                                    label = FrnkStringSource.Token(stringCancel),
+                                    kind = FrnkDialogActionKind.Cancel
+                                ),
+                                FrnkDialogAction(
+                                    key = "dialog confirm",
+                                    label = FrnkStringSource.Raw("Confirm"),
+                                    kind = FrnkDialogActionKind.Primary
+                                )
+                            )
+                    ),
+                onAction = { action ->
+                    onIntent(DemoHomeIntent.ReplacedActionRun(action.key))
+                    onIntent(DemoHomeIntent.ReplacedDialogDismissed)
+                },
+                onDismissRequest = { onIntent(DemoHomeIntent.ReplacedDialogDismissed) }
+            )
+        }
     }
 }
 
@@ -705,11 +873,12 @@ private fun ModalSheetDemo() {
     var lockedVisible by remember { mutableStateOf(false) }
     FrnkText(
         state =
-            FrnkTextState.BodySmall(
+            FrnkTextState.Content(
                 text =
                     "A modal sheet over the screen. The second one cannot be dragged (draggable = false) and " +
                         "vetoes back and outside taps with canDismiss = { false }; its button closes it from the host.",
-                color = colorOnSurfaceVariant
+                role = FrnkTextRole.Caption,
+                tone = FrnkTextTone.Muted
             )
     )
     FrnkButton(
@@ -717,7 +886,7 @@ private fun ModalSheetDemo() {
         onClick = { basicVisible = true }
     )
     FrnkButton(
-        state = FrnkButtonState.Content(text = "Present non-dismissible sheet", variant = FrnkButtonVariant.Outlined),
+        state = FrnkButtonState.Content(text = "Present non-dismissible sheet", emphasis = FrnkButtonEmphasis.Medium),
         onClick = { lockedVisible = true }
     )
     FrnkModalSheet(
@@ -761,9 +930,10 @@ private fun StepFlowDemo() {
     var step by remember { mutableStateOf(0) }
     FrnkText(
         state =
-            FrnkTextState.BodySmall(
+            FrnkTextState.Content(
                 text = "Three pages that turn in place, with the step meter over them. Back on pages 2–3 turns back.",
-                color = colorOnSurfaceVariant
+                role = FrnkTextRole.Caption,
+                tone = FrnkTextTone.Muted
             )
     )
     FrnkStepMeter(current = step, count = DEMO_STEP_COUNT, contentDescription = "Step ${step + 1} of $DEMO_STEP_COUNT")
@@ -773,7 +943,7 @@ private fun StepFlowDemo() {
         onBack = if (step > 0) ({ step -= 1 }) else null
     ) { page ->
         Column(verticalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
-            FrnkText(state = FrnkTextState.Body(text = "Page ${page + 1}"))
+            FrnkText(state = FrnkTextState.Content(text = "Page ${page + 1}", role = FrnkTextRole.Body))
             FrnkButton(
                 state = FrnkButtonState.Content(text = if (page < DEMO_STEP_COUNT - 1) "Next" else "Start over"),
                 onClick = { step = (page + 1) % DEMO_STEP_COUNT }
@@ -794,9 +964,10 @@ private fun HeadlineTopBarDemo(
     var lastAction by remember { mutableStateOf("none") }
     FrnkText(
         state =
-            FrnkTextState.BodySmall(
+            FrnkTextState.Content(
                 text = "Search trailing + PRO badge + add action (search state lives in the demo's view model).",
-                color = colorOnSurfaceVariant
+                role = FrnkTextRole.Caption,
+                tone = FrnkTextTone.Muted
             )
     )
     FrnkHeadlineTopBar(
@@ -838,9 +1009,10 @@ private fun HeadlineTopBarDemo(
     )
     FrnkText(
         state =
-            FrnkTextState.BodySmall(
+            FrnkTextState.Content(
                 text = "Action trailing (\"Sort\"), never searches. Toggle enabled below.",
-                color = colorOnSurfaceVariant
+                role = FrnkTextRole.Caption,
+                tone = FrnkTextTone.Muted
             )
     )
     FrnkHeadlineTopBar(
@@ -869,11 +1041,11 @@ private fun HeadlineTopBarDemo(
         state =
             FrnkButtonState.Content(
                 text = if (sortEnabled) "Disable Sort" else "Enable Sort",
-                variant = FrnkButtonVariant.Outlined
+                emphasis = FrnkButtonEmphasis.Medium
             ),
         onClick = { sortEnabled = !sortEnabled }
     )
-    FrnkText(state = FrnkTextState.BodySmall(text = "Last action: $lastAction", color = colorOnSurfaceVariant))
+    FrnkText(state = FrnkTextState.Content(text = "Last action: $lastAction", role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
 }
 
 @Serializable
@@ -907,9 +1079,10 @@ private val demoShellSheets =
 private fun StackShellDemo() {
     FrnkText(
         state =
-            FrnkTextState.BodySmall(
+            FrnkTextState.Content(
                 text = "An embedded FrnkStackShell: two routes on one back stack and one sheet the shell holds above it.",
-                color = colorOnSurfaceVariant
+                role = FrnkTextRole.Caption,
+                tone = FrnkTextTone.Muted
             )
     )
     FrnkStackShell(
@@ -938,13 +1111,13 @@ private fun ShellPage(
                 .padding(FrnkSpacing.md),
         verticalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)
     ) {
-        FrnkText(state = FrnkTextState.Title(text = title))
+        FrnkText(state = FrnkTextState.Content(text = title, role = FrnkTextRole.Title))
         FrnkButton(
             state = FrnkButtonState.Content(text = primaryLabel),
             onClick = { if (next != null) navigator.push(next) else navigator.back() }
         )
         FrnkButton(
-            state = FrnkButtonState.Content(text = "Present sheet", variant = FrnkButtonVariant.Outlined),
+            state = FrnkButtonState.Content(text = "Present sheet", emphasis = FrnkButtonEmphasis.Medium),
             onClick = { navigator.present(DEMO_SHEET_KEY) }
         )
     }
@@ -956,16 +1129,17 @@ private fun DialogDemo() {
     var lastAction by remember { mutableStateOf("none") }
     FrnkText(
         state =
-            FrnkTextState.BodySmall(
+            FrnkTextState.Content(
                 text =
                     "FrnkDialog opens in its own modal window over a scrim; back closes it here " +
                         "(onDismissRequest). Last action: $lastAction",
-                color = colorOnSurfaceVariant
+                role = FrnkTextRole.Caption,
+                tone = FrnkTextTone.Muted
             )
     )
     FrnkDialogVariant.entries.forEach { variant ->
         FrnkButton(
-            state = FrnkButtonState.Content(text = "Show $variant", variant = FrnkButtonVariant.Outlined),
+            state = FrnkButtonState.Content(text = "Show $variant", emphasis = FrnkButtonEmphasis.Medium),
             onClick = { shown = variant }
         )
     }
@@ -1004,16 +1178,17 @@ private fun NoSubscriptionFoundDemo() {
     var store by remember { mutableStateOf<FrnkAppStore?>(null) }
     FrnkText(
         state =
-            FrnkTextState.BodySmall(
+            FrnkTextState.Content(
                 text =
                     "The empty-restore dialog. This build ships through $frnkAppStore; " +
                         "the other store's wording is shown for comparison.",
-                color = colorOnSurfaceVariant
+                role = FrnkTextRole.Caption,
+                tone = FrnkTextTone.Muted
             )
     )
     FrnkAppStore.entries.forEach { option ->
         FrnkButton(
-            state = FrnkButtonState.Content(text = "Show ($option)", variant = FrnkButtonVariant.Outlined),
+            state = FrnkButtonState.Content(text = "Show ($option)", emphasis = FrnkButtonEmphasis.Medium),
             onClick = { store = option }
         )
     }
@@ -1027,15 +1202,10 @@ private fun AppReviewPromptDemo(
     lastResult: String,
     onIntent: (DemoHomeIntent) -> Unit
 ) {
-    FrnkText(
-        state =
-            FrnkTextState.BodySmall(
-                text =
-                    "Asks the store for its in-app review prompt. This button exists only for testing: a real app " +
-                        "asks after a moment that went well, never from a button. Success means only that the " +
-                        "request was handed to the store, not that the prompt was shown or a review was left.",
-                color = colorOnSurfaceVariant
-            )
+    DemoCaption(
+        "Asks the store for its in-app review prompt. This button exists only for testing: a real app " +
+            "asks after a moment that went well, never from a button. Success means only that the " +
+            "request was handed to the store, not that the prompt was shown or a review was left."
     )
     FrnkButton(
         state = FrnkButtonState.Content(text = "Request review (test only)", enabled = !isPromptVisible),

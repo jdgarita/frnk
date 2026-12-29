@@ -46,8 +46,62 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 - **`stringOnboardingPage`** (`:ui-theme`). What a screen reader says for the onboarding page dots: "Page
   {current} of {total}" (EN + ES). A host that overrides it, or that ships another language, keeps both
   placeholders.
+- **A host can replace how frnk draws its buttons and text** (`:ui-components`, `:ui-app`). Write a
+  `FrnkButtonRenderer` or a `FrnkTextRenderer` and pass it to `FrnkApp(components = FrnkComponents(button = …))`.
+  It then draws every `FrnkButton` or `FrnkText`, in frnk's settings, onboarding, paywall, dialogs and sheets
+  too. `FrnkDefaultButtonRenderer` and `FrnkDefaultTextRenderer` are frnk's own drawing, for the states you do
+  not draw yourself. A host without `FrnkApp` uses `ProvideFrnkComponents`. See
+  `docs/HOST_INTEGRATION.md` §9.2.
+- **`FrnkApp(appTheme = …)`** (`:ui-app`). Provides your own `CompositionLocal`s to everything frnk draws, so a
+  renderer can read them. It must never call another compose-unstyled theme. The rules are in
+  `docs/HOST_INTEGRATION.md` §8.
+- **Text and button states that say what they mean** (`:ui-components`). `FrnkTextState.Content` takes a
+  `FrnkTextRole` and a `FrnkTextTone`. `FrnkButtonState.Content` takes a `FrnkButtonEmphasis`, a
+  `FrnkButtonTone` and a `FrnkButtonSize`, a label that can be a `FrnkStringSource`, and a leading and a trailing
+  `FrnkIconSource`.
+- **Role tokens** (`:ui-theme`). `textRole*` and nine new `spacing*` tokens name a use, such as `textRoleTitle`
+  or `spacingCardPadding`, and follow a raw token. Override the role to move only that one. New raw spacing
+  steps: `spacing2`, `spacing6` and `spacing20`.
+- **Three theme axes** (`:ui-theme`), each with a map at the end of `FrnkThemeConfig`: `letterCaseOverrides` (the
+  letter case of a text role), `sizeOverrides` (control heights, touch target, border, loading row) and
+  `opacityOverrides` (`opacityDisabled`, the fade of a disabled button, icon button, switch and segmented
+  control). The touch target cannot go below 48 dp.
+- **Contract tests for your own renderers.** Add `frnk/ui/components/src/contractTest/kotlin` to your
+  `androidHostTest` and subclass `FrnkButtonContractTest` or `FrnkTextContractTest`. See
+  `docs/HOST_INTEGRATION.md` §9.3.
 
 ### Changed
+
+- **Buttons, dialogs and the paywall look slightly different** (`:ui-components`, `:shared-monetization-ui`):
+  - A disabled button now fades to 0.4 as one layer, with its label and icon. Before, only its fill and border
+    faded. You see it on the paywall's main button while there is no plan or a purchase runs, and on Restore
+    while it restores.
+  - The gap between a button's icon and its label is 8 dp. It was 12.
+  - The title of a `FrnkDialog` is SemiBold. It was Bold.
+  - A button label that wraps is centered. It was aligned to the start.
+  - A button is at least 48 dp wide, which shows only on labels of one or two characters.
+  - The paywall's loading cards use the generic text placeholder, 24 dp high.
+- **Role tokens follow the raw token you override** (`:ui-theme`). Overriding `shapeMedium` now also moves
+  `shapeButton` and `shapeCard`, `shapeSmall` moves `shapeTextField`, `shapeLarge` moves `shapeBottomSheet`, and
+  `iconSizeMd` moves `iconSizeFab` and `iconSizeAppBar`. The new roles do the same: `spacingMd` moves
+  `spacingCardPadding`, for example. To keep a role where it was, override the role too.
+- **`iconSizeButton` is 20 dp** (`:ui-theme`), and so is `FrnkIconSize.button`. They said 24, but buttons already
+  drew 20 and nothing read them. Buttons read the token now, so overriding it works.
+- **frnk's texts keep more of your overridden styles and colors.** This matters only if you override text tokens:
+  - Text keeps the alpha of its color. It was forced to 1, so a translucent color override now looks translucent.
+  - Text follows the `textAlign` of its style. Most of the old text states set `TextAlign.Start`.
+  - Text keeps the font weight of its style. Most of the old text states set their own.
+- **`FrnkButtonState.Content` and `FrnkTextState` have a new shape** (`:ui-components`). Most old calls compile
+  with a deprecation warning. **These need a change:**
+  - `FrnkButtonState.Content` no longer takes an `ImageVector?` as `leadingIcon` without a `variant`. Pass
+    `icon?.let { FrnkIconSource.Vector(it) }`.
+  - `FrnkButtonState.Content("Save", false)`: name the argument, `enabled = false`.
+  - `.text`, `.variant` and `copy(text = …)` on a button state: use `label` and `emphasis`.
+  - `.color`, `.style` and the other look fields on a plain `FrnkTextState`: they moved to
+    `FrnkTextState.Legacy`.
+  - An exhaustive `when` over `FrnkTextState` needs a `Content` branch.
+- **`FrnkApp` has two new parameters before `onNavigationModule`** (`:ui-app`). Calls that name it or pass it as
+  the trailing lambda compile unchanged. A call that passes it by position inside the parentheses must name it.
 
 - **The docs are consolidated.** `docs/ARCHITECTURE.md` is the only architecture document,
   `docs/CONVENTIONS.md` holds the coding rules (it was at the repo root), and the new
@@ -169,8 +223,32 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
   original exception again. Invalid arrays such as `[1]2]`, which `parseToJsonElement` accepted, are now
   rejected.
 
+### Deprecated
+
+The replacements are in the migration table in `docs/HOST_INTEGRATION.md` §9.4. No removal date is set.
+
+- **`FrnkButtonVariant`** and the `FrnkButtonState.Content` constructors that take a `variant` or an `ImageVector`
+  (`:ui-components`). `Filled`, `Outlined` and `Ghost` are now the emphasis `High`, `Medium` and `Low`.
+- **`FrnkTextState.Title`, `TitleMedium`, `HeadlineSmall`, `Body`, `BodyMedium`, `BodySmall`, `Raw` and `AppName`**,
+  and `FrnkTextDefaultSkeleton` (`:ui-components`). Use `FrnkTextState.Content` with a role. They are drawn as
+  before, always by frnk, so a replaced text renderer does not change them.
+- **`spacingScreenPadding`, `spacingIconPadding`, `spacingListItemPadding` and `spacingSectionSpacing`**, and their
+  `FrnkSpacing` constants (`:ui-theme`). The four tokens are other names for `spacingScreenEdge`,
+  `spacingInlineIconGap`, `spacingCardPadding` and `spacingSectionGap`, so an override that uses one still works.
+- **`FrnkDialogDefaults.ActionMinHeight`** (`:ui-components`). The dialog no longer reads it. Override
+  `sizeControlHeight` instead.
+
 ### Fixed
 
+- **The names and prices on the paywall's plan cards use `colorOnSurface`** (`:shared-monetization-ui`), the color
+  that goes with the card's fill. They used `colorOnBackground`, so a host whose two colors differ could get
+  unreadable text.
+- **A `FrnkModalSheet` with a `heightFraction` or a `topInset` reaches the bottom edge** (`:ui-scaffolds`). With
+  short content its surface ended under the content and the scrim showed below it. Taps in that strip did not
+  dismiss the sheet before and still do not. A `topInset` that changes while the sheet is up now also moves a
+  sheet whose content fills it.
+- **The close button of a `FrnkModalSheet` stays lined up with the sheet's content** when a host overrides
+  `spacingSm`, `spacingLg` or `spacingModalGutter` (`:ui-scaffolds`).
 - **Tabs, Settings toggles and segments are readable by TalkBack and VoiceOver.** They look the same.
   Settings toggles and segments need no host code. The tab bar needs a check on iOS 26 and later, below.
   - **Tab bar** (`:ui-bottom-nav`): on iOS 26 and later, VoiceOver could not reach the tabs at all. Each one is

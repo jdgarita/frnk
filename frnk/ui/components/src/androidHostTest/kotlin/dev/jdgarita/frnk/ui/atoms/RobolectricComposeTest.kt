@@ -20,9 +20,10 @@ import org.robolectric.annotation.GraphicsMode
  *
  * `@RunWith` and Robolectric's `@Config` are `@Inherited`, so subclasses pick them up. `sdk = [34]`
  * pins the emulated framework level, independent of the module's compileSdk. `GraphicsMode.LEGACY` is
- * deliberate: these tests only assert semantics + inject gestures (no pixel/screenshot assertions),
- * so they don't need the heavier NATIVE (Skia) runtime — and LEGACY avoids loading a platform-native
- * graphics lib on the host.
+ * deliberate: most tests only assert semantics + inject gestures, so they don't need the heavier NATIVE
+ * (Skia) runtime — and LEGACY avoids loading a platform-native graphics lib on the host. A test that
+ * depends on drawn pixels or on real text sizes opts in with `@GraphicsMode(GraphicsMode.Mode.NATIVE)`
+ * on its method.
  *
  * **Reuse note (altitude):** `:ui-scaffolds` and `:ui-app` each carry a per-module copy of this base
  * class + [setFrnkContent] (`androidHostTest` source sets aren't shared across modules). If a fourth

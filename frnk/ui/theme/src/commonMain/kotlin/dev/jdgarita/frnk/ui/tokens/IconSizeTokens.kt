@@ -10,7 +10,7 @@ object FrnkIconSize {
     val xl = 40.dp
     val xxl = 48.dp
 
-    val button = md
+    val button = sm
     val fab = md
     val appBar = md
     val emptyState = xxl

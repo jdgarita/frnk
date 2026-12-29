@@ -36,10 +36,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
+import com.composeunstyled.ProvideContentColor
 import com.composeunstyled.UnstyledButton
 import com.composeunstyled.theme.Theme
 import com.composeunstyled.theme.ThemeToken
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
@@ -49,15 +51,16 @@ import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.colorPrimary
 import dev.jdgarita.frnk.ui.theme.colors
 import dev.jdgarita.frnk.ui.theme.ext.resolve
-import dev.jdgarita.frnk.ui.theme.headlineLarge
 import dev.jdgarita.frnk.ui.theme.iconClose
 import dev.jdgarita.frnk.ui.theme.iconSearch
-import dev.jdgarita.frnk.ui.theme.labelSmall
 import dev.jdgarita.frnk.ui.theme.shapeFull
 import dev.jdgarita.frnk.ui.theme.shapes
+import dev.jdgarita.frnk.ui.theme.sizeTouchTarget
+import dev.jdgarita.frnk.ui.theme.sizes
 import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingXs
 import dev.jdgarita.frnk.ui.theme.spacingXxs
+import dev.jdgarita.frnk.ui.theme.textRoleScreenTitle
 import dev.jdgarita.frnk.ui.theme.textStyles
 import kotlinx.coroutines.delay
 
@@ -72,7 +75,7 @@ private const val CORNER_GLYPH_REST_SCALE = 0.6f
 
 /**
  * Headless large-headline top bar: a [FrnkHeadlineTopBarState.leading] action, a
- * `headlineLarge` title, then an optional badge, the actions and a corner slot. Built on foundation
+ * [FrnkTextRole.ScreenTitle] title, then an optional badge, the actions and a corner slot. Built on foundation
  * primitives (no Material3); every tap except search goes through [onActionClick] by key.
  *
  * The bar draws no background and applies no horizontal inset or status-bar padding: the edge
@@ -128,15 +131,16 @@ fun FrnkHeadlineTopBar(
                         onQueryChange = onSearchQueryChange
                     )
                 } else {
-                    FrnkText(
-                        state =
-                            FrnkTextState.Raw(
-                                text = title,
-                                style = headlineLarge,
-                                color = colorOnBackground,
-                                singleLine = true
-                            )
-                    )
+                    ProvideContentColor(Theme[colors][colorOnBackground]) {
+                        FrnkText(
+                            state =
+                                FrnkTextState.Content(
+                                    text = title,
+                                    role = FrnkTextRole.ScreenTitle,
+                                    maxLines = 1
+                                )
+                        )
+                    }
                 }
             }
         }
@@ -257,7 +261,7 @@ private fun HeadlineActionButton(
 }
 
 /**
- * The badge: a [colorPrimary] pill inside a 48 dp touch target. Its label is hidden from assistive
+ * The badge: a [colorPrimary] pill inside a [sizeTouchTarget] touch target. Its label is hidden from assistive
  * tech so the pill announces its [FrnkHeadlineBadge.contentDescription] (what a tap does) instead.
  */
 @Composable
@@ -267,6 +271,7 @@ private fun HeadlineBadge(
 ) {
     val haptics = LocalFrnkHaptics.current
     val description = badge.contentDescription.resolve()
+    val touchTarget = Theme[sizes][sizeTouchTarget]
     UnstyledButton(
         onClick = {
             haptics.perform(HapticType.Click)
@@ -274,7 +279,7 @@ private fun HeadlineBadge(
         },
         modifier =
             Modifier
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .defaultMinSize(minWidth = touchTarget, minHeight = touchTarget)
                 .semantics { contentDescription = description }
     ) {
         Box(
@@ -285,15 +290,16 @@ private fun HeadlineBadge(
                     .background(Theme[colors][colorPrimary])
                     .padding(PaddingValues(horizontal = Theme[spacing][spacingXs], vertical = Theme[spacing][spacingXxs]))
         ) {
-            FrnkText(
-                state =
-                    FrnkTextState.Raw(
-                        content = badge.label,
-                        style = labelSmall,
-                        color = colorOnPrimary,
-                        singleLine = true
-                    )
-            )
+            ProvideContentColor(Theme[colors][colorOnPrimary]) {
+                FrnkText(
+                    state =
+                        FrnkTextState.Content(
+                            content = badge.label,
+                            role = FrnkTextRole.Footnote,
+                            maxLines = 1
+                        )
+                )
+            }
         }
     }
 }
@@ -318,7 +324,7 @@ private fun HeadlineSearchField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.focusRequester(focusRequester),
-        textStyle = Theme[textStyles][headlineLarge].copy(color = Theme[colors][colorOnBackground]),
+        textStyle = Theme[textStyles][textRoleScreenTitle].copy(color = Theme[colors][colorOnBackground]),
         cursorBrush = SolidColor(Theme[colors][colorPrimary]),
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -327,11 +333,11 @@ private fun HeadlineSearchField(
                 if (query.isEmpty()) {
                     FrnkText(
                         state =
-                            FrnkTextState.Raw(
+                            FrnkTextState.Content(
                                 text = placeholder,
-                                style = headlineLarge,
-                                color = colorOnSurfaceVariant,
-                                singleLine = true
+                                role = FrnkTextRole.ScreenTitle,
+                                tone = FrnkTextTone.Muted,
+                                maxLines = 1
                             )
                     )
                 }

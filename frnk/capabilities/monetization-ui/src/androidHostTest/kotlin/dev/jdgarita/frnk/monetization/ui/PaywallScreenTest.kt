@@ -16,6 +16,7 @@ import dev.jdgarita.frnk.monetization.ProPlan
 import dev.jdgarita.frnk.monetization.ProProduct
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.mvi.LocalFrnkBackHandledByHost
 import dev.jdgarita.frnk.ui.theme.FrnkLanguage
 import dev.jdgarita.frnk.ui.theme.FrnkTheme
@@ -230,7 +231,12 @@ class PaywallScreenTest {
                         vm,
                         "test",
                         emptyList(),
-                        planDisclosure = { product -> FrnkText(state = FrnkTextState.Body(text = "Terms for ${product.id}")) }
+                        planDisclosure = { product ->
+                            FrnkText(
+                                state =
+                                    FrnkTextState.Content(text = "Terms for ${product.id}", role = FrnkTextRole.Body)
+                            )
+                        }
                     )
                 }
             }

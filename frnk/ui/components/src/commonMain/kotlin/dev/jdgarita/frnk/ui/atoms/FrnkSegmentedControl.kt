@@ -20,14 +20,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
-import dev.jdgarita.frnk.ui.theme.colorOnSurface
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.colorSurface
 import dev.jdgarita.frnk.ui.theme.colorSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.colors
-import dev.jdgarita.frnk.ui.theme.labelLarge
+import dev.jdgarita.frnk.ui.theme.opacities
+import dev.jdgarita.frnk.ui.theme.opacityDisabled
 import dev.jdgarita.frnk.ui.theme.shapeFull
 import dev.jdgarita.frnk.ui.theme.shapes
 import dev.jdgarita.frnk.ui.theme.spacing
@@ -82,7 +83,7 @@ fun FrnkSegmentedControl(
         modifier =
             modifier
                 .selectableGroup()
-                .alpha(if (content.enabled) 1f else 0.4f)
+                .alpha(if (content.enabled) 1f else Theme[opacities][opacityDisabled])
                 .clip(Theme[shapes][shapeFull])
                 .background(Theme[colors][colorSurfaceVariant])
                 .padding(Theme[spacing][spacingXxs]),
@@ -119,12 +120,12 @@ fun FrnkSegmentedControl(
             ) {
                 FrnkText(
                     state =
-                        FrnkTextState.Raw(
+                        FrnkTextState.Content(
                             text = label,
-                            style = labelLarge,
-                            color = if (isSelected) colorOnSurface else colorOnSurfaceVariant,
+                            role = FrnkTextRole.ButtonLabel,
+                            tone = if (isSelected) FrnkTextTone.Strong else FrnkTextTone.Muted,
                             textAlign = TextAlign.Center,
-                            singleLine = true
+                            maxLines = 1
                         ),
                     modifier = Modifier.fillMaxWidth()
                 )

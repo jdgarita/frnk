@@ -15,22 +15,21 @@ import dev.jdgarita.frnk.ui.atoms.FrnkDivider
 import dev.jdgarita.frnk.ui.atoms.FrnkDividerState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.theme.colorSurface
 import dev.jdgarita.frnk.ui.theme.colors
-import dev.jdgarita.frnk.ui.theme.labelMedium
-import dev.jdgarita.frnk.ui.theme.labelSmall
 import dev.jdgarita.frnk.ui.theme.shapeCard
 import dev.jdgarita.frnk.ui.theme.shapes
 import dev.jdgarita.frnk.ui.theme.spacing
-import dev.jdgarita.frnk.ui.theme.spacingXs
+import dev.jdgarita.frnk.ui.theme.spacingSectionHeaderGap
 
 /**
- * Shared section-card chrome: an optional uppercase [title] over a `shapeCard`/`colorSurface` card
- * that stacks [rows] separated by [FrnkDivider]s (`animateContentSize()` so a row appearing/
- * disappearing settles smoothly), with an optional [footnote] caption below. Each row is rendered by
- * the [row] slot, which receives the item's `index` (for per-row callbacks) and the item itself. The
- * title is a heading for screen readers.
+ * Shared section-card chrome: an optional [title] in the [FrnkTextRole.SectionTitle] role (uppercase by
+ * default) over a `shapeCard`/`colorSurface` card that stacks [rows] separated by [FrnkDivider]s
+ * (`animateContentSize()` so a row appearing/disappearing settles smoothly), with an optional [footnote]
+ * caption below. Each row is rendered by the [row] slot, which receives the item's `index` (for per-row
+ * callbacks) and the item itself. The title is a heading for screen readers.
  *
  * This is the single source of the titled-card layout shared by the public [FrnkListSection] organism
  * (homogeneous [FrnkListRow][dev.jdgarita.frnk.ui.molecules.FrnkListRow] rows, same `:ui-components`
@@ -55,15 +54,15 @@ fun <T> FrnkSectionCard(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXs])
+        verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSectionHeaderGap])
     ) {
         title?.let {
             FrnkText(
                 state =
-                    FrnkTextState.Raw(
-                        text = it.uppercase(),
-                        style = labelMedium,
-                        color = colorOnSurfaceVariant
+                    FrnkTextState.Content(
+                        text = it,
+                        role = FrnkTextRole.SectionTitle,
+                        tone = FrnkTextTone.Muted
                     ),
                 modifier = Modifier.semantics { heading() }
             )
@@ -86,10 +85,10 @@ fun <T> FrnkSectionCard(
         footnote?.let {
             FrnkText(
                 state =
-                    FrnkTextState.Raw(
+                    FrnkTextState.Content(
                         text = it,
-                        style = labelSmall,
-                        color = colorOnSurfaceVariant
+                        role = FrnkTextRole.Footnote,
+                        tone = FrnkTextTone.Muted
                     )
             )
         }

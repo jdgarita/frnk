@@ -111,8 +111,11 @@ old entry instead of stacking a new one on top.
   helper was preferred to a second app-root composable. (2026-06-24)
 - **Onboarding is marked as seen when it is shown, not when it is completed.** Killing the app halfway
   does not show it again. `OnboardingGate` stores the flag. (2026-06-15)
-- **Hosts brand the app through `FrnkApp(themeConfig = ...)`.** It is one app-wide configuration; there
-  is no per-screen override. (2026-06-25)
+- **Hosts brand the app through `FrnkApp`.** `themeConfig` changes token values and `components` replaces how
+  buttons and text are drawn. Both are app-wide; there is no per-screen override. (2026-06-25, 2026-12-28)
+- **`appTheme` exists because the host cannot wrap everything itself.** With `frnkTabbedRootModule` the tab
+  scaffold sits outside the host's slots, so a renderer there could not read the host's `CompositionLocal`s. It
+  is not a second theme: compose-unstyled has one `LocalTheme`, and each theme replaces it whole. (2026-12-28)
 - **Sheet ViewModels live in lifecycle's retained store.** `FrnkPresentationViewModelStore` uses
   `rememberViewModelStoreProvider` and `rememberViewModelStoreOwner` (lifecycle 2.11), so they survive a
   configuration change. The store is keyed by a saved random id, not by the library's default position hash:
@@ -128,12 +131,39 @@ old entry instead of stacking a new one on top.
 - **Three shapes of component `*State`.** Stateful with a `Skeleton`, variant with shared fields, and
   single-state. The differences between components are deliberate, so do not "align" them. The catalogue
   is in HOST_INTEGRATION.md section 9. (2026-06-25)
+- **Contracts hold meaning, renderers hold looks.** `FrnkTextState.Content` and `FrnkButtonState.Content` say a
+  role, a tone or an emphasis, so any app can draw them in its own style. `FrnkButton` keeps the haptic, the
+  disabled guard and the touch target, so a replaced renderer cannot lose them. Color parameters and slots were
+  rejected: they put the look back in the state. (2026-12-28)
+- **Hosts replace components through a registry in `:ui-components`, not in `FrnkTheme`.** The registry names
+  component states, and `:ui-theme` is below `:ui-components`. `FrnkApp` installs both. (2026-12-28)
+- **A renderer is a `fun interface`, not a function type.** It gives the contract a name, KDoc and named
+  parameters, and a host can declare it as an `object`, which keeps one identity and causes no recomposition.
+  The cost: `Render` cannot have default arguments, so a new input goes into the state. (2026-12-28)
+- **`FrnkTheme` computes the role tokens.** compose-unstyled has no aliases: a token lookup is a plain map
+  read. So the theme gives each role its own override, or else the value of its raw token. (2026-12-28)
+- **Button tones include `Warning` and `Success`.** `FrnkDialog` needs them for its primary action, and without
+  them it would need a color parameter. (2026-12-28)
+- **A disabled button fades as one layer.** Fading the fill and the label separately also blended the label with
+  the faded fill: on `colorBackground`, an Accent High button had about 1.2:1 in dark and 1.3:1 in light. One
+  layer gives 2.2:1 and 1.9:1, and also fades a label whose replaced renderer ignores the content color. The
+  owner accepted the one loss: a light Warning button goes from 2.4:1 to 1.7:1, because its label is dark.
+  (2026-12-29)
+- **`FrnkTextState` and `FrnkButtonState` stay in `ui.atoms`,** although the rest of the contract is in
+  `ui.contract`. A typealias cannot reach nested classes, so moving them would break every
+  `FrnkButtonState.Content` in a host. (2026-12-28)
 - **Strings are selected by language inside the theme.** `FrnkLanguage` picks the catalog, Spanish
   overlays English so a missing translation falls back per token, and host overrides win. Never render
   `AppError.message`: it is a diagnostic. (2026-08-26)
 - **`FrnkDialog` is presented through compose-unstyled's `Modal`.** It keeps the screen below away from
   screen readers and keyboard focus. The scrim is a sibling below the card, because a wrapper that
   consumes every pointer event also cancels taps on the card. (2026-09-30)
+- **A `FrnkModalSheet` with a set height fills it and recomputes its own detent.** compose-unstyled's `Sheet` box
+  gets the full height of the detent but does not pass that minimum to its content, so short content floated
+  above the bottom edge. `fillMaxHeight` on the surface fixes that, only with a `heightFraction` or a `topInset`:
+  without them the detent follows the content. The library recomputes its anchors only when the content measures
+  a new height, which content that fills the detent never does, so the sheet calls `invalidateDetents()` when
+  `topInset` changes. (2026-12-29)
 - **The scaffolds reserve the close button's space.** `FrnkFullScreenScaffold` gives its content one
   merged padding (insets, close-button band, caller padding). Apply it inside the scroll, so content
   scrolls under the pinned button without starting behind it. (2026-06-15)
@@ -423,3 +453,28 @@ Public API candidates are tracked in [api-improvements](api-improvements/README.
   management and god mode first.
 - **`:camera` and `:permissions` have no implementation**, only no-op defaults.
 - **Tab back stacks do not survive process death.**
+- **Remove the deprecated text and button API.** That is `FrnkButtonVariant` and the two `FrnkButtonState.Content`
+  constructors that bridge it, `FrnkTextState.Legacy` with its subtypes, `FrnkTextDefaultSkeleton`,
+  `FrnkLegacyText`, the four old `spacing*` role tokens with their `FrnkSpacing` constants, and
+  `FrnkDialogDefaults.ActionMinHeight`. Until then a replaced text renderer never sees a deprecated state. Still
+  has one deprecated call, a debug button in `StillPaywallDestination.kt`. No date is set.
+- **The contract work is not verified on iOS.** No simulator runtime was installed. `make test-ios` has not run,
+  nobody has looked at the demo there, and whether dialogs and sheets inherit `components` and `appTheme` is
+  unknown. They do on Android. (2026-12-29)
+- **The paywall loading cards have not been seen on a device.** They now use the generic text skeleton at
+  24 dp. (2026-12-29)
+- **The theme's ripple is shadowed.** `FrnkTheme` provides `LocalIndication` outside the compose-unstyled theme,
+  which provides its own inside, so `FrnkThemeConfig.indication` and frnk's ripple have no effect.
+  `FrnkDefaultButtonRenderer` passes `indication = null`, so frnk's buttons show no press feedback at all. Found
+  by reading the source. Confirm it on a device before changing it. (2026-12-28)
+- **Some button labels miss WCAG AA (4.5:1) in the default light palette.** On `colorSurface`, in Medium and Low
+  emphasis, Warning has 2.8:1, Success 2.28:1 and Destructive 3.76:1. High fixes only Warning (6.4:1): white on
+  `colorSuccess` is 2.28:1 and white on `colorError` is 3.76:1. The dark palette passes for these three tones.
+  Fixing the light one means changing colors, which is a design decision of its own. (2026-12-28)
+- **The paywall's "Terms" and "Privacy" links are about 32 dp tall,** below the 48 dp minimum. They are clickable
+  text, not `FrnkButton`s. (2026-12-28)
+- **Row titles on `FrnkSectionCard` use the ambient content color** (settings and list sections), on a card that
+  paints its own `colorSurface` fill. A host whose `colorOnBackground` does not read on `colorSurface` gets
+  unreadable titles. The paywall plan cards had the same problem and now provide `colorOnSurface`. (2026-12-29)
+- **The title of `FrnkSheetHeader` is not a heading for screen readers.** (2026-12-29)
+- **The paywall plan cards announce no role and no selected state.** (2026-12-29)

@@ -22,13 +22,19 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
 
 - **No Material and no `com.composables:core`.** The design system uses the `composeunstyled-*` artifacts
   and `icons-lucide-cmp`. The only Material3 dependency is in `:ui-bottom-nav`. Do not add another one.
-- **Style from tokens.** Use `Theme[colors][…]`, `Theme[textStyles][…]`, `Theme[shapes][…]`,
-  `Theme[spacing][…]` and `Theme[iconSizes][…]`. No `Color(0xFF…)` and no raw `.dp`.
+- **Style from tokens.** Use `Theme[colors][…]`, `Theme[shapes][…]`, `Theme[spacing][…]`,
+  `Theme[iconSizes][…]`, `Theme[sizes][…]` and `Theme[opacities][…]`. No `Color(0xFF…)` and no raw `.dp`.
+- **Use a role token before a raw one.** Read `spacingCardPadding`, not `spacingMd`, when a role names the use.
+  A new role goes in `FrnkRoleTokens.kt`, with the raw token it follows.
+- **Draw text and buttons only through `FrnkText` and `FrnkButton`,** with a role, a tone and an emphasis, so a
+  renderer the host replaced reaches them. Do not style text with a `textStyles` token. The one exception is a
+  search field, which reads the same `textRole*` token as its placeholder. On a fill, wrap the text in
+  `ProvideContentColor` and keep the `Inherit` tone.
 - **No hardcoded user-facing text.** Default copy is a `FrnkStrings` token, which hosts can override.
 - A component takes an `@Immutable *State`, then callbacks, then `modifier`. The three allowed state shapes
   are in [HOST_INTEGRATION.md](HOST_INTEGRATION.md#9-component-style-guide--the-component-state-taxonomy).
 - Decide whether each new component needs a loading skeleton. If it does not, write down why.
-- `FrnkTheme` installs the press ripple, so do not pass an `indication` unless you want a different one.
+- The theme provides the press feedback, so do not pass an `indication` unless you want a different one.
 - Interactive atoms call `LocalFrnkHaptics.current.perform(...)`: `HapticType.Click` for buttons,
   `HapticType.Selection` for toggles and selectors. Components built from those atoms add nothing.
 - **Every control has a name, a role and its state for screen readers.** Never show state by color alone.
@@ -125,6 +131,8 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
   `runComposeUiTest`, and assert on the semantics tree. Write them for atoms and scaffolds with real
   behaviour, and for a molecule or organism that has semantics or gestures of its own. The others have
   previews only.
+- A change to `FrnkButtonRenderer`, `FrnkTextRenderer` or a default renderer must pass the contract tests in
+  `frnk/ui/components/src/contractTest/kotlin`. Hosts run the same files, so they use only public API.
 - The bundled SQLite driver does not run in host tests. `NoteStoreRoundTripTest` in `demo/shared` shows a
   Room test with the Android framework driver.
 

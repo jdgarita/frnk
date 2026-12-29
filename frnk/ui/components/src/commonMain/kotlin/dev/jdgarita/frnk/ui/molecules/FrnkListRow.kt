@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import com.composeunstyled.theme.ThemeToken
 import dev.jdgarita.frnk.ui.atoms.FrnkIcon
@@ -26,17 +25,20 @@ import dev.jdgarita.frnk.ui.atoms.FrnkIconState
 import dev.jdgarita.frnk.ui.atoms.FrnkSkeletonBox
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActions
 import dev.jdgarita.frnk.ui.theme.colorBackground
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.shapeMedium
 import dev.jdgarita.frnk.ui.theme.shapes
+import dev.jdgarita.frnk.ui.theme.sizeRowMinHeight
+import dev.jdgarita.frnk.ui.theme.sizes
 import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingMd
 import dev.jdgarita.frnk.ui.theme.spacingSm
-import dev.jdgarita.frnk.ui.theme.spacingXxs
+import dev.jdgarita.frnk.ui.theme.spacingTitleDetailGap
 
 /**
  * Sealed visual state for [FrnkListRow] — the workhorse molecule for settings-style lists, menus, and
@@ -164,7 +166,7 @@ private fun FrnkListRowContent(
         when (state) {
             is FrnkListRowState.Content -> state
             FrnkListRowState.Skeleton -> {
-                FrnkSkeletonBox(modifier.fillMaxWidth().height(56.dp), shape = shapeMedium)
+                FrnkSkeletonBox(modifier.fillMaxWidth().height(Theme[sizes][sizeRowMinHeight]), shape = shapeMedium)
                 return
             }
         }
@@ -194,11 +196,13 @@ private fun FrnkListRowContent(
         content.icon?.let { FrnkIcon(state = it) }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXxs])
+            verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])
         ) {
-            FrnkText(state = FrnkTextState.TitleMedium(text = content.title))
+            FrnkText(state = FrnkTextState.Content(text = content.title, role = FrnkTextRole.RowTitle))
             content.subtitle?.let {
-                FrnkText(state = FrnkTextState.BodySmall(text = it, color = colorOnSurfaceVariant))
+                FrnkText(
+                    state = FrnkTextState.Content(text = it, role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted)
+                )
             }
         }
         trailing?.invoke()

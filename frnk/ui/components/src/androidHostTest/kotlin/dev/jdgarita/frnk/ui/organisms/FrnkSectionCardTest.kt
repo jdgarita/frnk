@@ -8,6 +8,7 @@ import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.atoms.RobolectricComposeTest
 import dev.jdgarita.frnk.ui.atoms.setFrnkContent
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
@@ -17,7 +18,7 @@ class FrnkSectionCardTest : RobolectricComposeTest() {
         runComposeUiTest {
             setFrnkContent {
                 FrnkSectionCard(rows = listOf("Row"), title = "Account", footnote = "Footnote") { _, item ->
-                    FrnkText(FrnkTextState.Body(text = item))
+                    FrnkText(FrnkTextState.Content(text = item, role = FrnkTextRole.Body))
                 }
             }
 

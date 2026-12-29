@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.scaffolds.FrnkFullScreenScaffold
 import dev.jdgarita.frnk.ui.theme.Appearance
 import dev.jdgarita.frnk.ui.theme.spacing
@@ -29,11 +30,12 @@ private fun FullScreenSample() {
             verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingLg], Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            FrnkText(state = FrnkTextState.Title(text = "Full-screen content"))
+            FrnkText(state = FrnkTextState.Content(text = "Full-screen content", role = FrnkTextRole.Title))
             FrnkText(
                 state =
-                    FrnkTextState.Body(
-                        text = "Edge-to-edge body drawn under the close button, which sits inside the safe-drawing inset."
+                    FrnkTextState.Content(
+                        text = "Edge-to-edge body drawn under the close button, which sits inside the safe-drawing inset.",
+                        role = FrnkTextRole.Body
                     )
             )
         }

@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.composeunstyled.ProvideContentColor
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkIcon
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
@@ -29,6 +30,8 @@ import dev.jdgarita.frnk.ui.atoms.FrnkSwitchState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.atoms.FrnkTopAppBarAction
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import dev.jdgarita.frnk.ui.organisms.FrnkSectionCard
@@ -45,13 +48,14 @@ import dev.jdgarita.frnk.ui.theme.ext.resolve
 import dev.jdgarita.frnk.ui.theme.iconChevronRight
 import dev.jdgarita.frnk.ui.theme.iconSizeSm
 import dev.jdgarita.frnk.ui.theme.iconSizes
-import dev.jdgarita.frnk.ui.theme.labelSmall
 import dev.jdgarita.frnk.ui.theme.shapeFull
 import dev.jdgarita.frnk.ui.theme.shapes
 import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingLg
 import dev.jdgarita.frnk.ui.theme.spacingMd
+import dev.jdgarita.frnk.ui.theme.spacingSectionGap
 import dev.jdgarita.frnk.ui.theme.spacingSm
+import dev.jdgarita.frnk.ui.theme.spacingTitleDetailGap
 import dev.jdgarita.frnk.ui.theme.spacingXxs
 
 @Composable
@@ -96,7 +100,7 @@ internal fun SettingsScreenContent(
                 .background(Theme[colors][colorBackground])
                 .verticalScroll(rememberScrollState())
                 .padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingLg])
+        verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSectionGap])
     ) {
         state.sections.forEach { section ->
             SettingsSection(section = section, onIntent = onIntent)
@@ -157,7 +161,7 @@ private fun SettingsRow(
                     }
                     // A heading, so a screen reader ties the segments below to it.
                     FrnkText(
-                        state = FrnkTextState.TitleMedium(content = row.title),
+                        state = FrnkTextState.Content(content = row.title, role = FrnkTextRole.RowTitle),
                         modifier = Modifier.semantics { heading() }
                     )
                 }
@@ -229,19 +233,16 @@ private fun SettingsRow(
 /** A small pill badge (e.g. "PRO") drawn in the primary-container palette. Non-interactive. */
 @Composable
 private fun SettingsBadge(text: FrnkStringSource) {
-    FrnkText(
-        state =
-            FrnkTextState.Raw(
-                content = text,
-                style = labelSmall,
-                color = colorOnPrimaryContainer
-            ),
-        modifier =
-            Modifier
-                .clip(Theme[shapes][shapeFull])
-                .background(Theme[colors][colorPrimaryContainer])
-                .padding(horizontal = Theme[spacing][spacingSm], vertical = Theme[spacing][spacingXxs])
-    )
+    ProvideContentColor(Theme[colors][colorOnPrimaryContainer]) {
+        FrnkText(
+            state = FrnkTextState.Content(content = text, role = FrnkTextRole.Footnote),
+            modifier =
+                Modifier
+                    .clip(Theme[shapes][shapeFull])
+                    .background(Theme[colors][colorPrimaryContainer])
+                    .padding(horizontal = Theme[spacing][spacingSm], vertical = Theme[spacing][spacingXxs])
+        )
+    }
 }
 
 /** Shared icon + title/subtitle + trailing-slot layout for clickable and toggle rows. */
@@ -264,11 +265,13 @@ private fun SettingsRowScaffold(
         FrnkIcon(state = FrnkIconState.Content(icon = icon, contentDescription = null, tint = colorPrimary))
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXxs])
+            verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])
         ) {
-            FrnkText(state = FrnkTextState.TitleMedium(content = title))
+            FrnkText(state = FrnkTextState.Content(content = title, role = FrnkTextRole.RowTitle))
             subtitle?.let {
-                FrnkText(state = FrnkTextState.BodySmall(content = it, color = colorOnSurfaceVariant))
+                FrnkText(
+                    state = FrnkTextState.Content(content = it, role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted)
+                )
             }
         }
         trailing()
@@ -286,14 +289,14 @@ fun SettingsFooter(
         verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXxs])
     ) {
         FrnkText(
-            state = FrnkTextState.BodySmall(content = footer.text, color = colorOnSurfaceVariant)
+            state = FrnkTextState.Content(content = footer.text, role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted)
         )
         FrnkText(
             state =
-                FrnkTextState.Raw(
+                FrnkTextState.Content(
                     content = footer.version,
-                    style = labelSmall,
-                    color = colorOnSurfaceVariant
+                    role = FrnkTextRole.Footnote,
+                    tone = FrnkTextTone.Muted
                 ),
             // Deliberately a plain click with no button role: it is a hidden gesture, but it stays reachable
             // because it is the only way a screen reader user can reveal the developer section.

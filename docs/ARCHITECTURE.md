@@ -308,8 +308,15 @@ slide transition. It resolves destinations from Koin's `navigation<Route> { … 
 unless told to (`LocalFrnkBackHandledByHost`).
 
 **App root, `:ui-app`.** `FrnkApp(onSavedStateConfiguration, startRoute, themeConfig, initialAppearance,
-onNavigationModule)` owns the theme, the appearance, the system bars and one root `NavDisplay`. The host
-supplies the destinations as a Koin module. Nothing is mounted automatically. On top of it, pick a shell:
+components, appTheme, onNavigationModule)` owns the theme, the component registry, the appearance, the system
+bars and one root `NavDisplay`. The host supplies the destinations as a Koin module. Nothing is mounted
+automatically. Everything frnk draws sits inside the host's `components` and `appTheme`:
+
+```
+FrnkTheme → ProvideFrnkComponents(components) → appTheme { AppScaffold → NavDisplay }
+```
+
+On top of it, pick a shell:
 
 - **Tabs: `frnkTabbedRootModule(customTab) { … }`** builds the common graph of onboarding, tab shell and
   paywall from content slots. `rememberFrnkRootStartRoute()` skips onboarding after the first launch.
@@ -340,10 +347,20 @@ Material3 bar before that. Each tab has a `FrnkIconSource` for Android and an SF
 
 The design system is built on `compose-unstyled`, without Material3.
 
-- **`:ui-theme`**: tokens and `FrnkTheme`. `FrnkThemeConfig` is the only place a host overrides colors,
-  text styles, shapes, strings and icons. The theme installs the ripple and haptics. `frnkReducedMotion()`
-  reports whether the OS asks for less motion.
-- **`:ui-components`**: atoms, molecules and organisms, including `FrnkDialog` and `FrnkHeadlineTopBar`.
+- **`:ui-theme`**: tokens and `FrnkTheme`. `FrnkThemeConfig` is the only place a host overrides token values:
+  colors, text styles, letter cases, shapes, spacing, sizes, opacities, strings and icons. A role token names a
+  use (`textRoleTitle`, `spacingCardPadding`) and follows a raw token (`titleLarge`, `spacingMd`) unless the host
+  overrides the role itself. `FrnkTheme` resolves the roles when it builds each axis. The theme also provides
+  haptics, and `frnkReducedMotion()` reports whether the OS asks for less motion.
+- **`:ui-components`**: the component contracts, and the atoms, molecules and organisms, including `FrnkDialog`
+  and `FrnkHeadlineTopBar`.
+  - `FrnkText` and `FrnkButton` take meaning: a role, a tone, an emphasis, a size. A renderer decides the look.
+    The vocabulary, the renderer interfaces and the registry are in `dev.jdgarita.frnk.ui.contract`.
+  - `FrnkComponents(button, text)` is the registry. `ProvideFrnkComponents` installs it, and without one frnk's
+    own renderers draw. A host replaces a renderer to change that component everywhere frnk draws it. See
+    [Replacing a component](HOST_INTEGRATION.md#92-replacing-a-component).
+  - `FrnkButton` itself keeps what must hold for any renderer: no click when disabled, one haptic per click and
+    the 48 dp minimum.
 - **`:ui-scaffolds`**: page templates above components and below features.
   - `FrnkScreenScaffold` (top bar over scrolling content) and `FrnkFullScreenScaffold` (immersive).
   - `FrnkHomeScreen`, `FrnkSettingsScreen` and `FrnkOnboardingScreen`, each with its own ViewModel.
