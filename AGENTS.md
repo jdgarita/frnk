@@ -100,7 +100,7 @@ before you bump anything.
 - Commit at logical checkpoints with messages that state the intent, for example
   `feat(ui-components): add FrnkChip atom`.
 - Never push, merge, tag or open a PR unless the user asks in that turn.
-- `main` is protected. Changes land through a pull request with a code-owner approval.
+- `main` is protected. Changes land through a pull request whose `compile, lint & test` check is green. No approval is required.
 - The pre-commit hook runs `ktlintFormat` and stages the result. Do not bypass it unless the user asks.
   `make hooks` installs it.
 - The worktree may hold the user's uncommitted work. Never revert, reset or overwrite it.

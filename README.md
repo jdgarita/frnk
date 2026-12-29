@@ -209,7 +209,7 @@ git push -u origin "release/v$VER"
 gh pr create --base main --title "Release v$VER" --body "Cuts v$VER — see CHANGELOG.md."
 ```
 
-**4. Merge it.** The `main` ruleset requires one **code-owner approval** (and re-approval after any further push), so a plain `gh pr merge` from the author will bounce until someone reviews it or an admin bypasses:
+**4. Merge it.** The `main` ruleset requires a pull request and a green `compile, lint & test` check, with no approval, so the author can merge once CI passes:
 
 ```bash
 gh pr merge --squash --delete-branch      # --merge / --rebase are allowed too
