@@ -278,6 +278,7 @@ Two more affect only hosts that override tokens (neither host does): roles follo
 
 **Can't be bridged**
 - Positional `Content("Save", false)`.
+- Passing an `ImageVector?` as `leadingIcon` without a `variant`. The bridge takes a non-null `ImageVector`; wrap it instead: `icon?.let { FrnkIconSource.Vector(it) }`.
 - Reading `.text` or `.variant`, or `copy(text = …)`, on a button state.
 - Reading `.color`, `.style` and similar on the base `FrnkTextState`; they move to `Legacy`.
 - An exhaustive `when` over `FrnkTextState`.
@@ -342,7 +343,7 @@ Each step is one commit. Gates for every step: `make compile`, `make lint`, `mak
 | Button check | Text check |
 |---|---|
 | `Role.Button`, and the label is its name (ignoring case) | Text is present for every role and tone (ignoring case) |
-| At least 48 × 48 dp for every emphasis and size | A `heading()` modifier lands on the text node |
+| At least 48 × 48 dp for every emphasis and size. In a horizontally scrolling row the button is no wider or taller than in a wide parent, and its label has the same line count and is not cut off | A `heading()` modifier lands on the text node |
 | Disabled: reported as disabled, no callback, no haptic | Skeleton exposes no text |
 | One callback and one `Click` per tap, also with finger drift | |
 | Skeleton has no click action | |
@@ -372,9 +373,10 @@ All of it is in `:demo-shared`, so `demo-android` and `iosDemoApp` show it with 
 - `docs/HOST_INTEGRATION.md` section 9: new state shapes, "Replacing a component", and how to reuse the contract tests. `FrnkTextState` moves from Category B to A.
 - `docs/ARCHITECTURE.md` (Design system, App root) and `docs/CONVENTIONS.md` (roles before raw tokens; draw buttons and text only through `FrnkButton` and `FrnkText`).
 - `CLAUDE.md` of `frnk/ui/theme`, `components`, `scaffolds` and `app`.
-- `CHANGELOG.md`: Added, Changed and Deprecated. The next release must be a minor bump, and must not be cut between step 1 and step 6 (see Steps). Changed lists V1 to V6 and two entries for the tokens:
+- `CHANGELOG.md`: Added, Changed and Deprecated. The next release must be a minor bump, and must not be cut between step 1 and step 6 (see Steps). Changed lists V1 to V6, two entries for the tokens and one for the button:
   - Roles follow raw overrides: overriding a raw token such as `spacingMd` or `shapeMedium` also moves the roles that follow it.
   - `iconSizeButton` is 20 dp. It was 24.
+  - `FrnkButtonState.Content` no longer takes an `ImageVector?` as `leadingIcon` without a `variant`. Pass `icon?.let { FrnkIconSource.Vector(it) }`.
 - `docs/DECISIONS.md`, "Components and theme":
   - Contracts hold meaning, renderers hold looks, and the facade owns the haptic, the disabled guard and the touch target.
   - A registry in `:ui-components`, not in `FrnkTheme`, because of the module order.
@@ -382,7 +384,10 @@ All of it is in `:demo-shared`, so `demo-android` and `iosDemoApp` show it with 
   - Role aliases are computed by `FrnkTheme`, because compose-unstyled has none.
   - Button tones include Warning and Success, for dialogs.
   - State types stay in `ui.atoms`, because a typealias can't reach nested classes.
-- `docs/DECISIONS.md`, "Open work": paywall legal links below 48 dp, the shadowed ripple, and removing the bridges.
+- `docs/DECISIONS.md`, "Open work": paywall legal links below 48 dp, the shadowed ripple, removing the bridges, and the contrast of the button tones:
+  - In the default light palette some button labels miss WCAG AA (4.5:1). On `colorSurface`, in Medium and Low emphasis, Warning has 2.8:1, Success 2.28:1 and Destructive 3.76:1.
+  - High emphasis fixes only Warning (6.4:1). White on `colorSuccess` is 2.28:1 and white on `colorError` is 3.76:1.
+  - The dark palette passes for these three tones. Fixing the light one means changing colors, which is a design decision of its own.
 
 ## Breaking changes for hosts
 
