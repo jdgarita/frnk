@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -28,16 +29,16 @@ import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.monetization.ProProduct
 import dev.jdgarita.frnk.ui.atoms.FrnkButton
 import dev.jdgarita.frnk.ui.atoms.FrnkButtonState
-import dev.jdgarita.frnk.ui.atoms.FrnkButtonVariant
 import dev.jdgarita.frnk.ui.atoms.FrnkIcon
 import dev.jdgarita.frnk.ui.atoms.FrnkIconState
-import dev.jdgarita.frnk.ui.atoms.FrnkSkeleton
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkButtonEmphasis
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.mvi.CommonUiEffect
 import dev.jdgarita.frnk.ui.mvi.FrnkScreen
 import dev.jdgarita.frnk.ui.scaffolds.FrnkFullScreenScaffold
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.colorOutline
 import dev.jdgarita.frnk.ui.theme.colorPrimary
 import dev.jdgarita.frnk.ui.theme.colorSurface
@@ -48,13 +49,19 @@ import dev.jdgarita.frnk.ui.theme.iconSizeSm
 import dev.jdgarita.frnk.ui.theme.iconSizes
 import dev.jdgarita.frnk.ui.theme.iconUpgrade
 import dev.jdgarita.frnk.ui.theme.icons
-import dev.jdgarita.frnk.ui.theme.labelSmall
 import dev.jdgarita.frnk.ui.theme.shapeCard
 import dev.jdgarita.frnk.ui.theme.shapes
+import dev.jdgarita.frnk.ui.theme.sizeBorder
+import dev.jdgarita.frnk.ui.theme.sizes
 import dev.jdgarita.frnk.ui.theme.spacing
+import dev.jdgarita.frnk.ui.theme.spacingCardPadding
+import dev.jdgarita.frnk.ui.theme.spacingItemGap
 import dev.jdgarita.frnk.ui.theme.spacingLg
 import dev.jdgarita.frnk.ui.theme.spacingMd
+import dev.jdgarita.frnk.ui.theme.spacingRowIconGap
+import dev.jdgarita.frnk.ui.theme.spacingSectionGap
 import dev.jdgarita.frnk.ui.theme.spacingSm
+import dev.jdgarita.frnk.ui.theme.spacingTitleDetailGap
 import dev.jdgarita.frnk.ui.theme.spacingXs
 import dev.jdgarita.frnk.ui.theme.spacingXxs
 import dev.jdgarita.frnk.ui.theme.stringAppName
@@ -196,7 +203,7 @@ fun PaywallScreenContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingLg])
+        verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSectionGap])
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSm]),
@@ -211,11 +218,11 @@ fun PaywallScreenContent(
                         tint = colorPrimary
                     )
             )
-            FrnkText(state = FrnkTextState.HeadlineSmall(text = title))
+            FrnkText(state = FrnkTextState.Content(text = title, role = FrnkTextRole.ModalTitle))
         }
 
         if (features.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSm])) {
+            Column(verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingItemGap])) {
                 features.forEach { FeatureRow(text = it) }
             }
         }
@@ -223,17 +230,28 @@ fun PaywallScreenContent(
         when {
             state.isLoading -> repeat(2) { SkeletonCard() }
             state.products.isEmpty() ->
-                Column(verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSm])) {
-                    FrnkText(state = FrnkTextState.Body(text = Theme[strings][stringPaywallEmpty], color = colorOnSurfaceVariant))
+                Column(verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingItemGap])) {
+                    FrnkText(
+                        state =
+                            FrnkTextState.Content(
+                                text = Theme[strings][stringPaywallEmpty],
+                                role = FrnkTextRole.Body,
+                                tone = FrnkTextTone.Muted
+                            )
+                    )
                     // Never a dead end — a hard paywall has no other way past failed offerings.
                     FrnkButton(
-                        state = FrnkButtonState.Content(text = Theme[strings][stringRetry], variant = FrnkButtonVariant.Outlined),
+                        state =
+                            FrnkButtonState.Content(
+                                text = Theme[strings][stringRetry],
+                                emphasis = FrnkButtonEmphasis.Medium
+                            ),
                         onClick = { onIntent(PaywallIntent.Retry) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             else ->
-                Column(verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSm])) {
+                Column(verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingItemGap])) {
                     state.products.forEach { product ->
                         PaywallProductCard(
                             product = product,
@@ -254,6 +272,7 @@ fun PaywallScreenContent(
             state =
                 FrnkButtonState.Content(
                     text = ctaText,
+                    emphasis = FrnkButtonEmphasis.High,
                     enabled = state.selectedProductId != null && !state.isPurchasing
                 ),
             onClick = { onIntent(PaywallIntent.Purchase) },
@@ -277,7 +296,7 @@ fun PaywallScreenContent(
                             } else {
                                 Theme[strings][stringRestorePurchases]
                             },
-                        variant = FrnkButtonVariant.Ghost,
+                        emphasis = FrnkButtonEmphasis.Low,
                         enabled = !state.isRestoring
                     ),
                 onClick = { onIntent(PaywallIntent.Restore) }
@@ -296,7 +315,10 @@ private fun PaywallLegalFooter(
     val terms = Theme[strings][stringPaywallTerms]
     val privacy = Theme[strings][stringPaywallPrivacy]
     if (links == null) {
-        FrnkText(state = FrnkTextState.Raw(text = "$terms · $privacy", style = labelSmall, color = colorOnSurfaceVariant))
+        FrnkText(
+            state =
+                FrnkTextState.Content(text = "$terms · $privacy", role = FrnkTextRole.Footnote, tone = FrnkTextTone.Muted)
+        )
         return
     }
     val uriHandler = LocalUriHandler.current
@@ -309,7 +331,7 @@ private fun PaywallLegalFooter(
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         PaywallLegalLinkText(text = terms, onClick = { open(PaywallLegalLink.Terms) })
-        FrnkText(state = FrnkTextState.Raw(text = "·", style = labelSmall, color = colorOnSurfaceVariant))
+        FrnkText(state = FrnkTextState.Content(text = "·", role = FrnkTextRole.Footnote, tone = FrnkTextTone.Muted))
         PaywallLegalLinkText(text = privacy, onClick = { open(PaywallLegalLink.Privacy) })
     }
 }
@@ -320,7 +342,7 @@ private fun PaywallLegalLinkText(
     onClick: () -> Unit
 ) {
     FrnkText(
-        state = FrnkTextState.Raw(text = text, style = labelSmall, color = colorPrimary),
+        state = FrnkTextState.Content(text = text, role = FrnkTextRole.Footnote, tone = FrnkTextTone.Accent),
         modifier =
             Modifier
                 .clip(Theme[shapes][shapeCard])
@@ -332,7 +354,7 @@ private fun PaywallLegalLinkText(
 @Composable
 private fun FeatureRow(text: String) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingSm]),
+        horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingRowIconGap]),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FrnkIcon(
@@ -344,7 +366,7 @@ private fun FeatureRow(text: String) {
                     tint = colorPrimary
                 )
         )
-        FrnkText(state = FrnkTextState.Body(text = text))
+        FrnkText(state = FrnkTextState.Content(text = text, role = FrnkTextRole.Body))
     }
 }
 
@@ -360,33 +382,34 @@ private fun PaywallProductCard(
                 .fillMaxWidth()
                 .clip(Theme[shapes][shapeCard])
                 .border(
-                    width = if (selected) 2.dp else 1.dp,
+                    width = if (selected) 2.dp else Theme[sizes][sizeBorder],
                     color = if (selected) Theme[colors][colorPrimary] else Theme[colors][colorOutline],
                     shape = Theme[shapes][shapeCard]
                 ).background(Theme[colors][colorSurface])
                 .clickable { onClick() }
-                .padding(Theme[spacing][spacingMd]),
+                .padding(Theme[spacing][spacingCardPadding]),
         horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingMd]),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioDot(selected = selected)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXxs])) {
-            FrnkText(state = FrnkTextState.TitleMedium(text = product.title))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])) {
+            FrnkText(state = FrnkTextState.Content(text = product.title, role = FrnkTextRole.CardTitle))
             product.pricePerMonthFormatted?.let { perMonth ->
                 FrnkText(
                     state =
-                        FrnkTextState.BodySmall(
+                        FrnkTextState.Content(
                             text = "$perMonth${Theme[strings][stringPerMonthSuffix]}",
-                            color = colorOnSurfaceVariant
+                            role = FrnkTextRole.Caption,
+                            tone = FrnkTextTone.Muted
                         )
                 )
             }
         }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXxs])) {
-            FrnkText(state = FrnkTextState.TitleMedium(text = product.priceFormatted))
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])) {
+            FrnkText(state = FrnkTextState.Content(text = product.priceFormatted, role = FrnkTextRole.Metric))
             val badge = product.badge ?: if (product.hasFreeTrial) Theme[strings][stringPaywallFreeTrialBadge] else null
             badge?.let {
-                FrnkText(state = FrnkTextState.Raw(text = it, style = labelSmall, color = colorPrimary))
+                FrnkText(state = FrnkTextState.Content(text = it, role = FrnkTextRole.Footnote, tone = FrnkTextTone.Accent))
             }
         }
     }
@@ -419,15 +442,10 @@ private fun SkeletonCard() {
             Modifier
                 .fillMaxWidth()
                 .clip(Theme[shapes][shapeCard])
-                .border(width = 1.dp, color = Theme[colors][colorOutline], shape = Theme[shapes][shapeCard])
-                .padding(Theme[spacing][spacingMd])
+                .border(width = Theme[sizes][sizeBorder], color = Theme[colors][colorOutline], shape = Theme[shapes][shapeCard])
+                .padding(Theme[spacing][spacingCardPadding])
     ) {
-        FrnkText(
-            state =
-                FrnkTextState.TitleMedium(
-                    text = "Plan placeholder",
-                    skeleton = FrnkSkeleton(enabled = true)
-                )
-        )
+        // As tall as the plan name it stands for.
+        FrnkText(state = FrnkTextState.Skeleton, modifier = Modifier.height(24.dp))
     }
 }
