@@ -1,0 +1,4 @@
+# Machine-local files Claude Code copies into a new worktree (`claude --worktree <name>`).
+# .gitignore syntax. Only files that are also gitignored are copied.
+local.properties
+demo/ios-app/Configuration/Secrets.xcconfig
