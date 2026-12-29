@@ -205,8 +205,10 @@ private fun OnboardingPips(
 }
 
 /** Force a centred alignment on the variants that ship a non-centre default. */
+@Suppress("DEPRECATION")
 private fun FrnkTextState.centered(): FrnkTextState =
     when (this) {
+        is FrnkTextState.Content -> copy(textAlign = TextAlign.Center)
         is FrnkTextState.Title -> copy(textAlign = TextAlign.Center)
         is FrnkTextState.TitleMedium -> copy(textAlign = TextAlign.Center)
         is FrnkTextState.HeadlineSmall -> copy(textAlign = TextAlign.Center)

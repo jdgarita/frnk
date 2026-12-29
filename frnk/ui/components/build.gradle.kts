@@ -2,10 +2,10 @@ plugins {
     id("frnk.kmp.library.composehosttest")
 }
 
-// :ui-components — the design-system component tier: atoms, molecules, organisms, and the vendored
-// placeholder/skeleton machinery, built on compose-unstyled (headless, NOT Material3). Sits above
-// :ui-theme, below :ui-scaffolds. Kotlin packages:
-// dev.jdgarita.frnk.ui.{atoms,molecules,organisms,placeholder}.
+// :ui-components — the design-system component tier: the component contract, atoms, molecules, organisms,
+// and the vendored placeholder/skeleton machinery, built on compose-unstyled (headless, NOT Material3).
+// Sits above :ui-theme, below :ui-scaffolds. Kotlin packages:
+// dev.jdgarita.frnk.ui.{contract,atoms,molecules,organisms,placeholder}.
 //
 // The composehosttest convention plugin supplies: frnk.kmp.library.compose, withHostTest { isInclude…},
 // the commonDebug @Preview source set + its dependsOn edges, and the androidHostTest test bundle
@@ -36,5 +36,8 @@ kotlin {
             // reference Lucide vectors at their own call sites.
             implementation(libs.icons.lucide)
         }
+        // The component contract tests have their own folder, so a host can add the same folder to its own
+        // androidHostTest and run them against its renderers.
+        getByName("androidHostTest").kotlin.srcDir("src/contractTest/kotlin")
     }
 }

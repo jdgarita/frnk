@@ -1,18 +1,25 @@
 package dev.jdgarita.frnk.ui.scaffolds.onboarding
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.atoms.RobolectricComposeTest
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.theme.FrnkLanguage
 import dev.jdgarita.frnk.ui.theme.FrnkTheme
 import dev.jdgarita.frnk.ui.theme.FrnkThemeConfig
 import dev.jdgarita.frnk.ui.theme.stringOnboardingPage
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** The page dots are one node that says which page is shown, in the theme's language. */
 @OptIn(ExperimentalTestApi::class)
@@ -56,4 +63,42 @@ class FrnkOnboardingScreenTest : RobolectricComposeTest() {
 
             onNodeWithContentDescription("3 pages, now 2").assertExists()
         }
+
+    @Test
+    fun contentTitle_isDrawnCentered() =
+        runComposeUiTest {
+            setContent {
+                FrnkTheme {
+                    FrnkOnboardingScreen(
+                        state =
+                            OnboardingScreenState(
+                                pages =
+                                    listOf(
+                                        OnboardingPageState(
+                                            title = FrnkTextState.Content(text = "Centered title", role = FrnkTextRole.Title)
+                                        )
+                                    ),
+                                currentPageIndex = 0
+                            ),
+                        onIntent = {}
+                    )
+                }
+            }
+            waitForIdle()
+
+            assertEquals(TextAlign.Center, centeredLayout("Centered title").layoutInput.style.textAlign)
+        }
+
+    private fun ComposeUiTest.centeredLayout(text: String): TextLayoutResult {
+        val action =
+            onNodeWithText(text, ignoreCase = true)
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsActions.GetTextLayoutResult)
+                ?.action
+        val getLayout = checkNotNull(action) { "No text layout for \"$text\"" }
+        val layouts = mutableListOf<TextLayoutResult>()
+        getLayout(layouts)
+        return layouts.single()
+    }
 }
