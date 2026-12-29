@@ -17,7 +17,8 @@ import dev.jdgarita.frnk.ui.molecules.FrnkListRowState
  *   subtitle, trailing handled by the caller, and its own `skeleton` flag). Expected non-empty — for
  *   the zero-content case render a [FrnkEmptyState][dev.jdgarita.frnk.ui.molecules.FrnkEmptyState]
  *   rather than an empty section (an empty list paints an empty card shell).
- * @property title optional uppercase section header above the card; omitted when `null`.
+ * @property title optional section header above the card, in the letter case of the `SectionTitle` role
+ *   (uppercase by default); omitted when `null`.
  * @property footnote optional muted caption below the card; omitted when `null`.
  *
  * **Skeleton: yes — carried by the rows.** A list section is content-bearing, but the skeleton lives

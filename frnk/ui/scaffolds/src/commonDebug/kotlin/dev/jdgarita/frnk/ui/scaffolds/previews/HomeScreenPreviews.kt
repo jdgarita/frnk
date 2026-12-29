@@ -6,6 +6,7 @@ import dev.jdgarita.frnk.ui.atoms.FrnkButton
 import dev.jdgarita.frnk.ui.atoms.FrnkButtonState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.scaffolds.home.FrnkHomeScreen
 import dev.jdgarita.frnk.ui.scaffolds.home.HomeArguments
 import dev.jdgarita.frnk.ui.theme.Appearance
@@ -19,8 +20,11 @@ private fun HomeScreen_Light() {
             frnkHomeArguments = HomeArguments(topBarTitle = FrnkStringSource.Raw("Home")),
             onEffect = {}
         ) {
-            FrnkText(state = FrnkTextState.Title(text = "Welcome back"))
-            FrnkText(state = FrnkTextState.Body(text = "Host-provided scrollable content goes here."))
+            FrnkText(state = FrnkTextState.Content(text = "Welcome back", role = FrnkTextRole.Title))
+            FrnkText(
+                state =
+                    FrnkTextState.Content(text = "Host-provided scrollable content goes here.", role = FrnkTextRole.Body)
+            )
             FrnkButton(state = FrnkButtonState.Content(text = "Get started"), onClick = {})
         }
     }
@@ -34,8 +38,11 @@ private fun HomeScreen_Dark() {
             frnkHomeArguments = HomeArguments(topBarTitle = FrnkStringSource.Raw("Home")),
             onEffect = {}
         ) {
-            FrnkText(state = FrnkTextState.Title(text = "Welcome back"))
-            FrnkText(state = FrnkTextState.Body(text = "Host-provided scrollable content goes here."))
+            FrnkText(state = FrnkTextState.Content(text = "Welcome back", role = FrnkTextRole.Title))
+            FrnkText(
+                state =
+                    FrnkTextState.Content(text = "Host-provided scrollable content goes here.", role = FrnkTextRole.Body)
+            )
         }
     }
 }

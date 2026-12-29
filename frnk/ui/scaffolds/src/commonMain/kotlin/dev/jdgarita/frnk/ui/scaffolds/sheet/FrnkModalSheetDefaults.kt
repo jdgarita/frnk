@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.theme.spacing
-import dev.jdgarita.frnk.ui.theme.spacingLg
 import dev.jdgarita.frnk.ui.theme.spacingMd
+import dev.jdgarita.frnk.ui.theme.spacingModalGutter
 import dev.jdgarita.frnk.ui.theme.spacingSm
 import dev.jdgarita.frnk.ui.theme.spacingXs
 
@@ -36,7 +36,7 @@ object FrnkModalSheetDefaults {
      * from it).
      */
     val Gutter: Dp
-        @Composable get() = Theme[spacing][spacingLg]
+        @Composable get() = Theme[spacing][spacingModalGutter]
 
     /**
      * How far the ✕'s 48dp box sits under the sheet's top edge. Its 24dp glyph is then centred 40dp

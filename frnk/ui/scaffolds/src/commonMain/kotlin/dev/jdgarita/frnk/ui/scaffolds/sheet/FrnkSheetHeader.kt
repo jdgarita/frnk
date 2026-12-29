@@ -15,12 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
-import dev.jdgarita.frnk.ui.theme.bodyMedium
-import dev.jdgarita.frnk.ui.theme.colorOnSurface
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
-import dev.jdgarita.frnk.ui.theme.colorPrimary
-import dev.jdgarita.frnk.ui.theme.headlineSmall
-import dev.jdgarita.frnk.ui.theme.labelSmall
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingSm
 import dev.jdgarita.frnk.ui.theme.spacingXxl
@@ -30,15 +26,15 @@ import dev.jdgarita.frnk.ui.theme.spacingXxs
  * The head of a modal sheet's content, in the two shapes sheets take, so every sheet opens the same
  * way under the grabber.
  *
- * **Leading** (the default): a `labelSmall` [eyebrow] in `colorPrimary`, a `headlineSmall` [title],
- * or both, at the [FrnkModalSheetDefaults.Gutter]. It keeps the sheet's ✕ corner clear (the close
- * reserve: the ✕'s end inset plus its 48dp box, kept whether or not a ✕ is up, so a title never
- * shifts when one arrives) and starts `spacingXxs` under the grabber's row, so its first line sits
- * level with the ✕'s glyph.
+ * **Leading** (the default): an accent [eyebrow] ([FrnkTextRole.Eyebrow]), a [title]
+ * ([FrnkTextRole.ModalTitle]), or both, at the [FrnkModalSheetDefaults.Gutter]. It keeps the sheet's
+ * ✕ corner clear (the close reserve: the ✕'s end inset plus its 48dp box, kept whether or not a ✕ is
+ * up, so a title never shifts when one arrives) and starts `spacingXxs` under the grabber's row, so
+ * its first line sits level with the ✕'s glyph.
  *
- * **Centred** ([centered]): the [title] over a `colorOnSurfaceVariant` [body] capped at a caption's
- * measure, both centred, with a dialog-like inset above — sheets that read as prompts rather than
- * as screens.
+ * **Centred** ([centered]): the [title] over a muted [body] ([FrnkTextRole.BodySecondary]) capped at
+ * a caption's measure, both centred, with a dialog-like inset above — sheets that read as prompts
+ * rather than as screens.
  *
  * [above] is drawn between the top inset and the title, for a sheet that leads with a picture. The
  * header ends on its last line; what follows adds its own breath. A [title] that changes crossfades
@@ -73,7 +69,13 @@ fun FrnkSheetHeader(
         }
         if (eyebrow != null) {
             FrnkText(
-                state = FrnkTextState.Raw(text = eyebrow, style = labelSmall, color = colorPrimary, textAlign = textAlign),
+                state =
+                    FrnkTextState.Content(
+                        text = eyebrow,
+                        role = FrnkTextRole.Eyebrow,
+                        tone = FrnkTextTone.Accent,
+                        textAlign = textAlign
+                    ),
                 modifier = Modifier.padding(top = gapAbove)
             )
             gapAbove = Theme[spacing][spacingXxs]
@@ -86,14 +88,26 @@ fun FrnkSheetHeader(
                 label = "sheet-header-title"
             ) { shown ->
                 FrnkText(
-                    state = FrnkTextState.Raw(text = shown, style = headlineSmall, color = colorOnSurface, textAlign = textAlign),
+                    state =
+                        FrnkTextState.Content(
+                            text = shown,
+                            role = FrnkTextRole.ModalTitle,
+                            tone = FrnkTextTone.Strong,
+                            textAlign = textAlign
+                        ),
                     modifier = if (centered) Modifier.fillMaxWidth() else Modifier
                 )
             }
         }
         if (body != null) {
             FrnkText(
-                state = FrnkTextState.Raw(text = body, style = bodyMedium, color = colorOnSurfaceVariant, textAlign = textAlign),
+                state =
+                    FrnkTextState.Content(
+                        text = body,
+                        role = FrnkTextRole.BodySecondary,
+                        tone = FrnkTextTone.Muted,
+                        textAlign = textAlign
+                    ),
                 modifier =
                     Modifier
                         .then(if (centered) Modifier.widthIn(max = CENTERED_BODY_MAX_WIDTH) else Modifier)

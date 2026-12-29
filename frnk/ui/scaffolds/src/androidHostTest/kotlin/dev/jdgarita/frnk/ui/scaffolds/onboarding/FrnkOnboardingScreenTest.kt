@@ -24,13 +24,26 @@ import kotlin.test.assertEquals
 /** The page dots are one node that says which page is shown, in the theme's language. */
 @OptIn(ExperimentalTestApi::class)
 class FrnkOnboardingScreenTest : RobolectricComposeTest() {
+    /** A host can still pass a deprecated state. It is the title of the page on screen, so it gets drawn. */
+    @Suppress("DEPRECATION")
+    private fun legacyTitle(text: String): FrnkTextState = FrnkTextState.Title(text = text)
+
     private fun ComposeUiTest.setOnboarding(config: FrnkThemeConfig) =
         setContent {
             FrnkTheme(config = config) {
                 FrnkOnboardingScreen(
                     state =
                         OnboardingScreenState(
-                            pages = List(3) { OnboardingPageState(title = FrnkTextState.Title(text = "Title $it")) },
+                            pages =
+                                listOf(
+                                    OnboardingPageState(
+                                        title = FrnkTextState.Content(text = "Title 0", role = FrnkTextRole.Title)
+                                    ),
+                                    OnboardingPageState(title = legacyTitle("Title 1")),
+                                    OnboardingPageState(
+                                        title = FrnkTextState.Content(text = "Title 2", role = FrnkTextRole.Title)
+                                    )
+                                ),
                             currentPageIndex = 1
                         ),
                     onIntent = {}

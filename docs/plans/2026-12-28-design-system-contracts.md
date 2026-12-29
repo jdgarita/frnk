@@ -260,10 +260,11 @@ The theme clamps `sizeTouchTarget` to at least 48 dp. This slice needs no new sh
 | V5 | A button is at least 48 dp wide | Labels of one or two characters |
 | V6 | Paywall loading cards use the generic text skeleton, at 24 dp height | Paywall while loading |
 
-Three more affect only hosts that override tokens (neither host does):
+Four more affect only hosts that override tokens (neither host does):
 - Roles follow raw overrides.
 - A text style's own weight is no longer replaced by the variant's.
 - A text color with alpha keeps it. The old drawing forced the alpha to 1.
+- A `textAlign` in an overridden text style now applies. The old text states defaulted to `TextAlign.Start`, and the new one leaves the alignment unspecified.
 
 ## Deprecation path
 
@@ -380,6 +381,7 @@ All of it is in `:demo-shared`, so `demo-android` and `iosDemoApp` show it with 
   - Roles follow raw overrides: overriding a raw token such as `spacingMd` or `shapeMedium` also moves the roles that follow it.
   - `iconSizeButton` is 20 dp. It was 24.
   - Text keeps the alpha of its color. It was forced to 1, so a host that overrides a text color with a translucent one now sees it translucent.
+  - Text follows the `textAlign` of its style. The old text states defaulted to `TextAlign.Start` and the new one leaves the alignment unspecified, so a `textAlign` in an overridden text style now applies.
   - `FrnkButtonState.Content` no longer takes an `ImageVector?` as `leadingIcon` without a `variant`. Pass `icon?.let { FrnkIconSource.Vector(it) }`.
 - `docs/DECISIONS.md`, "Components and theme":
   - Contracts hold meaning, renderers hold looks, and the facade owns the haptic, the disabled guard and the touch target.
