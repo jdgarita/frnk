@@ -65,7 +65,7 @@ private fun FrnkContentText(
             },
         modifier = modifier,
         style = if (styleToken == null) LocalTextStyle.current else Theme[textStyles][styleToken],
-        // The ambient color keeps its alpha, so a label fades with its disabled control.
+        // The ambient color keeps its alpha, so a translucent content color stays translucent.
         color = if (colorToken == null) LocalContentColor.current else Theme[colors][colorToken],
         textAlign = state.textAlign,
         maxLines = state.maxLines,

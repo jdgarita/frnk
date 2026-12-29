@@ -7,7 +7,6 @@
 - iOS: `make test-ios`, a look at the demo, and whether dialogs and sheets inherit `components` and `appTheme`. No
   simulator runtime was installed.
 - V6, the paywall loading cards, has not been seen on a device.
-- The owner's decision on the contrast of a disabled High button.
 - The [trial in Still](#follow-up-trial-in-still-separate-in-usersjdcodestill).
 
 The rest of the follow-up work is under "Open work" in [DECISIONS.md](../DECISIONS.md#open-work).

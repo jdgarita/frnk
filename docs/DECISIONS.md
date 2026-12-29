@@ -144,6 +144,11 @@ old entry instead of stacking a new one on top.
   read. So the theme gives each role its own override, or else the value of its raw token. (2026-12-28)
 - **Button tones include `Warning` and `Success`.** `FrnkDialog` needs them for its primary action, and without
   them it would need a color parameter. (2026-12-28)
+- **A disabled button fades as one layer.** Fading the fill and the label separately also blended the label with
+  the faded fill: on `colorBackground`, an Accent High button had about 1.2:1 in dark and 1.3:1 in light. One
+  layer gives 2.2:1 and 1.9:1, and also fades a label whose replaced renderer ignores the content color. The
+  owner accepted the one loss: a light Warning button goes from 2.4:1 to 1.7:1, because its label is dark.
+  (2026-12-29)
 - **`FrnkTextState` and `FrnkButtonState` stay in `ui.atoms`,** although the rest of the contract is in
   `ui.contract`. A typealias cannot reach nested classes, so moving them would break every
   `FrnkButtonState.Content` in a host. (2026-12-28)
@@ -421,10 +426,6 @@ Public API candidates are tracked in [api-improvements](api-improvements/README.
   emphasis, Warning has 2.8:1, Success 2.28:1 and Destructive 3.76:1. High fixes only Warning (6.4:1): white on
   `colorSuccess` is 2.28:1 and white on `colorError` is 3.76:1. The dark palette passes for these three tones.
   Fixing the light one means changing colors, which is a design decision of its own. (2026-12-28)
-- **A disabled High button is hard to read.** The fill and the label fade separately, so the faded label also
-  blends with the faded fill. On `colorBackground`, an Accent button drops to about 1.2:1 in dark and 1.3:1 in
-  light. Fading the button as one layer would give about 2.2:1 and 1.9:1. It would lower a light Warning button
-  from 2.4:1 to 1.7:1, because its label is dark. The owner has not decided yet. (2026-12-29)
 - **`FrnkModalSheet` with a fixed height floats when its content is shorter.** The surface ends under the content
   and the scrim shows below it, although the KDoc says a `heightFraction` makes the sheet that tall "regardless of
   content". Seen on Android in the demo, whose two sheets use 0.5 and 0.4. It predates the contract work. The

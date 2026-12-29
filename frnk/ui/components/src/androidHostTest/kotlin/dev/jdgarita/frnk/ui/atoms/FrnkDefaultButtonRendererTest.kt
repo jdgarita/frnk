@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -42,6 +44,9 @@ import com.composeunstyled.theme.ThemeToken
 import dev.jdgarita.frnk.ui.contract.FrnkButtonEmphasis
 import dev.jdgarita.frnk.ui.contract.FrnkButtonSize
 import dev.jdgarita.frnk.ui.contract.FrnkButtonTone
+import dev.jdgarita.frnk.ui.contract.FrnkComponents
+import dev.jdgarita.frnk.ui.contract.FrnkTextRenderer
+import dev.jdgarita.frnk.ui.contract.ProvideFrnkComponents
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
 import dev.jdgarita.frnk.ui.theme.FrnkThemeConfig
 import dev.jdgarita.frnk.ui.theme.colorOnPrimary
@@ -49,6 +54,7 @@ import dev.jdgarita.frnk.ui.theme.colorOnSurface
 import dev.jdgarita.frnk.ui.theme.colorOutline
 import dev.jdgarita.frnk.ui.theme.colorPrimary
 import dev.jdgarita.frnk.ui.theme.colorSurface
+import dev.jdgarita.frnk.ui.theme.ext.resolve
 import dev.jdgarita.frnk.ui.theme.opacityDisabled
 import dev.jdgarita.frnk.ui.theme.sizeControlHeight
 import dev.jdgarita.frnk.ui.theme.sizeTouchTarget
@@ -62,9 +68,8 @@ import kotlin.test.assertTrue
 private const val TAG = "default-button"
 private const val PARENT_TAG = "default-button-parent"
 private const val ICON_LABEL = "Icons"
-private const val ALPHA_TOLERANCE = 1f / 255f
 
-/** Two 8-bit steps: a faded icon is blended twice, and each blend rounds. */
+/** Two 8-bit steps: the layer that fades and the blend over white each round once. */
 private const val CHANNEL_TOLERANCE = 2.5f / 255f
 
 /**
@@ -77,30 +82,108 @@ private const val CHANNEL_TOLERANCE = 2.5f / 255f
 @OptIn(ExperimentalTestApi::class)
 class FrnkDefaultButtonRendererTest : RobolectricComposeTest() {
     @Test
-    fun disabled_fadesTheLabelByOpacityDisabled_andEnabledKeepsFullAlpha() =
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun disabledHigh_fadesItsFillLabelAndIconsAsOneLayer_andEnabledIsOpaque() =
         runComposeUiTest {
+            val enabled = mutableStateOf(true)
             setThemedContent(paletteConfig()) {
-                Column {
-                    FrnkButton(state = FrnkButtonState.Content(text = "Enabled label"), onClick = {})
-                    FrnkButton(
-                        state = FrnkButtonState.Content(text = "Disabled label", enabled = false),
-                        onClick = {}
-                    )
-                }
+                WhiteBackground { IconButtonUnderTest(enabled = enabled.value) }
             }
 
-            assertEquals(1f, labelAlphaOf("Enabled label"), ALPHA_TOLERANCE)
-            assertEquals(0.4f, labelAlphaOf("Disabled label"), ALPHA_TOLERANCE)
+            val opaque = buttonPixels()
+            opaque.boundsOf(Color.Blue)
+            opaque.boundsOf(Color.Red, columns = labelColumns())
+            val (leading, trailing) = iconCenterColors()
+            assertColorEquals(Color.Red, leading, "enabled leading icon")
+            assertColorEquals(Color.Red, trailing, "enabled trailing icon")
+
+            runOnIdle { enabled.value = false }
+            waitForIdle()
+
+            assertOneFadedLayer(opaque, buttonPixels(), opacity = 0.4f)
+            // Said again without the enabled capture: the red parts blend with the white behind the button, not with its fill.
+            val fadedRed = Color.Red.copy(alpha = 0.4f).compositeOver(Color.White)
+            buttonPixels().boundsOf(fadedRed, columns = labelColumns())
+            val (disabledLeading, disabledTrailing) = iconCenterColors()
+            assertColorEquals(fadedRed, disabledLeading, "disabled leading icon")
+            assertColorEquals(fadedRed, disabledTrailing, "disabled trailing icon")
         }
 
     @Test
-    fun opacityDisabledOverride_takesEffect() =
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun disabledMediumAndLow_fadeTheirLabelAndIcons() =
         runComposeUiTest {
-            setThemedContent(paletteConfig(opacityOverrides = mapOf(opacityDisabled to 0.25f))) {
-                FrnkButton(state = FrnkButtonState.Content(text = "Faint label", enabled = false), onClick = {})
+            val emphasis = mutableStateOf(FrnkButtonEmphasis.Medium)
+            val enabled = mutableStateOf(true)
+            setThemedContent(paletteConfig()) {
+                WhiteBackground { IconButtonUnderTest(enabled = enabled.value, emphasis = emphasis.value) }
             }
 
-            assertEquals(0.25f, labelAlphaOf("Faint label"), ALPHA_TOLERANCE)
+            listOf(FrnkButtonEmphasis.Medium, FrnkButtonEmphasis.Low).forEach { each ->
+                runOnIdle {
+                    emphasis.value = each
+                    enabled.value = true
+                }
+                waitForIdle()
+                val opaque = buttonPixels()
+                opaque.boundsOf(Color.Blue, columns = labelColumns())
+
+                runOnIdle { enabled.value = false }
+                waitForIdle()
+
+                assertOneFadedLayer(opaque, buttonPixels(), opacity = 0.4f)
+            }
+        }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun opacityDisabledOverride_takesEffect() =
+        runComposeUiTest {
+            val enabled = mutableStateOf(true)
+            setThemedContent(paletteConfig(opacityOverrides = mapOf(opacityDisabled to 0.25f))) {
+                WhiteBackground { IconButtonUnderTest(enabled = enabled.value) }
+            }
+            val opaque = buttonPixels()
+
+            runOnIdle { enabled.value = false }
+            waitForIdle()
+
+            assertOneFadedLayer(opaque, buttonPixels(), opacity = 0.25f)
+        }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun disabled_fadesALabelWhoseReplacedRendererIgnoresTheContentColor() =
+        runComposeUiTest {
+            val enabled = mutableStateOf(true)
+            setThemedContent(paletteConfig()) {
+                ProvideFrnkComponents(FrnkComponents(text = GreenTextRenderer)) {
+                    WhiteBackground { IconButtonUnderTest(enabled = enabled.value) }
+                }
+            }
+            val opaque = buttonPixels()
+            opaque.boundsOf(Color.Green, columns = labelColumns())
+
+            runOnIdle { enabled.value = false }
+            waitForIdle()
+
+            assertOneFadedLayer(opaque, buttonPixels(), opacity = 0.4f)
+            buttonPixels().boundsOf(Color.Green.copy(alpha = 0.4f).compositeOver(Color.White), columns = labelColumns())
+        }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun translucentContentColor_reachesTheIcons() =
+        runComposeUiTest {
+            val translucentRed = Color.Red.copy(alpha = 0.5f)
+            setThemedContent(paletteConfig(onPrimary = translucentRed)) {
+                WhiteBackground { IconButtonUnderTest(enabled = true) }
+            }
+
+            val (leading, trailing) = iconCenterColors()
+            val expected = translucentRed.compositeOver(Color.Blue)
+            assertColorEquals(expected, leading, "leading icon")
+            assertColorEquals(expected, trailing, "trailing icon")
         }
 
     @Test
@@ -186,30 +269,6 @@ class FrnkDefaultButtonRendererTest : RobolectricComposeTest() {
             assertTrue(button.width <= with(px) { 120.dp.toPx() } + 1f, "the button stays within its 120 dp box")
             assertTrue(text.left >= button.left + sideSpace - 1f, "the leading icon and its gap keep their space")
             assertTrue(text.right <= button.right - sideSpace + 1f, "the trailing icon and its gap keep their space")
-        }
-
-    @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun disabled_fadesTheIconsByOpacityDisabled_andEnabledDrawsThemOpaque() =
-        runComposeUiTest {
-            val enabled = mutableStateOf(true)
-            setThemedContent(paletteConfig()) {
-                WhiteBackground { IconButtonUnderTest(enabled = enabled.value) }
-            }
-
-            val (enabledLeading, enabledTrailing) = iconCenterColors()
-            assertColorEquals(Color.Red, enabledLeading, "enabled leading icon")
-            assertColorEquals(Color.Red, enabledTrailing, "enabled trailing icon")
-
-            runOnIdle { enabled.value = false }
-            waitForIdle()
-
-            // The fill fades over the white background, and the icon fades over that fill.
-            val fadedFill = Color.Blue.copy(alpha = 0.4f).compositeOver(Color.White)
-            val fadedIcon = Color.Red.copy(alpha = 0.4f).compositeOver(fadedFill)
-            val (disabledLeading, disabledTrailing) = iconCenterColors()
-            assertColorEquals(fadedIcon, disabledLeading, "disabled leading icon")
-            assertColorEquals(fadedIcon, disabledTrailing, "disabled trailing icon")
         }
 
     @Test
@@ -483,8 +542,6 @@ class FrnkDefaultButtonRendererTest : RobolectricComposeTest() {
             onNodeWithTag(TAG).assertWidthIsEqualTo(0.dp)
         }
 
-    private fun ComposeUiTest.labelAlphaOf(text: String): Float = labelColorOf(text).alpha
-
     private fun ComposeUiTest.labelColorOf(text: String): Color =
         textLayoutOf(text)
             .layoutInput
@@ -502,12 +559,14 @@ class FrnkDefaultButtonRendererTest : RobolectricComposeTest() {
         enabled: Boolean,
         modifier: Modifier = Modifier,
         label: String = ICON_LABEL,
-        trailingIcon: ImageVector = solidIcon()
+        trailingIcon: ImageVector = solidIcon(),
+        emphasis: FrnkButtonEmphasis = FrnkButtonEmphasis.High
     ) {
         FrnkButton(
             state =
                 FrnkButtonState.Content(
                     text = label,
+                    emphasis = emphasis,
                     enabled = enabled,
                     leadingIcon = FrnkIconSource.Vector(solidIcon()),
                     trailingIcon = FrnkIconSource.Vector(trailingIcon)
@@ -515,6 +574,25 @@ class FrnkDefaultButtonRendererTest : RobolectricComposeTest() {
             onClick = {},
             modifier = modifier.testTag(TAG)
         )
+    }
+
+    private fun ComposeUiTest.buttonPixels(): PixelMap = onNodeWithTag(TAG).captureToImage().toPixelMap()
+
+    private fun ComposeUiTest.labelColumns(): IntRange = labelBoundsInButton().let { it.left.roundToInt() until it.right.roundToInt() }
+
+    /** Every pixel of [faded] is the same pixel of [opaque] at [opacity] over the white behind the button. */
+    private fun assertOneFadedLayer(
+        opaque: PixelMap,
+        faded: PixelMap,
+        opacity: Float
+    ) {
+        assertEquals(opaque.width to opaque.height, faded.width to faded.height, "size of the button")
+        for (x in 0 until opaque.width) {
+            for (y in 0 until opaque.height) {
+                val expected = opaque[x, y].copy(alpha = opacity).compositeOver(Color.White)
+                assertColorEquals(expected, faded[x, y], "pixel $x, $y at opacity $opacity")
+            }
+        }
     }
 
     /** The bounds of the label inside the button, in the coordinates of a capture of the button. */
@@ -566,11 +644,14 @@ class FrnkDefaultButtonRendererTest : RobolectricComposeTest() {
      * A config where every color a button uses is different, the same in light and dark. Accent is a blue fill
      * with a red label. Neutral is a magenta fill with a yellow label and a green outline.
      */
-    private fun paletteConfig(opacityOverrides: Map<ThemeToken<Float>, Float> = emptyMap()): FrnkThemeConfig {
+    private fun paletteConfig(
+        opacityOverrides: Map<ThemeToken<Float>, Float> = emptyMap(),
+        onPrimary: Color = Color.Red
+    ): FrnkThemeConfig {
         val palette =
             mapOf(
                 colorPrimary to Color.Blue,
-                colorOnPrimary to Color.Red,
+                colorOnPrimary to onPrimary,
                 colorOnSurface to Color.Magenta,
                 colorSurface to Color.Yellow,
                 colorOutline to Color.Green
@@ -603,4 +684,17 @@ class FrnkDefaultButtonRendererTest : RobolectricComposeTest() {
             viewportWidth = 24f,
             viewportHeight = 24f
         )
+}
+
+/** Draws every text in green, whatever the content color is, as a host's own renderer may. */
+private object GreenTextRenderer : FrnkTextRenderer {
+    @Composable
+    override fun Render(
+        state: FrnkTextState,
+        modifier: Modifier
+    ) {
+        if (state is FrnkTextState.Content) {
+            BasicText(text = state.content.resolve(), modifier = modifier, style = TextStyle(color = Color.Green))
+        }
+    }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -22,7 +23,6 @@ import androidx.compose.ui.unit.offset
 import com.composeunstyled.LocalContentColor
 import com.composeunstyled.ProvideContentColor
 import com.composeunstyled.theme.Theme
-import dev.jdgarita.frnk.ui.atoms.ext.faded
 import dev.jdgarita.frnk.ui.contract.FrnkButtonEmphasis
 import dev.jdgarita.frnk.ui.contract.FrnkButtonRenderer
 import dev.jdgarita.frnk.ui.contract.ext.colorToken
@@ -52,7 +52,8 @@ private const val LABEL_LAYOUT_ID = "label"
 
 /**
  * frnk's own drawing of a button: the emphasis picks a fill, an outline or a bare label, and the tone picks
- * the colors. It draws the label with [FrnkText], so a replaced text renderer also reaches buttons.
+ * the colors. It draws the label with [FrnkText], so a replaced text renderer also reaches buttons. A disabled
+ * button fades as one layer, whatever draws its label.
  *
  * A custom [FrnkButtonRenderer] calls [Render] for the states it does not draw itself. It must not call
  * [FrnkButton] for them, because that calls the custom renderer again without end.
@@ -85,11 +86,10 @@ private fun FrnkContentButton(
     modifier: Modifier
 ) {
     val shape = Theme[shapes][shapeButton]
-    val opacity = if (state.enabled) 1f else Theme[opacities][opacityDisabled]
-    val toneColor = Theme[colors][state.tone.colorToken()].faded(opacity)
+    val toneColor = Theme[colors][state.tone.colorToken()]
     val contentColor =
         when (state.emphasis) {
-            FrnkButtonEmphasis.High -> Theme[colors][state.tone.onColorToken()].faded(opacity)
+            FrnkButtonEmphasis.High -> Theme[colors][state.tone.onColorToken()]
             FrnkButtonEmphasis.Medium,
             FrnkButtonEmphasis.Low -> toneColor
         }
@@ -99,7 +99,7 @@ private fun FrnkContentButton(
             FrnkButtonEmphasis.Medium ->
                 Modifier.border(
                     width = Theme[sizes][sizeBorder],
-                    color = Theme[colors][state.tone.outlineToken()].faded(opacity),
+                    color = Theme[colors][state.tone.outlineToken()],
                     shape = shape
                 )
             FrnkButtonEmphasis.Low -> Modifier
@@ -120,6 +120,8 @@ private fun FrnkContentButton(
                     role = Role.Button,
                     onClick = onClick
                 ).padding(vertical = inset)
+                // One layer: fading the parts separately would blend the label with the faded fill.
+                .alpha(if (state.enabled) 1f else Theme[opacities][opacityDisabled])
                 .clip(shape)
                 .then(surface)
                 .padding(horizontal = Theme[spacing][spacingMd], vertical = Theme[spacing][spacingSm])
@@ -191,7 +193,7 @@ private fun FrnkButtonIcon(icon: FrnkIconSource) {
                 icon = icon,
                 contentDescription = null,
                 size = Theme[iconSizes][iconSizeButton],
-                // FrnkIcon replaces the alpha of the ambient color, so pass it on.
+                // FrnkIcon replaces the alpha of the ambient color, so pass on that of a translucent color override.
                 tintAlpha = LocalContentColor.current.alpha
             )
     )

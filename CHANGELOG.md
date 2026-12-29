@@ -67,8 +67,9 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 ### Changed
 
 - **Buttons, dialogs and the paywall look slightly different** (`:ui-components`, `:shared-monetization-ui`):
-  - The label and the icon of a disabled button now fade to 0.4, like its fill and border. You see it on the
-    paywall's main button while there is no plan or a purchase runs, and on Restore while it restores.
+  - A disabled button now fades to 0.4 as one layer, with its label and icon. Before, only its fill and border
+    faded. You see it on the paywall's main button while there is no plan or a purchase runs, and on Restore
+    while it restores.
   - The gap between a button's icon and its label is 8 dp. It was 12.
   - The title of a `FrnkDialog` is SemiBold. It was Bold.
   - A button label that wraps is centered. It was aligned to the start.
