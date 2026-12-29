@@ -17,13 +17,14 @@ import dev.jdgarita.frnk.ui.app.rememberFrnkRootStartRoute
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.bottomnav.FrnkCustomTab
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.mvi.CommonUiEffect
 import dev.jdgarita.frnk.ui.nav.FrnkTabRoute
 import dev.jdgarita.frnk.ui.nav.frnkRootNavConfig
 import dev.jdgarita.frnk.ui.scaffolds.home.HomeEffect
 import dev.jdgarita.frnk.ui.scaffolds.onboarding.OnboardingEffect
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.theme.iconNavComponent
 
 /**
@@ -131,5 +132,5 @@ private fun DemoPlanDisclosure(product: ProProduct) {
             trialDays != null -> "$trialDays days free, then $price. Cancel anytime."
             else -> "$price, renews automatically. Cancel anytime."
         }
-    FrnkText(state = FrnkTextState.BodySmall(text = text, color = colorOnSurfaceVariant))
+    FrnkText(state = FrnkTextState.Content(text = text, role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted))
 }

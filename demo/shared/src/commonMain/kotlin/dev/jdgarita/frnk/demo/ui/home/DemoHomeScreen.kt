@@ -16,11 +16,13 @@ import androidx.compose.ui.Modifier
 import dev.jdgarita.frnk.monetization.FeatureGate
 import dev.jdgarita.frnk.ui.atoms.FrnkButton
 import dev.jdgarita.frnk.ui.atoms.FrnkButtonState
-import dev.jdgarita.frnk.ui.atoms.FrnkButtonVariant
 import dev.jdgarita.frnk.ui.atoms.FrnkDivider
 import dev.jdgarita.frnk.ui.atoms.FrnkDividerState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkButtonEmphasis
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.molecules.FrnkLabeledValue
 import dev.jdgarita.frnk.ui.molecules.FrnkLabeledValueState
 import dev.jdgarita.frnk.ui.mvi.FrnkScreen
@@ -29,7 +31,6 @@ import dev.jdgarita.frnk.ui.scaffolds.LocalFrnkBottomBarInset
 import dev.jdgarita.frnk.ui.scaffolds.home.FrnkHomeScreen
 import dev.jdgarita.frnk.ui.scaffolds.home.HomeArguments
 import dev.jdgarita.frnk.ui.theme.FrnkStringSource
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
 import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -92,7 +93,7 @@ fun HomeScreen(
                                 state =
                                     FrnkButtonState.Content(
                                         text = "Restore",
-                                        variant = FrnkButtonVariant.Outlined
+                                        emphasis = FrnkButtonEmphasis.Medium
                                     ),
                                 onClick = { homeViewModel.send(DemoHomeIntent.RestorePurchases) }
                             )
@@ -104,7 +105,7 @@ fun HomeScreen(
                             state =
                                 FrnkButtonState.Content(
                                     text = if (state.isGodMode) "God mode: ON" else "God mode: OFF",
-                                    variant = FrnkButtonVariant.Outlined
+                                    emphasis = FrnkButtonEmphasis.Medium
                                 ),
                             onClick = { homeViewModel.send(DemoHomeIntent.ToggleGodMode) }
                         )
@@ -116,13 +117,14 @@ fun HomeScreen(
                 Section(title = "2. Persistence (DemoDatabase — ${state.notes.size} saved)") {
                     FrnkText(
                         state =
-                            FrnkTextState.Body(
+                            FrnkTextState.Content(
                                 text =
                                     "Demo-owned NoteStore over the demo's Room DemoDatabase, opened through " +
                                         ":data-db-api's DatabaseFactory like a real host schema. Android runs the " +
                                         "real driver (databaseModule + demoNotesModule); DemoKit/iOS binds an " +
                                         "in-memory fake so the framework stays cinterop-free.",
-                                color = colorOnSurfaceVariant
+                                role = FrnkTextRole.Body,
+                                tone = FrnkTextTone.Muted
                             )
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
@@ -134,7 +136,7 @@ fun HomeScreen(
                             state =
                                 FrnkButtonState.Content(
                                     text = "Clear",
-                                    variant = FrnkButtonVariant.Outlined,
+                                    emphasis = FrnkButtonEmphasis.Medium,
                                     enabled = state.notes.isNotEmpty()
                                 ),
                             onClick = { homeViewModel.send(DemoHomeIntent.ClearNotes) }
@@ -143,14 +145,15 @@ fun HomeScreen(
                     if (state.notes.isEmpty()) {
                         FrnkText(
                             state =
-                                FrnkTextState.BodySmall(
+                                FrnkTextState.Content(
                                     text = "No notes yet — tap Add note to persist one.",
-                                    color = colorOnSurfaceVariant
+                                    role = FrnkTextRole.Caption,
+                                    tone = FrnkTextTone.Muted
                                 )
                         )
                     } else {
                         state.notes.forEach { note ->
-                            FrnkText(state = FrnkTextState.Body(text = "• $note"))
+                            FrnkText(state = FrnkTextState.Content(text = "• $note", role = FrnkTextRole.Body))
                         }
                     }
                 }
@@ -160,13 +163,14 @@ fun HomeScreen(
                 Section(title = "3. Analytics & Crash") {
                     FrnkText(
                         state =
-                            FrnkTextState.Body(
+                            FrnkTextState.Content(
                                 text =
                                     "AnalyticsTracker + CrashReporter (:analytics-api), mandatory on every host: " +
                                         "PostHog (key ships in frnk) + Sentry (DSN per app), installed by " +
                                         "frnkModules { observability(sentry = …) }. No no-op, no logging fake — " +
                                         "the demo is a real host and boots with real keys.",
-                                color = colorOnSurfaceVariant
+                                role = FrnkTextRole.Body,
+                                tone = FrnkTextTone.Muted
                             )
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
@@ -175,39 +179,40 @@ fun HomeScreen(
                             onClick = { homeViewModel.send(DemoHomeIntent.TrackEvent) }
                         )
                         FrnkButton(
-                            state = FrnkButtonState.Content(text = "User property", variant = FrnkButtonVariant.Outlined),
+                            state = FrnkButtonState.Content(text = "User property", emphasis = FrnkButtonEmphasis.Medium),
                             onClick = { homeViewModel.send(DemoHomeIntent.SetUserProperty) }
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
                         FrnkButton(
-                            state = FrnkButtonState.Content(text = "Log breadcrumb", variant = FrnkButtonVariant.Outlined),
+                            state = FrnkButtonState.Content(text = "Log breadcrumb", emphasis = FrnkButtonEmphasis.Medium),
                             onClick = { homeViewModel.send(DemoHomeIntent.LogBreadcrumb) }
                         )
                         FrnkButton(
                             state =
                                 FrnkButtonState.Content(
                                     text = "Record non-fatal",
-                                    variant = FrnkButtonVariant.Outlined
+                                    emphasis = FrnkButtonEmphasis.Medium
                                 ),
                             onClick = { homeViewModel.send(DemoHomeIntent.RecordTestCrash) }
                         )
                     }
                     FrnkText(
                         state =
-                            FrnkTextState.BodySmall(
+                            FrnkTextState.Content(
                                 text =
                                     "Force crash throws an UNHANDLED Kotlin exception — Sentry.init's own hook " +
                                         "reports it symbolicated on iOS; on Android the SDK's handler catches it. " +
                                         "This terminates the app.",
-                                color = colorOnSurfaceVariant
+                                role = FrnkTextRole.Caption,
+                                tone = FrnkTextTone.Muted
                             )
                     )
                     FrnkButton(
                         state =
                             FrnkButtonState.Content(
                                 text = "Force crash (unhandled)",
-                                variant = FrnkButtonVariant.Outlined
+                                emphasis = FrnkButtonEmphasis.Medium
                             ),
                         onClick = { homeViewModel.send(DemoHomeIntent.ForceUnhandledCrash) }
                     )
@@ -218,13 +223,14 @@ fun HomeScreen(
                 Section(title = "4. MVI + Navigation") {
                     FrnkText(
                         state =
-                            FrnkTextState.Body(
+                            FrnkTextState.Content(
                                 text =
                                     "DemoViewModel = MviViewModel<DemoState, DemoIntent, DemoEffect>.\n" +
                                         "Every interaction above flows: Composable → send(Intent) → reducer → State → " +
                                         "recomposition. Navigation is a one-shot effect routed into the toolkit's " +
                                         "FrnkNavDisplay — Request Upgrade pushes the Paywall; the bottom bar switches tabs.",
-                                color = colorOnSurfaceVariant
+                                role = FrnkTextRole.Body,
+                                tone = FrnkTextTone.Muted
                             )
                     )
                 }
@@ -234,12 +240,13 @@ fun HomeScreen(
                 Section(title = "5. Capabilities") {
                     FrnkText(
                         state =
-                            FrnkTextState.Body(
+                            FrnkTextState.Content(
                                 text =
                                     "Capability modules, all resolved via Koin. :camera and :permissions are " +
                                         "api-only scaffolds (no impl yet) — their no-op defaults surface the honest " +
                                         "'not wired' outcome.",
-                                color = colorOnSurfaceVariant
+                                role = FrnkTextRole.Body,
+                                tone = FrnkTextTone.Muted
                             )
                     )
                     FrnkLabeledValue(state = FrnkLabeledValueState.Content(label = "Camera", value = state.cameraResult))
@@ -248,11 +255,11 @@ fun HomeScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
                         FrnkButton(
-                            state = FrnkButtonState.Content(text = "Capture photo", variant = FrnkButtonVariant.Outlined),
+                            state = FrnkButtonState.Content(text = "Capture photo", emphasis = FrnkButtonEmphasis.Medium),
                             onClick = { homeViewModel.send(DemoHomeIntent.CapturePhoto) }
                         )
                         FrnkButton(
-                            state = FrnkButtonState.Content(text = "Request camera", variant = FrnkButtonVariant.Outlined),
+                            state = FrnkButtonState.Content(text = "Request camera", emphasis = FrnkButtonEmphasis.Medium),
                             onClick = { homeViewModel.send(DemoHomeIntent.RequestCameraPermission) }
                         )
                     }
@@ -263,12 +270,13 @@ fun HomeScreen(
                 Section(title = "6. Trial reminders") {
                     FrnkText(
                         state =
-                            FrnkTextState.Body(
+                            FrnkTextState.Content(
                                 text =
                                     "EntitlementStatus carries isTrial / expiresAt / willRenew; :local-notifications " +
                                         "schedules the reminder (WorkManager on Android, UNUserNotificationCenter on " +
                                         "iOS). The fake provider's Yearly plan starts a 7-day trial; RevenueCat's Test Store has none.",
-                                color = colorOnSurfaceVariant
+                                role = FrnkTextRole.Body,
+                                tone = FrnkTextTone.Muted
                             )
                     )
                     FrnkLabeledValue(state = FrnkLabeledValueState.Content(label = "Trial", value = state.isTrial.toString()))
@@ -283,7 +291,7 @@ fun HomeScreen(
                             onClick = { homeViewModel.send(DemoHomeIntent.ScheduleTrialReminder) }
                         )
                         FrnkButton(
-                            state = FrnkButtonState.Content(text = "Cancel reminder", variant = FrnkButtonVariant.Outlined),
+                            state = FrnkButtonState.Content(text = "Cancel reminder", emphasis = FrnkButtonEmphasis.Medium),
                             onClick = { homeViewModel.send(DemoHomeIntent.CancelTrialReminder) }
                         )
                     }
@@ -308,7 +316,7 @@ private fun Section(
     content: @Composable () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)) {
-        FrnkText(state = FrnkTextState.Title(text = title))
+        FrnkText(state = FrnkTextState.Content(text = title, role = FrnkTextRole.Title))
         content()
     }
 }

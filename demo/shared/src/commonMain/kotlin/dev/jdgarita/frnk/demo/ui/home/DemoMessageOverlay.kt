@@ -17,8 +17,8 @@ import androidx.compose.ui.draw.clip
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
-import dev.jdgarita.frnk.ui.theme.bodyMedium
-import dev.jdgarita.frnk.ui.theme.colorOnSurface
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.theme.colorSurface
 import dev.jdgarita.frnk.ui.theme.colors
 import dev.jdgarita.frnk.ui.theme.shapeFull
@@ -72,10 +72,10 @@ internal fun DemoMessageOverlay(
     ) {
         FrnkText(
             state =
-                FrnkTextState.Raw(
+                FrnkTextState.Content(
                     text = shownText,
-                    style = bodyMedium,
-                    color = colorOnSurface
+                    role = FrnkTextRole.BodySecondary,
+                    tone = FrnkTextTone.Strong
                 ),
             modifier =
                 Modifier
