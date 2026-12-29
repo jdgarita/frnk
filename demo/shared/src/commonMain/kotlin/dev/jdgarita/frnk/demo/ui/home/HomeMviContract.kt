@@ -2,6 +2,7 @@ package dev.jdgarita.frnk.demo.ui.home
 
 import androidx.compose.runtime.Immutable
 import dev.jdgarita.frnk.monetization.ProSource
+import dev.jdgarita.frnk.review.AppReviewError
 import dev.jdgarita.frnk.ui.mvi.Arguments
 import dev.jdgarita.frnk.ui.mvi.ModelState
 import dev.jdgarita.frnk.ui.mvi.ModelStateFactory
@@ -9,6 +10,7 @@ import dev.jdgarita.frnk.ui.mvi.UiEffect
 import dev.jdgarita.frnk.ui.mvi.UiIntent
 import dev.jdgarita.frnk.ui.mvi.UiState
 import dev.jdgarita.frnk.ui.scaffolds.home.HomeScreenState
+import dev.jdgarita.frnk.utils.AppResult
 
 @Immutable
 data class DemoHomeScreenState(
@@ -30,6 +32,9 @@ data class DemoHomeScreenState(
     val replacedDialogVisible: Boolean = false,
     val replacedActionCount: Int = 0,
     val replacedLastAction: String = "none",
+    // In-app review: whether the prompt is composed, and what the last request returned.
+    val isReviewPromptVisible: Boolean = false,
+    val reviewResult: String = "Not requested",
     // Capability scaffolds: camera/permission no-op outcomes.
     val cameraResult: String = "Not captured",
     val cameraPermission: String = "",
@@ -61,6 +66,9 @@ data class DemoHomeModelState(
     val replacedDialogVisible: Boolean = false,
     val replacedActionCount: Int = 0,
     val replacedLastAction: String = "none",
+    // In-app review: whether the prompt is composed, and what the last request returned.
+    val isReviewPromptVisible: Boolean = false,
+    val reviewResult: String = "Not requested",
     // Capability scaffolds: camera/permission no-op outcomes.
     val cameraResult: String = "Not captured",
     val cameraPermission: String = "",
@@ -131,6 +139,13 @@ sealed interface DemoHomeIntent : UiIntent {
 
     data class ReplacedActionRun(
         val name: String
+    ) : DemoHomeIntent
+
+    // In-app review.
+    data object RequestReview : DemoHomeIntent
+
+    data class ReviewPromptFinished(
+        val result: AppResult<Unit, AppReviewError>
     ) : DemoHomeIntent
 
     // Capability scaffolds.

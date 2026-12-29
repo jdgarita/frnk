@@ -91,6 +91,7 @@ import dev.jdgarita.frnk.ui.organisms.FrnkListSection
 import dev.jdgarita.frnk.ui.organisms.FrnkListSectionState
 import dev.jdgarita.frnk.ui.organisms.FrnkProfileHeader
 import dev.jdgarita.frnk.ui.organisms.FrnkProfileHeaderState
+import dev.jdgarita.frnk.ui.scaffolds.FrnkAppReviewPrompt
 import dev.jdgarita.frnk.ui.scaffolds.sheet.FrnkModalSheet
 import dev.jdgarita.frnk.ui.scaffolds.sheet.FrnkModalSheetCloseHandler
 import dev.jdgarita.frnk.ui.scaffolds.sheet.FrnkSheetHeader
@@ -648,6 +649,13 @@ private fun ComponentGallery(
 
         "NoSubscriptionFoundDialog" -> NoSubscriptionFoundDemo()
 
+        "FrnkAppReviewPrompt" ->
+            AppReviewPromptDemo(
+                isPromptVisible = state.isReviewPromptVisible,
+                lastResult = state.reviewResult,
+                onIntent = onIntent
+            )
+
         "Replaced components" ->
             ReplacedComponentsDemo(
                 dialogVisible = state.replacedDialogVisible,
@@ -1186,4 +1194,27 @@ private fun NoSubscriptionFoundDemo() {
     }
     val selected = store ?: return
     NoSubscriptionFoundDialog(onDismiss = { store = null }, store = selected)
+}
+
+@Composable
+private fun AppReviewPromptDemo(
+    isPromptVisible: Boolean,
+    lastResult: String,
+    onIntent: (DemoHomeIntent) -> Unit
+) {
+    DemoCaption(
+        "Asks the store for its in-app review prompt. This button exists only for testing: a real app " +
+            "asks after a moment that went well, never from a button. Success means only that the " +
+            "request was handed to the store, not that the prompt was shown or a review was left."
+    )
+    FrnkButton(
+        state = FrnkButtonState.Content(text = "Request review (test only)", enabled = !isPromptVisible),
+        onClick = { onIntent(DemoHomeIntent.RequestReview) }
+    )
+    FrnkLabeledValue(state = FrnkLabeledValueState.Content(label = "Last result", value = lastResult))
+    // Leaving this page before the request ends needs no clean-up: the flag lives in this nav entry's own
+    // ViewModel, which goes away when the entry leaves the back stack and survives a rotation.
+    if (isPromptVisible) {
+        FrnkAppReviewPrompt(onFinished = { onIntent(DemoHomeIntent.ReviewPromptFinished(it)) })
+    }
 }

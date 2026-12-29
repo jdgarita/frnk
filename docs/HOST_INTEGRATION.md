@@ -41,6 +41,8 @@ names → dirs.
 | `:permissions` | `permissions` | `projects.permissions` | api-only no-op scaffold → `permissionsModule` (no impl yet). |
 | `:local-notifications-api` | `local-notifications-api` | `projects.localNotificationsApi` | `LocalNotificationScheduler` contract (schedule / cancel / permission). |
 | `:local-notifications-impl` | `local-notifications-impl` | `projects.localNotificationsImpl` | WorkManager (Android) / `UNUserNotificationCenter` (iOS) → `localNotificationsModule`. |
+| `:app-review-api` | `app-review-api` | `projects.appReviewApi` | `AppReviewRequester` contract (the store's in-app review prompt). `:ui-scaffolds` carries it. |
+| `:app-review-impl` | `app-review-impl` | `projects.appReviewImpl` | Play In-App Review (Android) / StoreKit (iOS) → `appReviewModule`. |
 | `:monetization-api` | `monetization-api` | `projects.monetizationApi` | `EntitlementManager`/`FeatureGate` → `monetizationModule`. |
 | `:monetization-impl` | `monetization-impl` | `projects.monetizationImpl` | RevenueCat `EntitlementProvider` → `revenueCatModule`. |
 | `:shared-monetization-ui` | `shared-monetization-ui` | `projects.sharedMonetizationUi` | Paywall UI + `paywallScaffoldModule` + `rememberFrnkSettingsHandler`. |
@@ -324,6 +326,7 @@ initializeFrnk(
             monetizationModule,                  // :monetization-api — EntitlementManager/FeatureGate
             paywallScaffoldModule,               // :shared-monetization-ui — paywall VM
             hapticsPreferenceModule("myapp.haptics.enabled"), // :haptics — persisted haptics switch (optional; needs prefsModule). FrnkApp and Settings pick it up (0.10.1)
+            appReviewModule,                     // :app-review-impl — AppReviewRequester (optional; FrnkAppReviewPrompt needs it, §6)
         ) + hostModules,                         // your repositories, feature VMs, schema module — after the toolkit's
 ) {
     // extraConfig: Koin DSL escape hatch (logging, overrides).
@@ -351,6 +354,10 @@ initializeFrnk(
     toolkit's paywall. It leaves out the four modules of the stack (`revenueCatModule`,
     `revenueCatIdentityModule`, `monetizationModule`, `paywallScaffoldModule`) and does not run
     `validateFrnkBootstrap`, which always reports a missing stack.
+- **`appReviewModule` is optional.** Install it if you ask for [store reviews](#asking-for-a-store-review).
+  With `frnkModules { }` (§4.1), pass it to `modules(...)`. `validateFrnkBootstrap` does not check it: without
+  it, `FrnkAppReviewPrompt` fails with Koin's error when it is first shown. On Android, start Koin in
+  `Application.onCreate`, because the module must see the first Activity resume.
 - **Web purchases (RevenueCat Web Billing + Redemption Links).** A purchase made on the web reaches
   the phone as a one-time deep link, `rc-<rc-app-id>://redeem_web_purchase?redemption_token=…`
   (each RevenueCat *app* has its own scheme — copy it from the dashboard). The toolkit owns the
@@ -618,6 +625,8 @@ kotlin {
             export("dev.jdgarita.frnk:monetization-api")
             export("dev.jdgarita.frnk:shared-monetization-ui")
             export("dev.jdgarita.frnk:ui-app")
+            // Only if you bind your own AppReviewRequester in Swift:
+            // export("dev.jdgarita.frnk:app-review-api")
             // Defer the native Sentry/PostHog symbols to the app's own link step.
             linkerOpts("-undefined", "dynamic_lookup")
         }
@@ -816,6 +825,71 @@ translucent activity, and its manifest merges `POST_NOTIFICATIONS`. A tapped And
 opens the launcher activity with `LocalNotificationWorker.EXTRA_NOTIFICATION_ID`. iOS hides
 notifications while the app is in the foreground unless the host's `UNUserNotificationCenterDelegate`
 opts in. Host tests can copy `FakeLocalNotificationScheduler` (`:local-notifications-api` `commonTest`).
+
+### Asking for a store review
+
+Install `appReviewModule` (§4). Rules for every host:
+
+- **Ask after a moment that went well,** such as a finished task. **Never ask from a button:** the store may
+  show nothing. A button opens the store listing instead (below).
+- **Do not ask for an opinion first,** such as "Do you like the app?".
+- **Continue the normal flow on success and on failure.** `Success` means only that the store received the
+  request, not that the prompt was shown or a review was left. Do not thank the user or unlock anything.
+
+**From ViewModel state,** with `FrnkAppReviewPrompt` (`:ui-scaffolds`). It draws nothing itself:
+
+```kotlin
+if (state.isReviewPromptVisible) {
+    FrnkAppReviewPrompt(onFinished = { viewModel.send(MyIntent.ReviewPromptFinished) })
+}
+```
+
+Set the flag to `false` on `ReviewPromptFinished`, whatever the result. The prompt makes a new request each
+time it enters the composition, so a flag that stays `true` asks again.
+
+- **If the user can leave the screen before the request ends,** `onFinished` is not called, so clear the flag
+  where you navigate away. This includes navigating forward: the ViewModel of a `FrnkNavDisplay` destination
+  survives while another screen is on top, and coming back would ask again. Only popping the destination needs
+  nothing, if the ViewModel is scoped to it, because the flag goes with it. Do not clear the flag in a
+  `DisposableEffect`, which also runs on an Android rotation.
+- **A rotation at the exact moment a request ends** can ask the store a second time. The store quotas keep this
+  harmless.
+
+**From a ViewModel directly,** with `AppReviewRequester` as a constructor parameter:
+
+```kotlin
+MyIntent.TaskFinished -> {
+    viewModelScope.launch { appReview.requestReview() }   // the result changes nothing
+    emit(MyEffect.ShowSummary)
+}
+```
+
+Launch it, as above. On Android the call returns only when Play's review flow ends or the app resumes, and an
+`MviViewModel` handles no other intent while `onIntent` is suspended.
+
+**"Rate the App" in Settings** opens the store listing: Google Play on Android, the App Store's "write a
+review" page on iOS. It does not need `appReviewModule`. Pass the published ids, because a debug build can
+have another package name:
+
+```kotlin
+val rateApp = rememberStoreListingLauncher(appStoreId = "1234567890", androidPackageName = "com.acme.app")
+
+// in the onEffect of the FrnkScreen that hosts FrnkSettingsScreen:
+is SettingsEffect.ActionInvoked -> when (effect.action) {
+    SettingsAction.RateApp -> rateApp()
+    // …
+}
+```
+
+With `rememberFrnkSettingsHandler`, handle `RateApp` in its `fallback`.
+
+**Testing.**
+
+- **Android:** Google's real sheet needs a build delivered by Play, through the internal testing track or
+  internal app sharing. Play also applies a quota that it does not publish, so the sheet may not appear.
+- **iOS:** the prompt appears in development builds and does nothing in TestFlight. In the App Store version,
+  Apple shows it at most 3 times in 365 days.
+- **Host tests:** copy `FakeAppReviewRequester` (`:app-review-api` `commonTest`).
 
 ### Sentry setup (the crash reporter)
 

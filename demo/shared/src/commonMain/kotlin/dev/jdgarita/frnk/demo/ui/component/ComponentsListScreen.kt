@@ -59,6 +59,7 @@ private val componentNames =
         "FrnkStackShell",
         "FrnkDialog",
         "NoSubscriptionFoundDialog",
+        "FrnkAppReviewPrompt",
         "Replaced components"
     )
 

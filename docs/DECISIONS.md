@@ -308,6 +308,45 @@ old entry instead of stacking a new one on top.
   `requestPermission()` is a plain suspend call. Android cannot tell "never asked" from "denied", so a
   stored flag does. (2026-11-17)
 
+## In-app review
+
+- **Success means "handed to the store".** Neither store reports whether the prompt was shown or a review was
+  left, so `AppReviewRequester` does not pretend to know. Hosts continue the same way on success and failure.
+  (2026-12-28)
+- **The prompt is driven by state, and concurrent requests join the one in flight.** `FrnkAppReviewPrompt` is
+  composed from ViewModel state like `FrnkDialog`. A rotation composes it again while the first request may
+  still be running. The request runs in a scope the module owns, so the new caller joins it and the store is
+  not asked twice. (2026-12-28)
+- **An Activity tracker, created at Koin start, finds the Activity that Play needs.** `LocalActivity` was
+  rejected because a ViewModel could not use it. A translucent activity, as local notifications use for the
+  permission prompt, was rejected too: Play can show its sheet on the Activity already on screen. The cost is
+  that Koin must start before the first Activity resumes. The tracker belongs to the process, not to the Koin
+  graph: there is one per `Application`, never unregistered. A graph that restarts while an Activity is already
+  resumed would otherwise not see it. (2026-12-28)
+- **On Android a request ends when Play's task ends or when an app Activity resumes.** Play can drop its
+  callback, and the task then never ends. A timeout on this step was rejected because a user may take minutes
+  to write a review. A rotation under the sheet resumes and pauses the Activity below it in one main thread message, so
+  the wait runs on `Dispatchers.Main`, which queues and looks only after that message. `Main.immediate` would
+  end the wait too early. Accepted limit: a second app Activity that resumes while the sheet is open, or a
+  rotation in the instant between the launch and the sheet appearing, also ends the wait and can lead to a
+  second store request. (2026-12-28)
+- **Play has 10 seconds to answer the request that comes before the sheet.** If Play never answered, the
+  request would never end, and every later caller would join it. The limit covers only this step, because
+  nothing is on screen yet and no user action is needed. After it, the result is `Unknown` and the next call
+  asks Play again. (2026-12-28)
+- **On an iPad with two active windows of the app, the prompt may appear in either one.** Accepted limit: each
+  scene has its own key window, so the key window does not tell which scene the user is in. (2026-12-28)
+- **iOS calls `SKStoreReviewController`, deprecated since iOS 18.** Its replacement,
+  `AppStore.requestReview(in:)`, is Swift-only, so Kotlin cannot call it. A host that wants it can bind its own
+  `AppReviewRequester`, written in Swift, and export `app-review-api` from its framework
+  ([HOST_INTEGRATION.md](HOST_INTEGRATION.md) §6). (2026-12-28)
+- **`appReviewModule` is optional, with no `frnkModules { }` slot and no no-op.** An app that never asks for a
+  review does not link Play's library. A no-op would hide a forgotten module, while a missing binding fails
+  with Koin's error. (2026-12-28)
+- **"Rate the App" opens the store listing, and the host passes both ids.** The store may ignore a request for
+  the prompt, so a button that used it could look broken. The toolkit does not know the App Store id, and a
+  debug build's own package name may not be the published one. (2026-12-28)
+
 ## Build and tooling
 
 - **Convention plugins live in `build-logic`, not `buildSrc`.** `buildSrc` puts its classpath on every

@@ -159,6 +159,16 @@ class DemoHomeViewModel(
             DemoHomeIntent.ReplacedDialogDismissed -> updateModel { copy(replacedDialogVisible = false) }
             is DemoHomeIntent.ReplacedActionRun ->
                 updateModel { copy(replacedActionCount = replacedActionCount + 1, replacedLastAction = intent.name) }
+            DemoHomeIntent.RequestReview -> updateModel { copy(isReviewPromptVisible = true) }
+            is DemoHomeIntent.ReviewPromptFinished -> {
+                val label =
+                    when (val result = intent.result) {
+                        is AppResult.Success -> "Handed to the store"
+                        is AppResult.Failure -> "Failed: ${result.error.name}"
+                    }
+                updateModel { copy(isReviewPromptVisible = false, reviewResult = label) }
+            }
+
             DemoHomeIntent.CapturePhoto ->
                 camera.capturePhoto().fold(
                     onSuccess = { image -> updateModel { copy(cameraResult = "Captured ${image.bytes.size} bytes") } },
@@ -242,6 +252,8 @@ private fun demoHomeScreenState(model: DemoHomeModelState): DemoHomeScreenState 
         replacedDialogVisible = model.replacedDialogVisible,
         replacedActionCount = model.replacedActionCount,
         replacedLastAction = model.replacedLastAction,
+        isReviewPromptVisible = model.isReviewPromptVisible,
+        reviewResult = model.reviewResult,
         cameraResult = model.cameraResult,
         cameraPermission = model.cameraPermission,
         isTrial = model.isTrial,

@@ -10,7 +10,7 @@ compose-multiplatform = "1.12.2"
 compose-unstyled = "2.10.2"
 ripple-indication = "1.1.1"
 coroutines = "1.11.0"
-serialization = "1.12.0"
+serialization = "1.13.0"
 datetime = "0.8.0"
 koin = "4.2.2"
 room = "2.8.5"
@@ -70,6 +70,8 @@ iconsLucide = "2.2.1"
 androidx-activity = "1.13.0"
 # WorkManager — :local-notifications-impl schedules inexact, reboot-surviving local notifications.
 androidx-work = "2.11.2"
+# Play In-App Review — :app-review-impl (Android) only.
+play-review = "2.0.2"
 # Android SDK targets exposed to composite-build host apps (Still + future hosts) so they inherit the
 # toolkit's SDK floor/ceiling from the shared catalog (docs/HOST_INTEGRATION.md §7). This is the
 # SINGLE source of truth for SDK targets: the `frnk.kmp.base` convention plugin, :demo-android's
@@ -83,6 +85,7 @@ android-targetSdk = "36"
 
 [libraries]
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
+play-review = { module = "com.google.android.play:review", version.ref = "play-review" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

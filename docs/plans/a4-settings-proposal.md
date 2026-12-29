@@ -18,6 +18,7 @@ Hard constraints:
 - `:ui-scaffolds` stays SDK-free. Anything that talks to `EntitlementManager`, `SyncAuthUseCase` or
   store URLs lives in `:shared-monetization-ui`. (`:ui-scaffolds` already depends on
   `:monetization-api` for `ObserveProStatusUseCase`; that api is SDK-free and the edge stays as is.)
+  Exception since 2026-12-28: the store listing URL lives in `:ui-scaffolds` (Q5).
 - Additive and source-compatible where possible; the one unavoidable break is called out
   (open question Q1).
 - Row set, copy, icons and URLs are configuration; the toolkit hardcodes no app.
@@ -234,6 +235,8 @@ mounts `FrnkSettingsDestination` at its pushed Settings route.
 5. **Rate-the-app URL.** Faint builds it per platform (`faintRateAppUrl()`). Should frnk provide
    `platformRateAppUrl(appStoreId, packageName)` in `:shared-monetization-ui` (App Store needs an id
    Android does not)?
+   **Answered (2026-12-28):** `rememberStoreListingLauncher(appStoreId, androidPackageName)` in
+   `:ui-scaffolds` opens the store listing, so `platformRateAppUrl` is not needed.
 6. **Restore analytics.** Faint records `restore_*` events (`RestoreAnalytics`). Toolkit
    `ToolkitEvent`s in the delegate, or left to the host via callbacks (as A3's `onShown` does)?
 7. **Paywall parity.** Faint's paywall footer also raises No Subscription Found on an empty restore;

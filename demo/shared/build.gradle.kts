@@ -48,6 +48,9 @@ kotlin {
             // UserNotifications framework — no third-party native SDK — so it ships in DemoKit's
             // common surface without adding any link-time dependency.
             export(projects.localNotificationsApi)
+            // In-app review contract. StoreKit is an OS framework, so its impl adds no third-party native
+            // SDK on iOS either.
+            export(projects.appReviewApi)
             export(projects.dataDbApi)
             export(projects.dataPrefsApi)
             export(projects.monetizationApi)
@@ -80,6 +83,8 @@ kotlin {
             api(projects.permissions)
             api(projects.localNotificationsApi)
             implementation(projects.localNotificationsImpl)
+            api(projects.appReviewApi)
+            implementation(projects.appReviewImpl)
             api(projects.dataDbApi)
             api(projects.dataPrefsApi)
             api(projects.monetizationApi)
