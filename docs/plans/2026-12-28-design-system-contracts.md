@@ -1,6 +1,16 @@
 # Design system contracts, slice 1: tokens, Text, Button
 
-**Status:** approved by the maintainer on 2026-12-28. Implementation in progress.
+**Status:** approved by the maintainer on 2026-12-28. Implemented on the branch `feat/design-system-contracts`
+(steps 1 to 9) on 2026-12-29. Not merged or released.
+
+**Still open:**
+- iOS: `make test-ios`, a look at the demo, and whether dialogs and sheets inherit `components` and `appTheme`. No
+  simulator runtime was installed.
+- V6, the paywall loading cards, has not been seen on a device.
+- The owner's decision on the contrast of a disabled High button.
+- The [trial in Still](#follow-up-trial-in-still-separate-in-usersjdcodestill).
+
+The rest of the follow-up work is under "Open work" in [DECISIONS.md](../DECISIONS.md#open-work).
 
 ## Goal
 

@@ -20,7 +20,7 @@ The apex of the ui column (`dev.jdgarita.frnk.ui.app`): it owns the app root.
 ## Dependencies
 
 - `commonMain`: `api(projects.uiBottomNav)`, `api(projects.sharedMonetizationUi)`, `api(projects.analyticsApi)`, `api(projects.analyticsPosthog)`, `api(projects.crashSentry)`, `api(projects.coreDi)`. `:monetization-api` types (`EntitlementManager`/`ObserveProStatusUseCase`) arrive transitively via `:shared-monetization-ui`. Compose/lifecycle/nav3/koin-compose arrive via `ui-bottom-nav → ui-scaffolds` `api()` exports.
-- `commonTest`: list-inspection test for `frnkUiModules()` (`FrnkUiModulesTest`); run with `./gradlew :ui-app:testAndroidHostTest`.
+- `commonTest`: tests for `frnkUiModules()`, the `frnkModules { }` builder and the bootstrap validation. `androidHostTest` (Robolectric): the stack shell, the persisted haptics switch, and `FrnkAppComponentsTest`, which checks that `components` and `appTheme` reach destinations, dialogs and sheets. Run both with `./gradlew :ui-app:testAndroidHostTest`.
 
 ## Demo
 
