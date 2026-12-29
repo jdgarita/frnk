@@ -11,6 +11,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import dev.jdgarita.frnk.ui.contract.FrnkComponents
+import dev.jdgarita.frnk.ui.contract.ProvideFrnkComponents
 import dev.jdgarita.frnk.ui.haptics.HapticFeedback
 import dev.jdgarita.frnk.ui.haptics.HapticsPreference
 import dev.jdgarita.frnk.ui.haptics.rememberFrnkHaptics
@@ -64,6 +66,18 @@ import org.koin.mp.KoinPlatformTools
  *   following the OS setting. The default `null` leaves the controller untouched — hosts that persist a
  *   user-chosen appearance keep restoring it themselves, and runtime toggles keep working either way
  *   (the controller stays mutable; this only seeds).
+ * @param components the renderers that draw frnk's buttons and text, on every screen, dialog and sheet
+ *   under this root. Replace one to give that component the host's own look; the others keep frnk's. The
+ *   bottom bar on iOS draws its own tab labels, so [components] does not change them.
+ *   A renderer must be an `object` or a top-level `val`, never built in composition: a new instance on
+ *   each recomposition would recompose everything that reads the registry.
+ * @param appTheme wraps everything frnk draws in the host's own theme. Use it to provide the host's
+ *   `CompositionLocal`s, so they reach frnk's own screens and the [components] renderers that read them.
+ *   It runs inside [FrnkTheme], so it can read frnk's tokens. It must call `content` exactly once and
+ *   always from the same place, never from different branches of an `if` or `when`: Compose ties state to
+ *   the position in the tree, so moving `content` discards the root back stack and starts again at
+ *   [startRoute]. To react to a change, change the values it provides. An [appTheme] that sets
+ *   `LocalIndication` also changes the press feedback of frnk's own rows.
  * @param onNavigationModule returns the Koin navigation module registering the root destinations, given
  *   the root back stack to drive from effect handlers.
  */
@@ -74,6 +88,8 @@ fun FrnkApp(
     startRoute: FrnkRootRoute = FrnkRootRoute.Onboarding,
     themeConfig: FrnkThemeConfig = FrnkThemeConfig.Default,
     initialAppearance: Appearance? = null,
+    components: FrnkComponents = FrnkComponents.Default,
+    appTheme: @Composable (content: @Composable () -> Unit) -> Unit = { it() },
     onNavigationModule: (backStack: NavBackStack<NavKey>) -> Module
 ) {
     val appearanceController: AppearanceController = koinInject()
@@ -103,32 +119,36 @@ fun FrnkApp(
             appearanceController = appearanceController,
             haptics = rememberFrnkAppHaptics()
         ) {
-            AppScaffold {
-                val backStack =
-                    rememberNavBackStack(
-                        configuration = onSavedStateConfiguration(),
-                        elements = arrayOf(startRoute)
-                    )
+            ProvideFrnkComponents(components) {
+                appTheme {
+                    AppScaffold {
+                        val backStack =
+                            rememberNavBackStack(
+                                configuration = onSavedStateConfiguration(),
+                                elements = arrayOf(startRoute)
+                            )
 
-                remember(backStack) {
-                    loadKoinModules(
-                        module = onNavigationModule(backStack)
-                    )
+                        remember(backStack) {
+                            loadKoinModules(
+                                module = onNavigationModule(backStack)
+                            )
+                        }
+
+                        NavDisplay(
+                            backStack = backStack,
+                            onBack = { backStack.back() },
+                            entryProvider = koinEntryProvider(),
+                            entryDecorators =
+                                listOf(
+                                    rememberSaveableStateHolderNavEntryDecorator(),
+                                    rememberViewModelStoreNavEntryDecorator()
+                                ),
+                            transitionSpec = { defaultEnterTransition() },
+                            popTransitionSpec = { defaultExitTransition() },
+                            predictivePopTransitionSpec = { defaultExitTransition() }
+                        )
+                    }
                 }
-
-                NavDisplay(
-                    backStack = backStack,
-                    onBack = { backStack.back() },
-                    entryProvider = koinEntryProvider(),
-                    entryDecorators =
-                        listOf(
-                            rememberSaveableStateHolderNavEntryDecorator(),
-                            rememberViewModelStoreNavEntryDecorator()
-                        ),
-                    transitionSpec = { defaultEnterTransition() },
-                    popTransitionSpec = { defaultExitTransition() },
-                    predictivePopTransitionSpec = { defaultExitTransition() }
-                )
             }
         }
     }
