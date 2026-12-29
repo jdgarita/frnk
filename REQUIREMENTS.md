@@ -69,6 +69,7 @@ descriptions.
   - `:data-prefs-api` ↔ `:data-prefs-impl` (key-value)
   - `:monetization-api` ↔ `:monetization-impl` (RevenueCat)
   - `:local-notifications-api` ↔ `:local-notifications-impl` (WorkManager / `UNUserNotificationCenter`; OS APIs only)
+  - `:app-review-api` ↔ `:app-review-impl` (Play In-App Review / StoreKit)
   - `:identity-api` has no impl module of its own; `:monetization-impl` binds it (`revenueCatIdentityModule`)
   - `:camera` / `:permissions` are api-only **scaffolds** — interface + no-op default, no impl yet.
 - **Rule:** Domain code depends only on `*-api`. Toolkit code never imports an
@@ -122,9 +123,10 @@ descriptions.
 - `:demo-shared`'s common code depends only on the `*-api` modules, the `ui`
   modules up to `:ui-app`, and `:shared-monetization-ui`. It must not depend on
   `:monetization-impl` or `:data-db-impl`, so the common surface stays free of
-  RevenueCat / SQLite native cinterops. Two exceptions: PostHog + Sentry, which
-  are mandatory for every host, and `:local-notifications-impl`, which uses OS
-  APIs only. RevenueCat is added in `iosMain` alone.
+  RevenueCat / SQLite native cinterops. Three exceptions: PostHog + Sentry, which
+  are mandatory for every host, `:local-notifications-impl`, which uses OS APIs
+  only, and `:app-review-impl`, which adds no third-party native SDK on iOS.
+  RevenueCat is added in `iosMain` alone.
 - The demo binds fakes for the paid-SDK and storage seams
   (`FakeEntitlementProvider`, `FakeAnonymousIdentityProvider`,
   `FakeKeyValueStore`, `FakeNoteStore`) via `frnkAppModule` and

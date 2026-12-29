@@ -105,7 +105,7 @@ The coding rules every change to `frnk` is reviewed against, and the steps for a
 | Platform-agnostic logic: reducers, use cases, `*-api` logic | `commonTest` |
 | Anything that needs Android or a real composition (Robolectric) | `androidHostTest` |
 
-`:ui-components` and `:ui-scaffolds` have no `commonTest`. All their tests are in `androidHostTest`.
+`:ui-components` and `:ui-scaffolds` have no `commonTest`. Their tests are in `androidHostTest`, plus `iosTest` in `:ui-scaffolds`.
 
 **How they run.** KMP modules use `testAndroidHostTest`, which runs both source sets on the JVM. Only
 `:demo-android` uses `testDebugUnitTest`. A module has host tests only if it applies

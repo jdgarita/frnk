@@ -17,6 +17,12 @@ Once a `1.0.0` ships, normal SemVer applies: breaking changes are `MAJOR`-only.
 
 ### Added
 
+- **In-app review** (`:app-review-api`, `:app-review-impl`, `:ui-scaffolds`). `AppReviewRequester` asks Google
+  Play or the App Store for its review prompt. `FrnkAppReviewPrompt(onFinished)` does the same from ViewModel
+  state. `rememberStoreListingLauncher(appStoreId, androidPackageName)` opens the store listing, for
+  `SettingsAction.RateApp`.
+  **What hosts see:** nothing changes until you use it. The prompt needs the optional `appReviewModule`. The
+  store listing launcher does not. See "Asking for a store review" in `docs/HOST_INTEGRATION.md` §6.
 - **A failed RevenueCat entitlement verification is reported to Sentry** (`:monetization-impl`). When the
   SDK returns `VerificationResult.FAILED`, frnk sends one handled error,
   `EntitlementVerificationFailedException`, through `CrashReporter`. Its extras are the verification
