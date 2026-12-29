@@ -31,6 +31,10 @@ kotlin {
             // domain module (no billing SDK / no native cinterop). implementation (not api): the VM is
             // constructed only via Koin, so the use case never appears on this module's public surface.
             implementation(projects.monetizationApi)
+            // AppReviewRequester behind FrnkAppReviewPrompt. api: AppReviewError (and AppResult, which it
+            // exports from :shared-utils) are in the prompt's public signature. Pure contract: the host
+            // installs :app-review-impl.
+            api(projects.appReviewApi)
 
             // Koin: koinViewModel() in the VM-backed scaffolds, koinEntryProvider() + the navigation<Route>
             // DSL in FrnkNavDisplay. api so hosts build their own graphs/screens without redeclaring.
@@ -53,6 +57,11 @@ kotlin {
             // implementation: the sheet's public API takes only Compose/frnk types.
             implementation(libs.compose.unstyled.modal.bottom.sheet)
             implementation(libs.compose.unstyled.modal)
+        }
+
+        // The plugin adds test dependencies only to androidHostTest. iosTest covers the iOS actuals.
+        iosTest.dependencies {
+            implementation(libs.kotlin.test)
         }
 
         // HomeViewModelTest constructs a FrnkTopAppBarAction with a Lucide vector directly (the scaffold

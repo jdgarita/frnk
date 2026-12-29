@@ -56,7 +56,8 @@ private val componentNames =
         "FrnkHeadlineTopBar",
         "FrnkStackShell",
         "FrnkDialog",
-        "NoSubscriptionFoundDialog"
+        "NoSubscriptionFoundDialog",
+        "FrnkAppReviewPrompt"
     )
 
 @Composable

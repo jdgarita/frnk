@@ -39,6 +39,8 @@ Hosts depend on the **individual modules** they use (there is no aggregator), or
 | `camera` / `permissions` | api-only **scaffolds** — interface + no-op default (`NoopCameraController` / `NoopPermissionController`) + Koin module (`cameraModule` / `permissionsModule`); no impl yet, no native cinterop. |
 | `local-notifications-api` | `LocalNotificationScheduler` contract: schedule, cancel, and the notification permission. Local only, no push. |
 | `local-notifications-impl` | WorkManager (Android) / `UNUserNotificationCenter` (iOS) impl, OS APIs only. Exposes `localNotificationsModule`. |
+| `app-review-api` | `AppReviewRequester` contract: ask the store for its in-app review prompt. |
+| `app-review-impl` | Play In-App Review (Android) / StoreKit (iOS) impl. Exposes `appReviewModule`. |
 | `data-db-api` | The Room persistence seam: `DatabaseFactory` + the reified `roomDatabaseBuilder`/`databaseSingle` helpers (the toolkit owns no schema — hosts bring their own Room `@Database`; the demo's `DemoDatabase` is the worked example). |
 | `data-db-impl` | Platform database locations + the bundled SQLite driver defaults. Exposes `databaseModule`. |
 | `data-prefs-api` | Key-value contracts: `KeyValueStore` + the typed `Preference<T>` accessors. |
@@ -46,7 +48,7 @@ Hosts depend on the **individual modules** they use (there is no aggregator), or
 | `monetization-api` | Entitlement / feature-gate interfaces. |
 | `monetization-impl` | RevenueCat impl. Exposes `revenueCatModule` (`EntitlementProvider`) and `revenueCatIdentityModule` (`AnonymousIdentityProvider` over the RevenueCat app user id — the app's anonymous identity, a local read). |
 | `shared-monetization-ui` | frnk-owned monetization **UI** (no RevenueCat dep): the `PaywallScreen`/`PaywallViewModel` MVI paywall wired via `FrnkPaywallDestination(...)` / `frnkPaywallNavigation(...)` + `paywallScaffoldModule`, plus the host-facing `rememberFrnkSettingsHandler()` (backed by an internal `platformManageSubscriptionsUrl()` `expect/actual` supplying the native subscription-management URL). |
-| `demo-shared` | Demo-only KMP module — bundles `FrnkDemoApp` / `DemoHomeViewModel` / `frnkAppModule` + fakes for the smoke harnesses. Its common code uses no optional SDK-backed `*-impl` module; PostHog + Sentry are there because they are mandatory, and RevenueCat is added in `iosMain` only. `iosDemoApp` links the Sentry and PostHog SDKs through SPM. |
+| `demo-shared` | Demo-only KMP module — bundles `FrnkDemoApp` / `DemoHomeViewModel` / `frnkAppModule` + fakes for the smoke harnesses. Its common code uses no optional `*-impl` module that adds a third-party native SDK on iOS; PostHog + Sentry are there because they are mandatory, and RevenueCat is added in `iosMain` only. `iosDemoApp` links the Sentry and PostHog SDKs through SPM. |
 | `demo-android` / `iosDemoApp` | Internal smoke harnesses — not the shipping product. |
 
 ## 🧰 Tech stack

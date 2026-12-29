@@ -155,6 +155,16 @@ class DemoHomeViewModel(
             is DemoHomeIntent.GallerySwitchChanged -> updateModel { copy(gallerySwitchOn = intent.checked) }
             is DemoHomeIntent.GallerySegmentChanged -> updateModel { copy(gallerySegmentIndex = intent.index) }
             is DemoHomeIntent.GalleryNavChanged -> updateModel { copy(galleryNavIndex = intent.index) }
+            DemoHomeIntent.RequestReview -> updateModel { copy(isReviewPromptVisible = true) }
+            is DemoHomeIntent.ReviewPromptFinished -> {
+                val label =
+                    when (val result = intent.result) {
+                        is AppResult.Success -> "Handed to the store"
+                        is AppResult.Failure -> "Failed: ${result.error.name}"
+                    }
+                updateModel { copy(isReviewPromptVisible = false, reviewResult = label) }
+            }
+
             DemoHomeIntent.CapturePhoto ->
                 camera.capturePhoto().fold(
                     onSuccess = { image -> updateModel { copy(cameraResult = "Captured ${image.bytes.size} bytes") } },
@@ -235,6 +245,8 @@ private fun demoHomeScreenState(model: DemoHomeModelState): DemoHomeScreenState 
         gallerySwitchOn = model.gallerySwitchOn,
         gallerySegmentIndex = model.gallerySegmentIndex,
         galleryNavIndex = model.galleryNavIndex,
+        isReviewPromptVisible = model.isReviewPromptVisible,
+        reviewResult = model.reviewResult,
         cameraResult = model.cameraResult,
         cameraPermission = model.cameraPermission,
         isTrial = model.isTrial,

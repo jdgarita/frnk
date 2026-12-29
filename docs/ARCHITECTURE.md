@@ -50,12 +50,14 @@ not exposed to consumers, and `(android)` means it is an `implementation` depend
 | `:shared-monetization-ui` | `frnk/capabilities/monetization-ui` | `:ui-scaffolds`, `:monetization-api` |
 | `:local-notifications-api` | `frnk/capabilities/local-notifications-api` | `:shared-utils` |
 | `:local-notifications-impl` | `frnk/capabilities/local-notifications-impl` | `:local-notifications-api`, `:core-di` (android) |
+| `:app-review-api` | `frnk/capabilities/app-review-api` | `:shared-utils` |
+| `:app-review-impl` | `frnk/capabilities/app-review-impl` | `:app-review-api`, `:core-di` (android) |
 | `:camera` | `frnk/capabilities/camera` | `:shared-utils` |
 | `:permissions` | `frnk/capabilities/permissions` | `:shared-utils` |
 | `:haptics` | `frnk/capabilities/haptics` | `:data-prefs-api` |
 | `:ui-theme` | `frnk/ui/theme` | `:haptics`, `:shared-utils` (impl) |
 | `:ui-components` | `frnk/ui/components` | `:ui-theme` |
-| `:ui-scaffolds` | `frnk/ui/scaffolds` | `:ui-components`, `:core-mvi`, `:core-nav`, `:shared-utils` (impl), `:data-prefs-api` (impl), `:monetization-api` (impl) |
+| `:ui-scaffolds` | `frnk/ui/scaffolds` | `:ui-components`, `:core-mvi`, `:core-nav`, `:app-review-api`, `:shared-utils` (impl), `:data-prefs-api` (impl), `:monetization-api` (impl) |
 | `:ui-bottom-nav` | `frnk/ui/bottom-nav` | `:ui-scaffolds` |
 | `:ui-app` | `frnk/ui/app` | `:ui-bottom-nav`, `:shared-monetization-ui`, `:analytics-api`, `:analytics-posthog`, `:crash-sentry`, `:core-di` |
 | `:demo-shared` | `demo/shared` | see [Demo](#demo) |
@@ -133,6 +135,7 @@ implementation change does not recompile api consumers, and tests use fakes with
 | `:data-db-api` `DatabaseFactory` | `:data-db-impl` (Room, bundled SQLite driver) | `databaseModule` |
 | `:data-prefs-api` `KeyValueStore` | `:data-prefs-impl` (multiplatform-settings) | `prefsModule` |
 | `:local-notifications-api` `LocalNotificationScheduler` | `:local-notifications-impl` (OS APIs) | `localNotificationsModule` |
+| `:app-review-api` `AppReviewRequester` | `:app-review-impl` (Play In-App Review, StoreKit) | `appReviewModule` |
 
 `:camera` and `:permissions` are scaffolds: a contract, a no-op default and a Koin module
 (`cameraModule`, `permissionsModule`). They have no real implementation yet.
@@ -163,8 +166,10 @@ fun Koin.validateFrnkBootstrap()
 ```
 
 - The Android overload also sets `DatabaseContext.application` and registers `androidContext(...)`.
-  The data and local notification implementations read their `Context` from `DatabaseContext`, and
-  PostHog reads Koin's. A host that bypasses `initializeFrnk` must do both before Koin resolves them.
+  The data, local notification and in-app review implementations read their `Context` from
+  `DatabaseContext`, and PostHog reads Koin's. A host that bypasses `initializeFrnk` must do both before Koin resolves them.
+  `appReviewModule` reads `DatabaseContext` at Koin start, so set it before `startKoin`, not only before the
+  first resolve.
 - `frnkUiModules()` holds the modules with no SDK: `appearanceModule`, the Home, Settings and Onboarding
   scaffold ViewModels, `frnkNestedNavModule` and `frnkShellModule`.
 - `frnkModules { }` assembles the list. `observability(sentry = …)` is required, `identity` is a single
@@ -237,6 +242,21 @@ Key-value state uses `KeyValueStore` with the typed `Preference<T>` layer.
 uses WorkManager, so delivery is inexact and survives a reboot, and a translucent activity hosts the
 permission prompt. iOS uses `UNUserNotificationCenter`. Together with `EntitlementStatus` it supports
 [trial-end reminders](HOST_INTEGRATION.md#reminding-users-before-a-free-trial-ends).
+
+### In-app review
+
+`AppReviewRequester.requestReview()` asks Google Play or the App Store for its review prompt. `Success`
+means only that the store received the request. Concurrent callers join the request in flight.
+
+- Android uses Play In-App Review on the resumed Activity, which `:app-review-impl` tracks from Koin start.
+  iOS uses StoreKit on the foreground scene.
+- `FrnkAppReviewPrompt(onFinished)` in `:ui-scaffolds` makes one request each time it enters the
+  composition. The host shows it from ViewModel state.
+- `rememberStoreListingLauncher(appStoreId, androidPackageName)` in `:ui-scaffolds` opens the store listing.
+  It is for "Rate the App" buttons and does not use `AppReviewRequester`.
+
+`appReviewModule` is optional. The host recipe is in
+[HOST_INTEGRATION.md](HOST_INTEGRATION.md#asking-for-a-store-review).
 
 ### Haptics
 
@@ -373,8 +393,9 @@ needs must be listed.
   `bootstrapDemoKoinWithSdks()`, which installs the real RevenueCat modules.
 
 The demo may depend on `*-impl` modules, but keeps RevenueCat and SQLite out of DemoKit's common surface.
-`commonMain` of `:demo-shared` uses the `*-api` and UI modules, the PostHog and Sentry providers, and
-`:local-notifications-impl`, which uses OS APIs only. `:monetization-impl` is in `iosMain`.
+`commonMain` of `:demo-shared` uses the `*-api` and UI modules, the PostHog and Sentry providers,
+`:local-notifications-impl`, which uses OS APIs only, and `:app-review-impl`, which adds no third-party
+native SDK on iOS. `:monetization-impl` is in `iosMain`.
 `:data-db-impl` is used only by `:demo-android`. Observability is not faked: the demo needs a Sentry DSN
 to start.
 

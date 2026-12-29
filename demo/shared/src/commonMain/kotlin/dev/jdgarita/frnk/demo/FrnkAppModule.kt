@@ -21,6 +21,7 @@ import dev.jdgarita.frnk.monetization.monetizationModule
 import dev.jdgarita.frnk.monetization.ui.paywallScaffoldModule
 import dev.jdgarita.frnk.notifications.impl.localNotificationsModule
 import dev.jdgarita.frnk.permissions.permissionsModule
+import dev.jdgarita.frnk.review.impl.appReviewModule
 import dev.jdgarita.frnk.ui.haptics.hapticsPreferenceModule
 import dev.jdgarita.frnk.utils.AppResult
 import dev.jdgarita.frnk.utils.CommonError
@@ -48,6 +49,10 @@ val frnkAppModule =
         // The REAL local-notifications impl on both platforms (WorkManager / UNUserNotificationCenter
         // — OS APIs only, no paid SDK), driving the Home tab's trial-reminder demo.
         includes(localNotificationsModule)
+        // The REAL in-app review impl on both platforms (Play In-App Review / StoreKit), driving the
+        // FrnkAppReviewPrompt entry of the Components tab. On Android it reads DatabaseContext.application
+        // at Koin start, which DemoApplication sets first.
+        includes(appReviewModule)
         // The real frnk monetization layer (DefaultEntitlementManager + FeatureGate) over a
         // FAKE provider — so the demo exercises the actual god-mode / Free-Pro logic
         // cross-platform without a paid SDK. A real host installs `revenueCatModule` instead
