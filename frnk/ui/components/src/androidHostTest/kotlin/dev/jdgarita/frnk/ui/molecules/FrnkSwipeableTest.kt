@@ -60,6 +60,7 @@ import dev.jdgarita.frnk.ui.atoms.RecordingHaptics
 import dev.jdgarita.frnk.ui.atoms.RobolectricComposeTest
 import dev.jdgarita.frnk.ui.atoms.androidStops
 import dev.jdgarita.frnk.ui.atoms.setFrnkContent
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import dev.jdgarita.frnk.ui.molecules.ext.frnkSwipeActionTarget
@@ -373,11 +374,11 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
     fun unmarkedContent_hasTheSameNodesAsWithoutASwipeable() {
         val contents =
             listOf<@Composable () -> Unit>(
-                { Box(Modifier.clickable {}) { FrnkText(FrnkTextState.Body(text = "Card")) } },
+                { Box(Modifier.clickable {}) { FrnkText(FrnkTextState.Content(text = "Card", role = FrnkTextRole.Body)) } },
                 {
                     Column {
-                        FrnkText(FrnkTextState.Body(text = "Card"))
-                        FrnkText(FrnkTextState.Body(text = "Details"))
+                        FrnkText(FrnkTextState.Content(text = "Card", role = FrnkTextRole.Body))
+                        FrnkText(FrnkTextState.Content(text = "Details", role = FrnkTextRole.Body))
                     }
                 },
                 { FrnkListRow(state = FrnkListRowState.Content(title = "Apollo"), onClick = {}) },
@@ -402,7 +403,7 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
     fun unmarkedClickableCard_isOneStopWithoutActionsOnAndroid() =
         runComposeUiTest {
             setSwipeable(FrnkSwipeableState(rightActions = listOf(delete))) {
-                Box(Modifier.clickable {}) { FrnkText(FrnkTextState.Body(text = "Card")) }
+                Box(Modifier.clickable {}) { FrnkText(FrnkTextState.Content(text = "Card", role = FrnkTextRole.Body)) }
             }
 
             assertEquals(listOf(AndroidStop("Card", true, emptyList())), androidStops())
@@ -414,8 +415,8 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
         runComposeUiTest {
             setSwipeable(FrnkSwipeableState(rightActions = listOf(delete))) {
                 Column(Modifier.frnkSwipeActionTarget()) {
-                    FrnkText(FrnkTextState.Body(text = "Card"))
-                    FrnkText(FrnkTextState.Body(text = "Details"))
+                    FrnkText(FrnkTextState.Content(text = "Card", role = FrnkTextRole.Body))
+                    FrnkText(FrnkTextState.Content(text = "Details", role = FrnkTextRole.Body))
                 }
             }
 
@@ -430,7 +431,7 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
         runComposeUiTest {
             setSwipeable(FrnkSwipeableState(rightActions = listOf(delete))) {
                 Box(Modifier.testTag(CONTENT_TAG).clickable { rowClicks++ }.frnkSwipeActionTarget()) {
-                    FrnkText(FrnkTextState.Body(text = "Card"))
+                    FrnkText(FrnkTextState.Content(text = "Card", role = FrnkTextRole.Body))
                 }
             }
 
@@ -469,7 +470,7 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
     fun targetModifier_doesNothingOutsideASwipeable() =
         runComposeUiTest {
             setFrnkContent {
-                Box(Modifier.frnkSwipeActionTarget()) { FrnkText(FrnkTextState.Body(text = "Card")) }
+                Box(Modifier.frnkSwipeActionTarget()) { FrnkText(FrnkTextState.Content(text = "Card", role = FrnkTextRole.Body)) }
             }
 
             assertNoActions()
@@ -585,7 +586,7 @@ class FrnkSwipeableTest : RobolectricComposeTest() {
     fun disabled_leavesMarkedContentAsItIs() =
         runComposeUiTest {
             setSwipeable(FrnkSwipeableState(rightActions = listOf(delete), enabled = false)) {
-                Box(Modifier.frnkSwipeActionTarget()) { FrnkText(FrnkTextState.Body(text = "Card")) }
+                Box(Modifier.frnkSwipeActionTarget()) { FrnkText(FrnkTextState.Content(text = "Card", role = FrnkTextRole.Body)) }
             }
 
             assertNoActions()

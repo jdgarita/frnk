@@ -9,15 +9,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.composeunstyled.UnstyledButton
 import com.composeunstyled.theme.Theme
 import com.composeunstyled.theme.ThemeToken
 import dev.jdgarita.frnk.ui.haptics.HapticType
 import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
+import dev.jdgarita.frnk.ui.theme.opacities
+import dev.jdgarita.frnk.ui.theme.opacityDisabled
 import dev.jdgarita.frnk.ui.theme.shapeFull
 import dev.jdgarita.frnk.ui.theme.shapes
+import dev.jdgarita.frnk.ui.theme.sizeTouchTarget
+import dev.jdgarita.frnk.ui.theme.sizes
 import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
 
 /**
@@ -69,12 +72,13 @@ fun FrnkIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val touchTarget = Theme[sizes][sizeTouchTarget]
     val content =
         when (state) {
             is FrnkIconButtonState.Content -> state
             FrnkIconButtonState.Skeleton -> {
                 FrnkSkeletonBox(
-                    modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                    modifier.defaultMinSize(minWidth = touchTarget, minHeight = touchTarget),
                     shape = shapeFull
                 )
                 return
@@ -90,7 +94,7 @@ fun FrnkIconButton(
         enabled = content.enabled,
         modifier =
             modifier
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .defaultMinSize(minWidth = touchTarget, minHeight = touchTarget)
                 .clip(Theme[shapes][shapeFull]),
         contentPadding = content.contentPadding
     ) {
@@ -101,9 +105,8 @@ fun FrnkIconButton(
                     contentDescription = content.contentDescription,
                     size = content.size,
                     tint = content.tint,
-                    // Match FrnkButton's 0.4f disabled treatment so the icon visibly dims when
-                    // the button is inactive.
-                    tintAlpha = if (content.enabled) 1f else 0.4f
+                    // FrnkIcon replaces the alpha of its color, so the fade goes in here.
+                    tintAlpha = if (content.enabled) 1f else Theme[opacities][opacityDisabled]
                 )
         )
     }

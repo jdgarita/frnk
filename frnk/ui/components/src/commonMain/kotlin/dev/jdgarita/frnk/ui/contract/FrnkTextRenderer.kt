@@ -24,9 +24,10 @@ fun interface FrnkTextRenderer {
      * sends the deprecated states here.
      *
      * Put [modifier] on the outermost node, first in its chain. It carries the caller's layout, semantics
-     * and test tag. For [FrnkTextState.Content], that node must also expose the text itself or merge its
-     * descendants, because a `heading()` from the caller must land on the text. A `Box(modifier)` around a
-     * separate text node does neither.
+     * and test tag. For [FrnkTextState.Content], that node must also expose the text itself, because a
+     * `heading()` from the caller must land on the text. A `Box(modifier)` around a separate text node does
+     * not. The node must not merge its descendants either: a merging node does not join a merging parent, so
+     * a clickable row or a button around the text would have no name for screen readers.
      */
     @Composable
     fun Render(

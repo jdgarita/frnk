@@ -6,9 +6,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,25 +33,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.composeunstyled.Modal
-import com.composeunstyled.ProvideContentColor
-import com.composeunstyled.UnstyledButton
 import com.composeunstyled.rememberModalState
 import com.composeunstyled.theme.Theme
 import com.composeunstyled.theme.ThemeToken
+import dev.jdgarita.frnk.ui.atoms.ext.buttonState
 import dev.jdgarita.frnk.ui.atoms.ext.defaultIconToken
-import dev.jdgarita.frnk.ui.atoms.ext.onTintToken
+import dev.jdgarita.frnk.ui.atoms.ext.textTone
 import dev.jdgarita.frnk.ui.atoms.ext.tintToken
-import dev.jdgarita.frnk.ui.haptics.HapticType
-import dev.jdgarita.frnk.ui.haptics.LocalFrnkHaptics
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
-import dev.jdgarita.frnk.ui.theme.colorError
-import dev.jdgarita.frnk.ui.theme.colorOnError
 import dev.jdgarita.frnk.ui.theme.colorOnSurface
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
-import dev.jdgarita.frnk.ui.theme.colorOutline
 import dev.jdgarita.frnk.ui.theme.colorOutlineVariant
 import dev.jdgarita.frnk.ui.theme.colorScrim
 import dev.jdgarita.frnk.ui.theme.colorSurface
@@ -61,19 +53,15 @@ import dev.jdgarita.frnk.ui.theme.colors
 import dev.jdgarita.frnk.ui.theme.ext.resolve
 import dev.jdgarita.frnk.ui.theme.iconSizeMd
 import dev.jdgarita.frnk.ui.theme.iconSizes
-import dev.jdgarita.frnk.ui.theme.labelLarge
-import dev.jdgarita.frnk.ui.theme.labelMedium
-import dev.jdgarita.frnk.ui.theme.shapeButton
 import dev.jdgarita.frnk.ui.theme.shapeCard
 import dev.jdgarita.frnk.ui.theme.shapeMedium
 import dev.jdgarita.frnk.ui.theme.shapes
 import dev.jdgarita.frnk.ui.theme.spacing
-import dev.jdgarita.frnk.ui.theme.spacingLg
 import dev.jdgarita.frnk.ui.theme.spacingMd
+import dev.jdgarita.frnk.ui.theme.spacingModalGutter
 import dev.jdgarita.frnk.ui.theme.spacingSm
 import dev.jdgarita.frnk.ui.theme.spacingXl
 import dev.jdgarita.frnk.ui.theme.spacingXs
-import dev.jdgarita.frnk.ui.theme.titleLarge
 
 /** Alpha of the icon badge's tinted fill (the neutral variant uses [NEUTRAL_BADGE_FILL_ALPHA]). */
 private const val BADGE_FILL_ALPHA = 0.12f
@@ -102,7 +90,7 @@ private const val NEUTRAL_BADGE_FILL_ALPHA = 0.05f
  * the card's own buttons, since a press is cancelled by a move consumed anywhere on its path and a real
  * finger always drifts a pixel or two between down and up.
  *
- * Each action button fires `HapticType.Click` and reports its [FrnkDialogAction] through [onAction].
+ * Each action is a [FrnkButton], which fires `HapticType.Click`, and reports its [FrnkDialogAction] through [onAction].
  *
  * @param onDismissRequest called on system back / Escape; `null` makes back a no-op while shown.
  * @param extra optional content between the body and the actions (an error code chip, a checkbox).
@@ -201,8 +189,8 @@ internal fun FrnkDialogSurface(
                 Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = Theme[spacing][spacingLg],
-                        end = Theme[spacing][spacingLg],
+                        start = Theme[spacing][spacingModalGutter],
+                        end = Theme[spacing][spacingModalGutter],
                         top = Theme[spacing][spacingXl],
                         bottom = Theme[spacing][spacingMd]
                     ),
@@ -218,11 +206,11 @@ internal fun FrnkDialogSurface(
             state.eyebrow?.let { eyebrow ->
                 FrnkText(
                     state =
-                        FrnkTextState.Raw(
-                            text = eyebrow.resolve().uppercase(),
-                            color = tintToken,
-                            textAlign = TextAlign.Center,
-                            style = labelMedium
+                        FrnkTextState.Content(
+                            content = eyebrow,
+                            role = FrnkTextRole.SectionTitle,
+                            tone = state.variant.textTone(),
+                            textAlign = TextAlign.Center
                         ),
                     modifier = Modifier.padding(top = Theme[spacing][spacingSm])
                 )
@@ -230,12 +218,11 @@ internal fun FrnkDialogSurface(
 
             FrnkText(
                 state =
-                    FrnkTextState.Raw(
-                        text = title,
-                        color = colorOnSurface,
-                        textAlign = TextAlign.Center,
-                        fontWeight = FontWeight.Bold,
-                        style = titleLarge
+                    FrnkTextState.Content(
+                        content = state.title,
+                        role = FrnkTextRole.Title,
+                        tone = FrnkTextTone.Strong,
+                        textAlign = TextAlign.Center
                     ),
                 modifier = Modifier.padding(top = Theme[spacing][spacingXs]).semantics { heading() }
             )
@@ -243,9 +230,10 @@ internal fun FrnkDialogSurface(
             state.body?.let { body ->
                 FrnkText(
                     state =
-                        FrnkTextState.BodyMedium(
+                        FrnkTextState.Content(
                             content = body,
-                            color = colorOnSurfaceVariant,
+                            role = FrnkTextRole.BodySecondary,
+                            tone = FrnkTextTone.Muted,
                             textAlign = TextAlign.Center
                         ),
                     modifier =
@@ -267,15 +255,14 @@ internal fun FrnkDialogSurface(
         val actionsPadding =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Theme[spacing][spacingLg], vertical = Theme[spacing][spacingMd])
+                .padding(horizontal = Theme[spacing][spacingModalGutter], vertical = Theme[spacing][spacingMd])
         val gap = Arrangement.spacedBy(Theme[spacing][spacingXs])
         when (state.actionLayout) {
             FrnkDialogActionLayout.Row ->
                 Row(modifier = actionsPadding, horizontalArrangement = gap) {
                     state.actions.forEachIndexed { index, action ->
-                        FrnkDialogButton(
-                            action = action,
-                            variant = state.variant,
+                        FrnkButton(
+                            state = action.buttonState(state.variant),
                             onClick = { onAction(action) },
                             modifier = Modifier.weight(1f).focusFirst(index, firstActionFocus)
                         )
@@ -285,9 +272,8 @@ internal fun FrnkDialogSurface(
             FrnkDialogActionLayout.Stacked ->
                 Column(modifier = actionsPadding, verticalArrangement = gap) {
                     state.actions.forEachIndexed { index, action ->
-                        FrnkDialogButton(
-                            action = action,
-                            variant = state.variant,
+                        FrnkButton(
+                            state = action.buttonState(state.variant),
                             onClick = { onAction(action) },
                             modifier = Modifier.fillMaxWidth().focusFirst(index, firstActionFocus)
                         )
@@ -328,65 +314,6 @@ private fun FrnkDialogIconBadge(
                     tint = tintToken
                 )
         )
-    }
-}
-
-/** One action button: outlined for [FrnkDialogActionKind.Cancel], filled for the other two kinds. */
-@Composable
-private fun FrnkDialogButton(
-    action: FrnkDialogAction,
-    variant: FrnkDialogVariant,
-    onClick: () -> Unit,
-    modifier: Modifier
-) {
-    val shape = Theme[shapes][shapeButton]
-    val haptics = LocalFrnkHaptics.current
-    val fill: Color
-    val content: Color
-    when (action.kind) {
-        FrnkDialogActionKind.Cancel -> {
-            fill = Color.Transparent
-            content = Theme[colors][colorOnSurface]
-        }
-        FrnkDialogActionKind.Primary -> {
-            fill = Theme[colors][variant.tintToken()]
-            content = Theme[colors][variant.onTintToken()]
-        }
-        FrnkDialogActionKind.Destructive -> {
-            fill = Theme[colors][colorError]
-            content = Theme[colors][colorOnError]
-        }
-    }
-    val outlined =
-        if (action.kind == FrnkDialogActionKind.Cancel) {
-            Modifier.border(FrnkDialogDefaults.HairlineWidth, Theme[colors][colorOutline], shape)
-        } else {
-            Modifier
-        }
-
-    UnstyledButton(
-        onClick = {
-            haptics.perform(HapticType.Click)
-            onClick()
-        },
-        modifier =
-            modifier
-                .defaultMinSize(minHeight = FrnkDialogDefaults.ActionMinHeight)
-                .clip(shape)
-                .background(fill)
-                .then(outlined),
-        contentPadding = PaddingValues(horizontal = Theme[spacing][spacingMd], vertical = Theme[spacing][spacingSm])
-    ) {
-        ProvideContentColor(content) {
-            FrnkText(
-                state =
-                    FrnkTextState.Raw(
-                        content = action.label,
-                        textAlign = TextAlign.Center,
-                        style = labelLarge
-                    )
-            )
-        }
     }
 }
 

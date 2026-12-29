@@ -18,7 +18,10 @@ data class FrnkDialogState(
     /** In list order; see [actionLayout]. An empty list leaves the dialog with no way out — don't. */
     val actions: List<FrnkDialogAction>,
     val variant: FrnkDialogVariant = FrnkDialogVariant.Accent,
-    /** A short label above the title, drawn upper-case in the variant's tint. */
+    /**
+     * A short label above the title, in the variant's tint. Its letter case comes from the `SectionTitle` text
+     * role: uppercase by default, and a host can change it with `letterCaseOverrides`.
+     */
     val eyebrow: FrnkStringSource? = null,
     val body: FrnkStringSource? = null,
     /** The badge glyph; `null` uses the [variant]'s default (see [FrnkDialogVariant]). */

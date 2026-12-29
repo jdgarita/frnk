@@ -11,6 +11,7 @@ import dev.jdgarita.frnk.ui.atoms.FrnkIconState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
 import dev.jdgarita.frnk.ui.atoms.previews.PreviewSurface
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.molecules.FrnkSwipeAction
 import dev.jdgarita.frnk.ui.molecules.FrnkSwipeBehavior
 import dev.jdgarita.frnk.ui.molecules.FrnkSwipeDirection
@@ -30,7 +31,7 @@ import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
 @Composable
 private fun sampleCard(text: String) {
     // A plain opaque card stands in for any wrapped content (FrnkListRow, a custom row, etc.).
-    FrnkText(state = FrnkTextState.TitleMedium(text = text))
+    FrnkText(state = FrnkTextState.Content(text = text, role = FrnkTextRole.RowTitle))
 }
 
 @Composable
@@ -65,7 +66,7 @@ private fun FrnkSwipeable_Reveal_Open_Light() {
         ) {
             FrnkText(
                 modifier = Modifier.fillMaxWidth(),
-                state = FrnkTextState.TitleMedium(text = "Revealed: delete + archive")
+                state = FrnkTextState.Content(text = "Revealed: delete + archive", role = FrnkTextRole.RowTitle)
             )
         }
     }
@@ -103,7 +104,7 @@ private fun FrnkSwipeable_Dismiss_Open_Dark() {
                         .fillMaxWidth()
                         .background(Theme[colors][colorBackground])
                         .padding(FrnkSpacing.md),
-                state = FrnkTextState.TitleMedium(text = "Swipe-to-delete (dismiss)")
+                state = FrnkTextState.Content(text = "Swipe-to-delete (dismiss)", role = FrnkTextRole.RowTitle)
             )
         }
     }

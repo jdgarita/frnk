@@ -20,6 +20,7 @@ object FrnkDialogDefaults {
     /** The card's hairline border and the rule above the actions. */
     val HairlineWidth: Dp = 1.dp
 
-    /** Minimum height of an action button (the touch-target size). */
+    /** Minimum height of an action button (the touch-target size). [FrnkDialog] no longer reads it. */
+    @Deprecated("FrnkButton owns the height of the dialog's actions. Override sizeControlHeight in the theme to change it.")
     val ActionMinHeight: Dp = 48.dp
 }

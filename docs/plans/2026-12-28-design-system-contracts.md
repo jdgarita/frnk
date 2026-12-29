@@ -260,7 +260,10 @@ The theme clamps `sizeTouchTarget` to at least 48 dp. This slice needs no new sh
 | V5 | A button is at least 48 dp wide | Labels of one or two characters |
 | V6 | Paywall loading cards use the generic text skeleton, at 24 dp height | Paywall while loading |
 
-Two more affect only hosts that override tokens (neither host does): roles follow raw overrides, and a text style's own weight is no longer replaced by the variant's.
+Three more affect only hosts that override tokens (neither host does):
+- Roles follow raw overrides.
+- A text style's own weight is no longer replaced by the variant's.
+- A text color with alpha keeps it. The old drawing forced the alpha to 1.
 
 ## Deprecation path
 
@@ -346,7 +349,7 @@ Each step is one commit. Gates for every step: `make compile`, `make lint`, `mak
 | At least 48 × 48 dp for every emphasis and size. In a horizontally scrolling row the button is no wider or taller than in a wide parent, and its label has the same line count and is not cut off | A `heading()` modifier lands on the text node |
 | Disabled: reported as disabled, no callback, no haptic | Skeleton exposes no text |
 | One callback and one `Click` per tap, also with finger drift | |
-| Skeleton has no click action | |
+| Skeleton has no click action | Inside a clickable parent, the text gives that parent its name |
 | The caller's `testTag`, `weight` and `focusRequester` work | |
 
 **Other tests**
@@ -373,9 +376,10 @@ All of it is in `:demo-shared`, so `demo-android` and `iosDemoApp` show it with 
 - `docs/HOST_INTEGRATION.md` section 9: new state shapes, "Replacing a component", and how to reuse the contract tests. `FrnkTextState` moves from Category B to A.
 - `docs/ARCHITECTURE.md` (Design system, App root) and `docs/CONVENTIONS.md` (roles before raw tokens; draw buttons and text only through `FrnkButton` and `FrnkText`).
 - `CLAUDE.md` of `frnk/ui/theme`, `components`, `scaffolds` and `app`.
-- `CHANGELOG.md`: Added, Changed and Deprecated. The next release must be a minor bump, and must not be cut between step 1 and step 6 (see Steps). Changed lists V1 to V6, two entries for the tokens and one for the button:
+- `CHANGELOG.md`: Added, Changed and Deprecated. The next release must be a minor bump, and must not be cut between step 1 and step 6 (see Steps). Changed lists V1 to V6, two entries for the tokens, one for text colors and one for the button:
   - Roles follow raw overrides: overriding a raw token such as `spacingMd` or `shapeMedium` also moves the roles that follow it.
   - `iconSizeButton` is 20 dp. It was 24.
+  - Text keeps the alpha of its color. It was forced to 1, so a host that overrides a text color with a translucent one now sees it translucent.
   - `FrnkButtonState.Content` no longer takes an `ImageVector?` as `leadingIcon` without a `variant`. Pass `icon?.let { FrnkIconSource.Vector(it) }`.
 - `docs/DECISIONS.md`, "Components and theme":
   - Contracts hold meaning, renderers hold looks, and the facade owns the haptic, the disabled guard and the touch target.

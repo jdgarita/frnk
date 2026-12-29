@@ -11,6 +11,7 @@ import dev.jdgarita.frnk.ui.atoms.FrnkDivider
 import dev.jdgarita.frnk.ui.atoms.FrnkDividerState
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
 import dev.jdgarita.frnk.ui.theme.Appearance
 import dev.jdgarita.frnk.ui.theme.colorPrimary
 import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
@@ -19,17 +20,17 @@ import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
 @Composable
 private fun FrnkDivider_Light() {
     PreviewSurface(appearance = Appearance.Light) {
-        FrnkText(state = FrnkTextState.Body(text = "Above divider"))
+        FrnkText(state = FrnkTextState.Content(text = "Above divider", role = FrnkTextRole.Body))
         FrnkDivider(state = FrnkDividerState.Horizontal())
-        FrnkText(state = FrnkTextState.Body(text = "Below divider"))
+        FrnkText(state = FrnkTextState.Content(text = "Below divider", role = FrnkTextRole.Body))
         FrnkDivider(state = FrnkDividerState.Horizontal(thickness = 2.dp, color = colorPrimary))
         Row(
             modifier = Modifier.height(40.dp),
             horizontalArrangement = Arrangement.spacedBy(FrnkSpacing.sm)
         ) {
-            FrnkText(state = FrnkTextState.Body(text = "Left"))
+            FrnkText(state = FrnkTextState.Content(text = "Left", role = FrnkTextRole.Body))
             FrnkDivider(state = FrnkDividerState.Vertical())
-            FrnkText(state = FrnkTextState.Body(text = "Right"))
+            FrnkText(state = FrnkTextState.Content(text = "Right", role = FrnkTextRole.Body))
         }
     }
 }

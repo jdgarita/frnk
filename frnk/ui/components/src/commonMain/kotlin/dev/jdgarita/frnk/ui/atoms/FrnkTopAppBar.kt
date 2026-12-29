@@ -28,10 +28,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.composeunstyled.ProvideContentColor
 import com.composeunstyled.theme.Theme
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.theme.FrnkIconSource
 import dev.jdgarita.frnk.ui.theme.FrnkStringSource
-import dev.jdgarita.frnk.ui.theme.bodyLarge
 import dev.jdgarita.frnk.ui.theme.colorBackground
 import dev.jdgarita.frnk.ui.theme.colorOnBackground
 import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
@@ -50,6 +52,7 @@ import dev.jdgarita.frnk.ui.theme.stringSearch
 import dev.jdgarita.frnk.ui.theme.stringSearchClear
 import dev.jdgarita.frnk.ui.theme.stringSearchClose
 import dev.jdgarita.frnk.ui.theme.strings
+import dev.jdgarita.frnk.ui.theme.textRoleBody
 import dev.jdgarita.frnk.ui.theme.textStyles
 
 /** A single trailing action rendered as an icon button on the right of [FrnkTopAppBar]. */
@@ -183,19 +186,22 @@ fun FrnkTopAppBar(
                     )
                 }
 
-                FrnkText(
-                    state =
-                        FrnkTextState.Title(
-                            content = state.title,
-                            color = colorOnBackground,
-                            singleLine = true
-                        ),
-                    // Material-style leading inset when there's no nav icon to provide it.
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .padding(start = if (state.navigationIcon == null) Theme[spacing][spacingSm] else Theme[spacing][spacingXxs])
-                )
+                // Material-style leading inset when there's no nav icon to provide it.
+                val titleInset = Theme[spacing][if (state.navigationIcon == null) spacingSm else spacingXxs]
+                ProvideContentColor(Theme[colors][colorOnBackground]) {
+                    FrnkText(
+                        state =
+                            FrnkTextState.Content(
+                                content = state.title,
+                                role = FrnkTextRole.Title,
+                                maxLines = 1
+                            ),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .padding(start = titleInset)
+                    )
+                }
 
                 state.actions.forEach { action ->
                     FrnkIconButton(
@@ -245,7 +251,7 @@ private fun RowScope.SearchRow(
             Modifier
                 .weight(1f)
                 .focusRequester(focusRequester),
-        textStyle = Theme[textStyles][bodyLarge].copy(color = Theme[colors][colorOnBackground]),
+        textStyle = Theme[textStyles][textRoleBody].copy(color = Theme[colors][colorOnBackground]),
         singleLine = true,
         cursorBrush = SolidColor(Theme[colors][colorPrimary]),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -254,10 +260,11 @@ private fun RowScope.SearchRow(
                 if (query.isEmpty()) {
                     FrnkText(
                         state =
-                            FrnkTextState.Body(
+                            FrnkTextState.Content(
                                 text = placeholder,
-                                color = colorOnSurfaceVariant,
-                                singleLine = true
+                                role = FrnkTextRole.Body,
+                                tone = FrnkTextTone.Muted,
+                                maxLines = 1
                             )
                     )
                 } else {

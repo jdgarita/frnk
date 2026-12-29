@@ -1,9 +1,12 @@
 package dev.jdgarita.frnk.ui.contract
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.heading
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
@@ -119,6 +123,21 @@ abstract class FrnkTextContractTest {
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         }
 
+    /** A renderer whose node merges its descendants fails here: that node does not join the clickable parent. */
+    @Test
+    fun textInsideAClickableParent_givesTheParentItsName() =
+        runComposeUiTest {
+            setTextContent {
+                Box(modifier = Modifier.testTag(PARENT_TAG).clickable(role = Role.Button, onClick = {})) {
+                    FrnkText(state = FrnkTextState.Content(text = "Parent name", role = FrnkTextRole.RowTitle))
+                }
+            }
+
+            onNodeWithTag(PARENT_TAG)
+                .assertHasClickAction()
+                .assert(hasOnlyText("Parent name"))
+        }
+
     @Test
     fun skeleton_exposesNoText() =
         runComposeUiTest {
@@ -163,5 +182,6 @@ abstract class FrnkTextContractTest {
         val GreetingToken = ThemeToken<String>("contract_greeting")
         const val GREETING = "Contract greeting"
         private const val TAG = "contract-text"
+        private const val PARENT_TAG = "contract-text-parent"
     }
 }

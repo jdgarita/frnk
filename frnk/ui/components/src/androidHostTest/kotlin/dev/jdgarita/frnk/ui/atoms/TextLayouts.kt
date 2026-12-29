@@ -13,11 +13,14 @@ import dev.jdgarita.frnk.ui.theme.FrnkThemeConfig
 /**
  * The layout that Android gives the text node showing [text] (ignoring case), read through the
  * text-layout semantics action. It is the only way to see the resolved font size, color and alignment.
+ *
+ * It searches the unmerged tree, so it always reads the text's own node. In the merged tree a parent that
+ * merges its descendants answers for them: a search field gives its own layout instead of its placeholder's.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.textLayoutOf(text: String): TextLayoutResult {
     val action =
-        onNodeWithText(text, ignoreCase = true)
+        onNodeWithText(text, ignoreCase = true, useUnmergedTree = true)
             .fetchSemanticsNode()
             .config
             .getOrNull(SemanticsActions.GetTextLayoutResult)

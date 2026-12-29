@@ -12,10 +12,11 @@ import androidx.compose.ui.text.style.TextAlign
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.atoms.FrnkText
 import dev.jdgarita.frnk.ui.atoms.FrnkTextState
-import dev.jdgarita.frnk.ui.theme.colorOnSurfaceVariant
+import dev.jdgarita.frnk.ui.contract.FrnkTextRole
+import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingMd
-import dev.jdgarita.frnk.ui.theme.spacingXxs
+import dev.jdgarita.frnk.ui.theme.spacingTitleDetailGap
 
 /** How a [FrnkLabeledValue] arranges its label and value. */
 enum class FrnkLabeledValueOrientation {
@@ -66,9 +67,9 @@ fun FrnkLabeledValue(
         }
 
     val label =
-        FrnkTextState.BodySmall(text = content.label, color = colorOnSurfaceVariant)
+        FrnkTextState.Content(text = content.label, role = FrnkTextRole.Caption, tone = FrnkTextTone.Muted)
     val value =
-        FrnkTextState.TitleMedium(text = content.value)
+        FrnkTextState.Content(text = content.value, role = FrnkTextRole.Metric)
 
     when (content.orientation) {
         FrnkLabeledValueOrientation.Inline ->
@@ -84,7 +85,7 @@ fun FrnkLabeledValue(
         FrnkLabeledValueOrientation.Stacked ->
             Column(
                 modifier = modifier,
-                verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingXxs])
+                verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])
             ) {
                 FrnkText(state = label)
                 FrnkText(state = value)
