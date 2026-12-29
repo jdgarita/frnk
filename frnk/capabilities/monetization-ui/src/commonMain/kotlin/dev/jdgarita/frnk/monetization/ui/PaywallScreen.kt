@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.composeunstyled.ProvideContentColor
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.monetization.ProProduct
 import dev.jdgarita.frnk.ui.atoms.FrnkButton
@@ -39,6 +40,7 @@ import dev.jdgarita.frnk.ui.contract.FrnkTextTone
 import dev.jdgarita.frnk.ui.mvi.CommonUiEffect
 import dev.jdgarita.frnk.ui.mvi.FrnkScreen
 import dev.jdgarita.frnk.ui.scaffolds.FrnkFullScreenScaffold
+import dev.jdgarita.frnk.ui.theme.colorOnSurface
 import dev.jdgarita.frnk.ui.theme.colorOutline
 import dev.jdgarita.frnk.ui.theme.colorPrimary
 import dev.jdgarita.frnk.ui.theme.colorSurface
@@ -391,25 +393,28 @@ private fun PaywallProductCard(
         horizontalArrangement = Arrangement.spacedBy(Theme[spacing][spacingMd]),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioDot(selected = selected)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])) {
-            FrnkText(state = FrnkTextState.Content(text = product.title, role = FrnkTextRole.CardTitle))
-            product.pricePerMonthFormatted?.let { perMonth ->
-                FrnkText(
-                    state =
-                        FrnkTextState.Content(
-                            text = "$perMonth${Theme[strings][stringPerMonthSuffix]}",
-                            role = FrnkTextRole.Caption,
-                            tone = FrnkTextTone.Muted
-                        )
-                )
+        // The card paints its own fill, so its text takes the color that goes with it.
+        ProvideContentColor(Theme[colors][colorOnSurface]) {
+            RadioDot(selected = selected)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])) {
+                FrnkText(state = FrnkTextState.Content(text = product.title, role = FrnkTextRole.CardTitle))
+                product.pricePerMonthFormatted?.let { perMonth ->
+                    FrnkText(
+                        state =
+                            FrnkTextState.Content(
+                                text = "$perMonth${Theme[strings][stringPerMonthSuffix]}",
+                                role = FrnkTextRole.Caption,
+                                tone = FrnkTextTone.Muted
+                            )
+                    )
+                }
             }
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])) {
-            FrnkText(state = FrnkTextState.Content(text = product.priceFormatted, role = FrnkTextRole.Metric))
-            val badge = product.badge ?: if (product.hasFreeTrial) Theme[strings][stringPaywallFreeTrialBadge] else null
-            badge?.let {
-                FrnkText(state = FrnkTextState.Content(text = it, role = FrnkTextRole.Footnote, tone = FrnkTextTone.Accent))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Theme[spacing][spacingTitleDetailGap])) {
+                FrnkText(state = FrnkTextState.Content(text = product.priceFormatted, role = FrnkTextRole.Metric))
+                val badge = product.badge ?: if (product.hasFreeTrial) Theme[strings][stringPaywallFreeTrialBadge] else null
+                badge?.let {
+                    FrnkText(state = FrnkTextState.Content(text = it, role = FrnkTextRole.Footnote, tone = FrnkTextTone.Accent))
+                }
             }
         }
     }
@@ -445,7 +450,7 @@ private fun SkeletonCard() {
                 .border(width = Theme[sizes][sizeBorder], color = Theme[colors][colorOutline], shape = Theme[shapes][shapeCard])
                 .padding(Theme[spacing][spacingCardPadding])
     ) {
-        // As tall as the plan name it stands for.
+        // As tall as the plan name it stands for at the default font scale. It does not grow with larger text.
         FrnkText(state = FrnkTextState.Skeleton, modifier = Modifier.height(24.dp))
     }
 }

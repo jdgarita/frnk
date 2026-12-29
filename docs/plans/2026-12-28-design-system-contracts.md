@@ -375,6 +375,7 @@ All of it is in `:demo-shared`, so `demo-android` and `iosDemoApp` show it with 
 
 - `docs/HOST_INTEGRATION.md` section 2: the override example uses `spacingMd` and `iconSizeMd`, which now move their roles too. Say so, and show overriding a role on its own. Add the missing maps: `letterCaseOverrides` (text role tokens only), `sizeOverrides` (`sizeTouchTarget` stays at 48 dp or more) and `opacityOverrides` (clamped to 0 to 1).
 - `docs/HOST_INTEGRATION.md` section 9: new state shapes, "Replacing a component", and how to reuse the contract tests. `FrnkTextState` moves from Category B to A.
+- `docs/HOST_INTEGRATION.md`, where it describes `FrnkApp`: `appTheme` only provides the host's own `CompositionLocal`s. It must never call another compose-unstyled theme (`buildTheme`, `buildPlatformTheme`), which replaces all of frnk's tokens and crashes at the first composition. Token changes belong in `themeConfig`, also the background and the content color, because `AppScaffold` sets both again. The host passes the same `appTheme` lambda for the life of the app.
 - `docs/ARCHITECTURE.md` (Design system, App root) and `docs/CONVENTIONS.md` (roles before raw tokens; draw buttons and text only through `FrnkButton` and `FrnkText`).
 - `CLAUDE.md` of `frnk/ui/theme`, `components`, `scaffolds` and `app`.
 - `CHANGELOG.md`: Added, Changed and Deprecated. The next release must be a minor bump, and must not be cut between step 1 and step 6 (see Steps). Changed lists V1 to V6, two entries for the tokens, one for text colors and one for the button:
@@ -394,6 +395,10 @@ All of it is in `:demo-shared`, so `demo-android` and `iosDemoApp` show it with 
   - In the default light palette some button labels miss WCAG AA (4.5:1). On `colorSurface`, in Medium and Low emphasis, Warning has 2.8:1, Success 2.28:1 and Destructive 3.76:1.
   - High emphasis fixes only Warning (6.4:1). White on `colorSuccess` is 2.28:1 and white on `colorError` is 3.76:1.
   - The dark palette passes for these three tones. Fixing the light one means changing colors, which is a design decision of its own.
+- `docs/DECISIONS.md`, "Open work", from the review of steps 5 to 7:
+  - Row titles on `FrnkSectionCard` (settings and list sections) use the ambient content color, on a card that paints its own fill. A host whose `colorOnBackground` does not read on `colorSurface` gets unreadable titles. The paywall plan cards had the same problem and now provide `colorOnSurface`.
+  - The sheet header title is not a heading for screen readers.
+  - The paywall plan cards announce no role and no selected state.
 
 ## Breaking changes for hosts
 

@@ -95,6 +95,7 @@ and supplies no `developerSection`.
   `FrnkRootRoute` + the nav3 back-stack helpers, and the nav3 engine via `:ui-scaffolds`). `commonTest`: `kotlin.test` +
   `kotlinx.coroutines.test`. `androidHostTest` (with `isIncludeAndroidResources`): `compose-ui-test` +
   `ui-test-manifest` + `robolectric`, for `NoSubscriptionFoundDialogTest` and `PaywallScreenTest` (which reuses
-  the `internal` fakes in `PaywallViewModelTest.kt`) (the module has no `commonDebug`
+  the `internal` fakes in `PaywallViewModelTest.kt`), and for `PaywallScreenContentComponentsTest`, which checks
+  what the paywall hands to the text and button renderers (the module has no `commonDebug`
   preview source set; the dialog's look is previewed through `FrnkDialog`'s neutral preview in `:ui-components`).
 - Plugins: compose (+ hosttest). No `kotlin-serialization` — the nav3 route serializers live in `:core-nav`.

@@ -4,13 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.theme.Theme
 import dev.jdgarita.frnk.ui.theme.spacing
 import dev.jdgarita.frnk.ui.theme.spacingMd
 import dev.jdgarita.frnk.ui.theme.spacingModalGutter
-import dev.jdgarita.frnk.ui.theme.spacingSm
 import dev.jdgarita.frnk.ui.theme.spacingXs
+import dev.jdgarita.frnk.ui.tokens.FrnkSpacing
 
 /** Geometry shared by [FrnkModalSheet], its surface and [FrnkSheetHeader]. */
 object FrnkModalSheetDefaults {
@@ -48,11 +49,14 @@ object FrnkModalSheetDefaults {
 
     /**
      * How far the ✕'s box sits in from the sheet's end edge: the box overhangs the gutter so its
-     * glyph, not its hit box, ends on the content edge — 12dp of box inset plus the button's own
-     * 12dp glyph inset make the 24dp [Gutter].
+     * glyph, not its hit box, ends on the content edge. That is the [Gutter] less the button's own
+     * [CloseGlyphInset], 12dp by default, and never below 0.
      */
     internal val CloseInsetEnd: Dp
-        @Composable get() = Theme[spacing][spacingSm]
+        @Composable get() = (Gutter - CloseGlyphInset).coerceAtLeast(0.dp)
+
+    /** The room a `FrnkIconButton` keeps around its glyph: its default `contentPadding`, which no token moves. */
+    private val CloseGlyphInset: Dp = FrnkSpacing.sm
 
     /** The drag indicator's height; its width is fixed at 32dp. */
     internal val IndicatorHeight: Dp = 4.dp

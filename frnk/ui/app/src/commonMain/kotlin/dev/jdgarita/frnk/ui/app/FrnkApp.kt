@@ -71,13 +71,16 @@ import org.koin.mp.KoinPlatformTools
  *   bottom bar on iOS draws its own tab labels, so [components] does not change them.
  *   A renderer must be an `object` or a top-level `val`, never built in composition: a new instance on
  *   each recomposition would recompose everything that reads the registry.
- * @param appTheme wraps everything frnk draws in the host's own theme. Use it to provide the host's
- *   `CompositionLocal`s, so they reach frnk's own screens and the [components] renderers that read them.
- *   It runs inside [FrnkTheme], so it can read frnk's tokens. It must call `content` exactly once and
- *   always from the same place, never from different branches of an `if` or `when`: Compose ties state to
- *   the position in the tree, so moving `content` discards the root back stack and starts again at
- *   [startRoute]. To react to a change, change the values it provides. An [appTheme] that sets
- *   `LocalIndication` also changes the press feedback of frnk's own rows.
+ * @param appTheme provides the host's own `CompositionLocal`s to everything frnk draws, so frnk's screens
+ *   and the [components] renderers can read them. It runs inside [FrnkTheme], so it can read frnk's tokens.
+ *   - **Only provide your own locals.** Never call another compose-unstyled theme here (`buildTheme`,
+ *     `buildPlatformTheme`): it replaces all of frnk's tokens, and the app crashes on the first frame.
+ *   - **Change tokens in [themeConfig],** also the background and the content color. The app scaffold sets
+ *     both again inside [appTheme], from `colorBackground` and `colorOnBackground`.
+ *   - **Keep `content` in one place.** Call it exactly once, never from different branches, and pass the
+ *     same lambda for the life of the app. Otherwise Compose discards the root back stack and starts again
+ *     at [startRoute]. To react to a change, change the values you provide.
+ *   - Setting `LocalIndication` also changes the press feedback of frnk's own rows.
  * @param onNavigationModule returns the Koin navigation module registering the root destinations, given
  *   the root back stack to drive from effect handlers.
  */
