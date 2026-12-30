@@ -28,6 +28,8 @@ Most work in frnk needs no device. Use one only for the demo app (`:demo-android
 - Name the device in every command (`ANDROID_SERIAL=<serial>` or `adb -s <serial>`). Never rely on the default device.
 - One device is shared with other sessions, and an install replaces the build another task put there. Install only when the brief says the person gave the device to this task. Otherwise build the APK with `./gradlew :demo-android:assembleDebug`, report its path and the install command, and stop.
 - Install the demo app with `ANDROID_SERIAL=<serial> ./gradlew :demo-android:installDebug` from the root. The application id is `dev.jdgarita.frnk.demo`.
+- Before you install, check that `local.properties` exists (`test -f local.properties` from the root). Never open it. It provides `SENTRY_DSN`: without it the app builds but crashes at launch, and the install has already replaced the build on the shared device. If the file is missing, do not install: report BLOCKED.
+- When the brief asks for an install of work that is already validated, run only the install. Do not run the checks in the table again, unless the code changed since that validation.
 - Do not uninstall the app, clear its data or change device settings unless the brief asks. The person's test data lives there.
 - Installing and manual validation are Android only: do not install or open the app on an iOS simulator or device unless the brief says the person asked. This does not cancel the automated iOS checks. They run on a simulator and stay as the table above says: `make test-ios` when code under an iOS source set changed, or the brief asks.
 
