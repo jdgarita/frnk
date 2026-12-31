@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import dev.jdgarita.frnk.ui.scaffolds.sheet.ext.sheetWidth
 import dev.jdgarita.frnk.ui.scaffolds.sheet.ext.showScrim
 import dev.jdgarita.frnk.ui.theme.colorScrim
 import dev.jdgarita.frnk.ui.theme.colors
+import kotlinx.coroutines.flow.first
 
 /**
  * Modal sheet over the current screen, themed from the frnk theme.
@@ -225,10 +227,20 @@ fun FrnkModalSheet(
     sheetStateRef.value = sheetState
 
     // The sheet recomputes its anchors by itself only when its content measures a new height, and a
-    // surface that fills the detent always measures the maximum. Without this, an inset that lands
+    // surface that fills the detent normally measures the maximum. Without this, an inset that lands
     // after the sheet has risen would leave it at the old height.
+    // It runs at once while the sheet is hidden, rising or at rest. Once the sheet has risen, one that is away from its
+    // detent (pulled, settling back or leaving) waits until it is back at rest or has left. A pull on the content's own
+    // scroll does not hold the sheet's drag lock, so recomputing then would snap the sheet to the nearest detent under
+    // the finger. That can be Hidden, and the snap ignores what [canDismiss] answers.
+    // A sheet caught by its handle during its rise does not wait, because its settled detent is still Hidden. That is
+    // safe: the handle drag holds the lock.
     LaunchedEffect(sheetState, topInset) {
-        if (topInset.isSpecified) sheetState.invalidateDetents()
+        if (topInset.isSpecified) {
+            val sheet = sheetState.bottomSheetState
+            snapshotFlow { sheet.currentDetent == SheetDetent.Hidden || sheet.isIdle }.first { canRecompute -> canRecompute }
+            sheetState.invalidateDetents()
+        }
     }
 
     LaunchedEffect(visible, targetDetent) {

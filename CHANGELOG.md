@@ -246,9 +246,13 @@ The replacements are in the migration table in `docs/HOST_INTEGRATION.md` §9.4.
 - **A `FrnkModalSheet` with a `heightFraction` or a `topInset` reaches the bottom edge** (`:ui-scaffolds`). With
   short content its surface ended under the content and the scrim showed below it. Taps in that strip did not
   dismiss the sheet before and still do not. A `topInset` that changes while the sheet is up now also moves a
-  sheet whose content fills it.
+  sheet whose content fills it. If it changes while the user is dragging the sheet, the sheet stays under the
+  finger, the release still decides whether it closes, and `canDismiss` can still refuse. The new inset applies once
+  the sheet is back at rest or has closed.
 - **The close button of a `FrnkModalSheet` stays lined up with the sheet's content** when a host overrides
-  `spacingSm`, `spacingLg` or `spacingModalGutter` (`:ui-scaffolds`).
+  `spacingSm`, `spacingLg` or `spacingModalGutter`, raises `sizeTouchTarget` or changes `iconSizeMd`
+  (`:ui-scaffolds`). A long `FrnkSheetHeader` title stays clear of a bigger button too. With a very large touch
+  target the button stops at the sheet's edges, so its icon can still move.
 - **Tabs, Settings toggles and segments are readable by TalkBack and VoiceOver.** They look the same.
   Settings toggles and segments need no host code. The tab bar needs a check on iOS 26 and later, below.
   - **Tab bar** (`:ui-bottom-nav`): on iOS 26 and later, VoiceOver could not reach the tabs at all. Each one is
